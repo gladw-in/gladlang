@@ -14,17 +14,27 @@ class DictToString:
         if self in visited:
             return "{...}"
 
+        if visited.remaining <= 0:
+            return "..."
+
+        visited.remaining -= 2
         visited.append(self)
         key_value_pairs = []
 
         for key, value in self.elements.items():
+            if visited.remaining <= 0:
+                break
+
             if isinstance(value, (List, Dict)):
                 value_string = value.to_string(visited)
-            elif isinstance(value, String):
-                escaped = value.value.replace("\\", "\\\\").replace('"', '\\"')
-                value_string = f'"{escaped}"'
             else:
-                value_string = repr(value)
+                if isinstance(value, String):
+                    escaped = value.value.replace("\\", "\\\\").replace('"', '\\"')
+                    value_string = f'"{escaped}"'
+                else:
+                    value_string = repr(value)
+
+                visited.remaining -= len(value_string)
 
             if (
                 isinstance(key, tuple)
@@ -44,6 +54,7 @@ class DictToString:
             else:
                 key_string = int_to_str(key)
 
+            visited.remaining -= len(key_string)
             key_value_pairs.append(f"{key_string}: {value_string}")
 
         result_string = f"{{{', '.join(key_value_pairs)}}}"

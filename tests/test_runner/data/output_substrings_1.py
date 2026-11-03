@@ -103,7 +103,7 @@ OUTPUT_SUBSTRINGS_1 = {
     ],
     "test_access_modifiers.glad": [
         "Public Variable: 10",
-        "CAUGHT ERROR: Cannot access private method 'secret' via Class",
+        "CAUGHT ERROR: Cannot access private method 'secret' declared in 'PrivateMethodTest'; only code inside 'PrivateMethodTest' can call it",
     ],
     "test_advanced_oop.glad": [
         "Hello, Alex!",

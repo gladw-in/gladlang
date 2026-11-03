@@ -1,0 +1,9 @@
+FUNC bad_native()
+    RETURN INT("not-a-number")
+ENDFUNC
+
+FUNC caller()
+    RETURN bad_native()
+ENDFUNC
+
+caller()

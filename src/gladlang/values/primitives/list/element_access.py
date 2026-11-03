@@ -1,6 +1,7 @@
 """List subscript access: l[index] get/set."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import length_text, type_label
 from gladlang.core.util.int_text import int_to_str
 from gladlang.core.util.numbers import require_integer_number
 from gladlang.values.primitives.number import Number
@@ -16,7 +17,7 @@ class ListElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                "List index must be a Number",
+                f"List index must be a Number, got {type_label(index)}",
                 self.context,
             )
 
@@ -36,7 +37,8 @@ class ListElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                f"List index {int_to_str(index.value)} out of bounds",
+                f"List index {int_to_str(index.value)} out of bounds "
+                f"({length_text(len(self.elements))})",
                 self.context,
             )
 
@@ -47,7 +49,7 @@ class ListElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                "List index must be a Number",
+                f"List index must be a Number, got {type_label(index)}",
                 self.context,
             )
 
@@ -69,6 +71,7 @@ class ListElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                f"List index {int_to_str(index.value)} out of bounds",
+                f"List index {int_to_str(index.value)} out of bounds "
+                f"({length_text(len(self.elements))})",
                 self.context,
             )

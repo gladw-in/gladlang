@@ -10,7 +10,11 @@ class InstanceGetAttribute:
         if context and context.active_class:
             mangled_self = f"_{context.active_class.name}__{name}"
             mangled_value = self.symbol_table.get(mangled_self)
-            if mangled_value is not None:
+            if (
+                mangled_value is not None
+                and self.symbol_table.defining_classes.get(mangled_self)
+                is context.active_class
+            ):
                 return mangled_value, None
 
         if self.class_reference:
@@ -18,7 +22,11 @@ class InstanceGetAttribute:
             if current_class:
                 mangled_current = f"_{current_class.name}__{name}"
                 mangled_value = self.symbol_table.get(mangled_current)
-                if mangled_value is not None:
+                if (
+                    mangled_value is not None
+                    and self.symbol_table.defining_classes.get(mangled_current)
+                    is current_class
+                ):
                     return mangled_value, None
 
             for mro_class in self.class_reference.mro:

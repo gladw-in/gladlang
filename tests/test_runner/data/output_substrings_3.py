@@ -71,10 +71,10 @@ OUTPUT_SUBSTRINGS_3 = {
         "PASS: enum INSTANCEOF number -> Right operand of INSTANCEOF must be a Class or Type",
     ],
     "test_illegal_operations.glad": [
-        "PASS: type Number: v + 1 -> Illegal operation",
+        "PASS: type Number: v + 1 -> Cannot apply '+' to Type 'Number' and Number",
         "PASS: enum member: v == 1 is allowed",
         "PASS: class A: v.x = 1 is allowed",
-        "PASS: bound method: v++ -> Operand must be a number",
+        "PASS: bound method: v++ -> Operand of ++/-- must be a Number, got Function",
     ],
     "test_deep_copy.glad": [
         "PASS: list cycle is preserved in the copy",
@@ -101,7 +101,7 @@ OUTPUT_SUBSTRINGS_3 = {
         "PASS: shadowing a constant inside a function -> Cannot shadow constant 'k'",
     ],
     "test_null_ordering.glad": [
-        "PASS: NULL < 5 -> Illegal operation",
+        "PASS: NULL < 5 -> Cannot compare NULL and Number with '<'",
         "PASS: NULL == instance is false",
         "PASS: NOT NULL",
     ],

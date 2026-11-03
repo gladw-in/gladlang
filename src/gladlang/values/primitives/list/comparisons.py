@@ -29,20 +29,16 @@ class ListComparisons:
 
         visited.add(visited_pair)
 
-        try:
-            for index in range(len(self.elements)):
-                result, error = self.elements[index].get_comparison_eq(
-                    other.elements[index], visited
-                )
+        for index in range(len(self.elements)):
+            result, error = self.elements[index].get_comparison_eq(
+                other.elements[index], visited
+            )
 
-                if error:
-                    return (None, error)
+            if error:
+                return (None, error)
 
-                if not result.is_true():
-                    return (Number(0).set_context(self.context), None)
-
-        finally:
-            visited.remove(visited_pair)
+            if not result.is_true():
+                return (Number(0).set_context(self.context), None)
 
         return (Number(1).set_context(self.context), None)
 

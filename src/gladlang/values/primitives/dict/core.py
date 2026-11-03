@@ -68,4 +68,6 @@ class DictCore(Value):
         return self._illegal(other)
 
     def __repr__(self):
-        return self.to_string([])
+        from gladlang.values.primitives.to_string_budget import ToStringBudget
+
+        return self.to_string(ToStringBudget())

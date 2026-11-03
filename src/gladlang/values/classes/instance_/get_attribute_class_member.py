@@ -11,7 +11,12 @@ class InstanceGetAttributeClassMember:
 
         if context and context.active_class:
             method_object = context.active_class.methods.get(name)
-            if method_object and method_object.visibility == "PRIVATE":
+            if (
+                method_object
+                and method_object.visibility == "PRIVATE"
+                and getattr(method_object, "defining_class", None)
+                is context.active_class
+            ):
                 return method_object.copy().bind_to_instance(self), None
 
         member_value, lookup_error = self.class_reference.get_attribute(

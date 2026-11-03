@@ -3,6 +3,7 @@
 from gladlang.core.constants import DIGITS
 from gladlang.core.constants.token_types import GL_EOF
 from gladlang.core.errors import IllegalCharacterError, Position
+from gladlang.core.errors.source_registry import SourceRegistry
 from gladlang.core.util.settings import Settings
 from gladlang.lexer.token import Token
 
@@ -13,7 +14,10 @@ class LexerTokenLoop:
     def make_tokens(self):
         if self.source.startswith("\ufeff"):
             self.source = self.source[1:]
-            self.position = Position(-1, 0, -1, self.filename, self.source)
+            self.source_id = SourceRegistry.register(self.source)
+            self.position = Position(
+                -1, 0, -1, self.filename, self.source, self.source_id
+            )
             self.current_character = None
             self.advance()
 
@@ -101,6 +105,8 @@ class LexerTokenLoop:
             else:
                 return [], self._lex_illegal_character()
 
-        tokens.append(Token(GL_EOF, position_start=self.position))
+        last_end = tokens[-1].position_end if tokens else None
+        eof_position = last_end.copy() if last_end is not None else self.position
+        tokens.append(Token(GL_EOF, position_start=eof_position))
 
         return tokens, None

@@ -1,6 +1,7 @@
 """Visitor for dict literals."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import type_label
 from gladlang.core.util.settings import Settings
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.dict import Dict
@@ -45,7 +46,7 @@ class InterpreterDictNode:
                     RuntimeError(
                         key_expression.position_start,
                         key_expression.position_end,
-                        "Dictionary key must be a Number or String",
+                        f"Dictionary key must be a Number or String, got {type_label(key)}",
                         context,
                     )
                 )

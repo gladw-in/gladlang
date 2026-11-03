@@ -4,7 +4,7 @@ EXPECTED_FAILURES = {
     "test_arg_error.glad": "Incorrect argument count for 'add'",
     "test_assignments.glad": "Division by zero",
     "test_attr_error.glad": "has no attribute 'age'",
-    "test_call_error.glad": "Illegal operation",
+    "test_call_error.glad": "Cannot call Number",
     "test_casting.glad": "Cannot convert 'hello' to INT",
     "test_invalid_float_literal_positive.glad": "Floating-point literal is not finite",
     "test_invalid_float_literal_negative.glad": "Floating-point literal is not finite",
@@ -37,4 +37,5 @@ REGRESSION_EXPECTED_FAILURES = {
     "19_overload_visibility_mismatch.glad": "same static/instance mode",
     "20_decimal_underscore_before_digit.glad": "Invalid numeric literal",
     "21_bitwise_not_fractional.glad": "Operand must be an integer",
+    "23_builtin_tail_call_traceback.glad": "Cannot convert 'not-a-number' to INT",
 }

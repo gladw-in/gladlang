@@ -1,5 +1,6 @@
 """Visitor for `NEW ClassName(arguments...)`."""
 
+from gladlang.core.util.error_text import undefined_name_message
 from gladlang.core.errors import RuntimeError
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.classes.class_ import Class
@@ -16,7 +17,11 @@ class InterpreterNewInstance:
                 RuntimeError(
                     node.position_start,
                     node.position_end,
-                    f"Class '{class_name}' is not defined",
+                    undefined_name_message(class_name, context.symbol_table).replace(
+                        f"'{class_name}' is not defined",
+                        f"Class '{class_name}' is not defined",
+                        1,
+                    ),
                     context,
                 )
             )

@@ -2,6 +2,7 @@
 
 from gladlang.core.constants import GL_PLUSPLUS
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import type_label
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
 from gladlang.parser.ast import GetAttributeNode, ListAccessNode, VariableAccessNode
@@ -62,7 +63,7 @@ class InterpreterUnaryIncrementDecrement:
                 RuntimeError(
                     target.position_start,
                     target.position_end,
-                    "Operand must be a number",
+                    f"Operand of ++/-- must be a Number, got {type_label(value)}",
                     context,
                 )
             )

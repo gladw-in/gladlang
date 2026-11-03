@@ -2,6 +2,7 @@
 
 from gladlang.core.constants import GL_KEYWORD
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import explain_binary, null_left_operand_error
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
 
@@ -93,8 +94,20 @@ class InterpreterBinaryOperator:
                 )
             )
 
+        error = null_left_operand_error(
+            node.operator_token,
+            left_value,
+            right_value,
+            node.position_start,
+            node.position_end,
+            context,
+        )
+        if error:
+            return result.failure(error)
+
         operator_result, error = operation(left_value, right_value)
         if error:
+            explain_binary(error, node.operator_token, left_value, right_value)
             error.position_start = node.position_start
             error.position_end = node.position_end
             error.context = context

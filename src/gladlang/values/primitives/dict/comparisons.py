@@ -29,19 +29,16 @@ class DictComparisons:
 
         visited.add(visited_pair)
 
-        try:
-            for key, value in self.elements.items():
-                if key not in other.elements:
-                    return (Number(0).set_context(self.context), None)
+        for key, value in self.elements.items():
+            if key not in other.elements:
+                return (Number(0).set_context(self.context), None)
 
-                result, error = value.get_comparison_eq(other.elements[key], visited)
-                if error:
-                    return (None, error)
+            result, error = value.get_comparison_eq(other.elements[key], visited)
+            if error:
+                return (None, error)
 
-                if not result.is_true():
-                    return (Number(0).set_context(self.context), None)
-        finally:
-            visited.remove(visited_pair)
+            if not result.is_true():
+                return (Number(0).set_context(self.context), None)
 
         return (Number(1).set_context(self.context), None)
 

@@ -55,6 +55,7 @@ class BoundMethodExecute:
                     getattr(current_function, "argument_names", None),
                     [current_instance] + current_arguments,
                     new_context,
+                    implicit_count=1,
                 )
             )
 
@@ -68,7 +69,6 @@ class BoundMethodExecute:
                 result,
                 value_result,
                 current_function,
-                current_instance,
                 new_context,
                 interpreter,
                 calling_context,

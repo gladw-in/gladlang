@@ -33,7 +33,9 @@ class BaseFunctionArguments:
 
         return None
 
-    def check_and_populate_arguments(self, argument_names, arguments, new_context):
+    def check_and_populate_arguments(
+        self, argument_names, arguments, new_context, implicit_count=0
+    ):
         result = RuntimeResult()
 
         if argument_names is None:
@@ -44,7 +46,9 @@ class BaseFunctionArguments:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    f"Incorrect argument count for '{self.name}'. Expected {len(argument_names)}, got {len(arguments)}",
+                    f"Incorrect argument count for '{self.name}'. "
+                    f"Expected {len(argument_names) - implicit_count}, "
+                    f"got {len(arguments) - implicit_count}",
                     new_context,
                 )
             )

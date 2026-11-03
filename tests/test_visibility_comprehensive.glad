@@ -630,7 +630,7 @@ PRINTLN "  Internal call:"
 LET r2 = CachePrivateMethod2.call_helper()
 PRINTLN "  Internal result: " + r2
 
-IF err1 == err2 THEN
+IF err1 == "Cannot access private method 'helper' declared in 'CachePrivateMethod'; only code inside 'CachePrivateMethod' can call it" AND err2 == "Cannot access private method 'helper' declared in 'CachePrivateMethod2'; only code inside 'CachePrivateMethod2' can call it" THEN
     PRINTLN "  PASS: error message identical regardless of cache order"
 ELSE
     PRINTLN "  FAIL: cache-order dependent message -> '" + err1 + "' vs '" + err2 + "'"

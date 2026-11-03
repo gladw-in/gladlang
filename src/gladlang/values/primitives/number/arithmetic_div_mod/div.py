@@ -33,11 +33,15 @@ class NumberArithmeticDiv:
                     self.context,
                 )
 
-            if math.isinf(result):
+            if not math.isfinite(result):
                 return None, RuntimeError(
                     other.position_start,
                     other.position_end,
-                    "Arithmetic result is infinite (float overflow)",
+                    (
+                        "Arithmetic result is infinite (float overflow)"
+                        if math.isinf(result)
+                        else "Arithmetic result is not finite"
+                    ),
                     self.context,
                 )
 

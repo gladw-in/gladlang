@@ -2,14 +2,15 @@
 
 
 class Position:
-    __slots__ = ("index", "line", "column", "filename", "file_text")
+    __slots__ = ("index", "line", "column", "filename", "file_text", "source_id")
 
-    def __init__(self, index, line, column, filename, file_text=None):
+    def __init__(self, index, line, column, filename, file_text=None, source_id=None):
         self.index = index
         self.line = line
         self.column = column
         self.filename = filename
         self.file_text = file_text
+        self.source_id = source_id
 
     def detach_source(self):
         self.file_text = None
@@ -27,5 +28,10 @@ class Position:
 
     def copy(self):
         return Position(
-            self.index, self.line, self.column, self.filename, self.file_text
+            self.index,
+            self.line,
+            self.column,
+            self.filename,
+            self.file_text,
+            self.source_id,
         )

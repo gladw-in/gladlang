@@ -76,6 +76,6 @@ class ExpressionsAtom:
             InvalidSyntaxError(
                 current_token.position_start,
                 current_token.position_end,
-                "Expected int, float, string, identifier, '+', '-', '++', '--', '(', '[', 'FUNC', 'CLASS', or 'NEW'",
+                "Expected an expression (a number, string, name, call, list, or '(')",
             )
         )

@@ -379,7 +379,7 @@ TRY
   LET _b12 = NEW _B12(5)
   LET _bad = _b12 + 10
 CATCH e
-  IF e == "Illegal operation" THEN
+  IF e == "Cannot apply '+' to Instance of '_B12' and Number" THEN
     pass("Test 12a: instance illegal op fires with correct message")
   ELSE
     fail("Test 12a", "wrong message: " + e)
@@ -400,7 +400,7 @@ TRY
   LET _copy = _b12b.clone()
   LET _bad2 = _copy * "oops"
 CATCH e
-  IF e == "Illegal operation" THEN
+  IF e == "Cannot apply '*' to Instance of '_B12b' and String" THEN
     pass("Test 12b: instance-from-method illegal op fires with correct message")
   ELSE
     fail("Test 12b", "wrong message: " + e)
@@ -450,7 +450,7 @@ LET _arr14 = [10, 20, 30]
 TRY
   LET _bad = _arr14[99]
 CATCH e
-  IF e == "List index 99 out of bounds" THEN
+  IF e == "List index 99 out of bounds (the list has 3 elements)" THEN
     pass("Test 14a: list out-of-bounds read error fires with message")
   ELSE
     fail("Test 14a", "wrong message: " + e)
@@ -460,7 +460,7 @@ ENDTRY
 TRY
   LET _arr14[99] = 0
 CATCH e
-  IF e == "List index 99 out of bounds" THEN
+  IF e == "List index 99 out of bounds (the list has 3 elements)" THEN
     pass("Test 14b: list out-of-bounds write error fires with message")
   ELSE
     fail("Test 14b", "wrong message: " + e)
@@ -484,7 +484,7 @@ LET _str14 = "hi"
 TRY
   LET _bad3 = _str14[99]
 CATCH e
-  IF e == "String index 99 out of bounds" THEN
+  IF e == "String index 99 out of bounds (the string has 2 characters)" THEN
     pass("Test 14d: string out-of-bounds error fires with message")
   ELSE
     fail("Test 14d", "wrong message: " + e)

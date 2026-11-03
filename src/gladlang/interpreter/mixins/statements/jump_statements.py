@@ -2,6 +2,7 @@
 
 from gladlang.parser.ast import CallNode
 from gladlang.runtime.runtime_result import RuntimeResult
+from gladlang.values.functions.built_in_function import BuiltInFunction
 from gladlang.values.nulls.tailcall import TailCall
 
 
@@ -21,6 +22,16 @@ class InterpreterJumpStatements:
             function = result.register(self.visit(return_node.node_to_call, context))
             if result.error:
                 return result
+
+            if isinstance(function, BuiltInFunction):
+                value = result.register(
+                    self._call_value(function, return_node, context)
+                )
+
+                if result.error:
+                    return result
+
+                return result.success_return(value)
 
             function = function.set_position(
                 return_node.position_start,

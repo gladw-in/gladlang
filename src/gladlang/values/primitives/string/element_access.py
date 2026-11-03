@@ -1,6 +1,7 @@
 """Read a character from a string by index."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import length_text, type_label
 from gladlang.core.util.int_text import int_to_str
 from gladlang.core.util.numbers import require_integer_number
 from gladlang.values.primitives.number import Number
@@ -18,7 +19,7 @@ class StringElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                "String index must be a Number",
+                f"String index must be a Number, got {type_label(index)}",
                 self.context,
             )
 
@@ -40,6 +41,7 @@ class StringElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                f"String index {int_to_str(index.value)} out of bounds",
+                f"String index {int_to_str(index.value)} out of bounds "
+                f"({length_text(len(self.value), 'string')})",
                 self.context,
             )

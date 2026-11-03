@@ -13,17 +13,27 @@ class ListToString:
         if self in visited:
             return "[...]"
 
+        if visited.remaining <= 0:
+            return "..."
+
+        visited.remaining -= 2
         visited.append(self)
 
         def format_value(item):
+            if visited.remaining <= 0:
+                return ""
+
             if isinstance(item, (List, Dict)):
                 return item.to_string(visited)
 
             if isinstance(item, String):
                 escaped = item.value.replace("\\", "\\\\").replace('"', '\\"')
-                return f'"{escaped}"'
+                text = f'"{escaped}"'
+            else:
+                text = repr(item)
 
-            return repr(item)
+            visited.remaining -= len(text)
+            return text
 
         result_string = (
             f'[{", ".join([format_value(element) for element in self.elements])}]'

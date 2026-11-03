@@ -1,13 +1,15 @@
 """Core lexer state, position management, and comment skipping."""
 
 from gladlang.core.errors import IllegalCharacterError, Position
+from gladlang.core.errors.source_registry import SourceRegistry
 
 
 class LexerCore:
     def __init__(self, filename, source):
         self.filename = filename
         self.source = source
-        self.position = Position(-1, 0, -1, filename, source)
+        self.source_id = SourceRegistry.register(source)
+        self.position = Position(-1, 0, -1, filename, source, self.source_id)
         self.current_character = None
         self.advance()
 

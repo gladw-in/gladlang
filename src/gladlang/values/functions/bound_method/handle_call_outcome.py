@@ -13,7 +13,6 @@ class BoundMethodHandleCallOutcome:
         result,
         value_result,
         current_function,
-        current_instance,
         new_context,
         interpreter,
         calling_context,

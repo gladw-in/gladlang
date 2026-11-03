@@ -7,7 +7,12 @@ class InstanceSetAttributeReassign:
     def _reassign_attribute(self, name_token, value, context, mangled_name):
         name = name_token.value
 
-        if mangled_name and self.symbol_table.get(mangled_name):
+        if (
+            mangled_name
+            and self.symbol_table.get(mangled_name)
+            and self.symbol_table.defining_classes.get(mangled_name)
+            is context.active_class
+        ):
             if mangled_name in self.symbol_table.finals:
                 return None, RuntimeError(
                     name_token.position_start,

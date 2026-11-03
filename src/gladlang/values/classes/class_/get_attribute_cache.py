@@ -1,6 +1,7 @@
 """Fast revalidate visibility for cached get_attribute lookups."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import method_visibility_message
 from gladlang.values.functions.base_function import BaseFunction
 from gladlang.values.functions.bound_method import BoundMethod
 
@@ -26,7 +27,9 @@ class ClassGetAttributeCache:
                     message = (
                         f"Cannot access private static field '{method_name}'"
                         if kind == "field"
-                        else f"Cannot access private method '{method_name}' via Class"
+                        else method_visibility_message(
+                            "PRIVATE", method_name, defining_class
+                        )
                     )
                     return RuntimeError(
                         name_token.position_start,
@@ -48,7 +51,9 @@ class ClassGetAttributeCache:
                     message = (
                         f"Cannot access protected static field '{method_name}'"
                         if kind == "field"
-                        else f"Cannot access protected method '{method_name}' via Class"
+                        else method_visibility_message(
+                            "PROTECTED", method_name, defining_class
+                        )
                     )
                     return RuntimeError(
                         name_token.position_start,

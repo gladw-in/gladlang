@@ -1,6 +1,7 @@
 """Visitor for dict comprehensions."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import type_label
 from gladlang.core.util.settings import Settings
 from gladlang.runtime.context import Context
 from gladlang.runtime.runtime_result import RuntimeResult
@@ -56,7 +57,7 @@ class InterpreterDictComprehension:
                         RuntimeError(
                             node.key_expression_node.position_start,
                             node.key_expression_node.position_end,
-                            "Dictionary key must be a Number or String",
+                            f"Dictionary key must be a Number or String, got {type_label(key_value)}",
                             comprehension_context,
                         )
                     )

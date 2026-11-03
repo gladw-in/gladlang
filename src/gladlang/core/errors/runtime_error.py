@@ -3,6 +3,7 @@
 from gladlang.core.util.settings import Settings
 
 from .error import Error
+from .snippet import render_snippet
 
 
 class RuntimeError(Error):
@@ -37,6 +38,10 @@ class RuntimeError(Error):
 
         return result
 
+    def _frame_snippet(self, position):
+        end = self.position_end if position is self.position_start else None
+        return render_snippet(position, end)
+
     def generate_traceback(self):
         traceback_frames = []
 
@@ -51,6 +56,7 @@ class RuntimeError(Error):
             if position is not None:
                 traceback_frames.append(
                     f"  File {position.filename}, line {position.line + 1}, in {current_context.display_name}\n"
+                    + self._frame_snippet(position)
                 )
 
             if current_context.is_function_call_context:

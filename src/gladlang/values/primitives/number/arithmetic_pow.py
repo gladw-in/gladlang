@@ -21,7 +21,7 @@ class NumberArithmeticPow:
                 return None, RuntimeError(
                     other.position_start,
                     other.position_end,
-                    "Exponent too large (limit: 1000)",
+                    f"Exponent too large (limit: {Settings.MAX_EXPONENT})",
                     self.context,
                 )
 

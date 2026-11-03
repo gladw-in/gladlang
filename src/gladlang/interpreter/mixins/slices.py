@@ -1,6 +1,7 @@
 """Visitor for slicing operations on lists and strings."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import type_label
 from gladlang.core.util.numbers import require_integer_number
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
@@ -29,7 +30,7 @@ class InterpreterSlices:
                     RuntimeError(
                         node.start_node.position_start,
                         node.start_node.position_end,
-                        "Start index must be a number",
+                        f"Start index must be a Number, got {type_label(start_value)}",
                         context,
                     )
                 )
@@ -58,7 +59,7 @@ class InterpreterSlices:
                     RuntimeError(
                         node.end_node.position_start,
                         node.end_node.position_end,
-                        "End index must be a number",
+                        f"End index must be a Number, got {type_label(end_value)}",
                         context,
                     )
                 )

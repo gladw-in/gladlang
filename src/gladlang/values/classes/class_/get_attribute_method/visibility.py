@@ -1,6 +1,7 @@
 """Visibility check for method access: PRIVATE and PROTECTED rules."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import method_visibility_message
 
 
 class ClassGetAttributeMethodVisibility:
@@ -16,7 +17,7 @@ class ClassGetAttributeMethodVisibility:
             return RuntimeError(
                 name_token.position_start,
                 name_token.position_end,
-                f"Cannot access private method '{method_name}' via Class",
+                method_visibility_message("PRIVATE", method_name, defining_class),
                 context,
             )
 
@@ -33,7 +34,7 @@ class ClassGetAttributeMethodVisibility:
                 return RuntimeError(
                     name_token.position_start,
                     name_token.position_end,
-                    f"Cannot access protected method '{method_name}' via Class",
+                    method_visibility_message("PROTECTED", method_name, defining_class),
                     context,
                 )
 

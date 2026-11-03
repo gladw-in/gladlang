@@ -10,7 +10,7 @@ from .golden import compare_inline_diagnostic, load_diagnostic_map
 
 def run_regression_cases(passed_count, failed_count, failure_list):
     complete_expected_errors = load_diagnostic_map("inline_errors.json")
-    for case_name, source_code, description in REGRESSION_CASES:
+    for case_name, source_code, _ in REGRESSION_CASES:
         display_name = f"lexer_syntax_regressions::{case_name}"
         expected_error = REGRESSION_EXPECTED_ERRORS[case_name]
         complete_expected_error = complete_expected_errors.get(case_name)

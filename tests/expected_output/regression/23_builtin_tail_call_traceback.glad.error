@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File $REPO/tests/regression/23_builtin_tail_call_traceback.glad, line 9, in <regression:23_builtin_tail_call_traceback.glad>
+    caller()
+    ^^^^^^^^
+  File $REPO/tests/regression/23_builtin_tail_call_traceback.glad, line 6, in caller
+    RETURN bad_native()
+           ^^^^^^^^^^^^
+  File $REPO/tests/regression/23_builtin_tail_call_traceback.glad, line 2, in bad_native
+    RETURN INT("not-a-number")
+           ^^^^^^^^^^^^^^^^^^
+Runtime Error: Cannot convert 'not-a-number' to INT

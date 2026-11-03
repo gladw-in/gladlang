@@ -1,6 +1,7 @@
 """Dict subscript access: d[key] get/set, with key-type and size-limit checks."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import type_label
 from gladlang.core.util.int_text import int_to_str
 from gladlang.core.util.settings import Settings
 from gladlang.values.primitives.number import Number
@@ -15,7 +16,7 @@ class DictElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                "Key must be a Number or String",
+                f"Key must be a Number or String, got {type_label(key)}",
                 self.context,
             )
 
@@ -36,7 +37,7 @@ class DictElementAccess:
             return None, RuntimeError(
                 self.position_start,
                 self.position_end,
-                "Key must be a Number or String",
+                f"Key must be a Number or String, got {type_label(key)}",
                 self.context,
             )
 

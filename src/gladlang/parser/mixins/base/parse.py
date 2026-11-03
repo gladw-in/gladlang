@@ -2,6 +2,7 @@
 
 from gladlang.core.constants import GL_EOF, GL_KEYWORD
 from gladlang.core.errors import InvalidSyntaxError
+from gladlang.core.util.error_text import add_found_token
 from gladlang.parser.ast import StatementListNode
 from gladlang.parser.parse_result import ParseResult
 
@@ -35,6 +36,7 @@ class ParserParse:
 
             statement = result.register(self.statement())
             if result.error:
+                add_found_token(result.error, self.current_token)
                 return result
             statements.append(statement)
 

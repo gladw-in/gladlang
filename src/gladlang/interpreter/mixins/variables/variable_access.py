@@ -1,6 +1,7 @@
 """Visitor for variable reads, including the special THIS/SUPER identifiers."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import undefined_name_message
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.classes.instance_ import Instance
 from gladlang.values.classes.super_ import Super
@@ -71,7 +72,7 @@ class InterpreterVariableAccess:
                 RuntimeError(
                     node.position_start,
                     node.position_end,
-                    f"'{variable_name}' is not defined",
+                    undefined_name_message(variable_name, context.symbol_table),
                     context,
                 )
             )
