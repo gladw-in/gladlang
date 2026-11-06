@@ -33,12 +33,12 @@ PASS: v ** 0.5 -> int too large to convert to float
 PASS: number + string concatenates
 PASS: number * string repeats
 PASS: number * list repeats
-PASS: number - string -> Illegal operation
-PASS: number // string -> Illegal operation
-PASS: number % list -> Illegal operation
-PASS: number / dict -> Illegal operation
-PASS: number ** string -> Illegal operation
-PASS: string & number -> Illegal operation
+PASS: number - string -> Cannot apply '-' to Number and String
+PASS: number // string -> Cannot apply '//' to Number and String
+PASS: number % list -> Cannot apply '%' to Number and List
+PASS: number / dict -> Cannot apply '/' to Number and Dict
+PASS: number ** string -> Cannot apply '**' to Number and String
+PASS: string & number -> Cannot apply '&' to String and Number
 --- Powers and shifts ---
 PASS: negative base, fractional exponent -> Math domain error: result is complex
 PASS: negative shift -> Negative shift count

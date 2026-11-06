@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_name_error.glad, line 6, in <test>
+    LET c = a + b # This line should crash, because 'b' is not defined
+                ^
 Runtime Error: 'b' is not defined

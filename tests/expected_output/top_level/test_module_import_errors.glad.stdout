@@ -5,7 +5,7 @@ PASS: wrong extension -> Import path './modules/math_module.txt' must point to a
 PASS: directory -> Import path './modules' must point to a '.glad' file
 PASS: missing file is reported as not found
 --- Names that cannot be imported ---
-PASS: unexported name -> Module 'modules/math_module.glad' has no export 'nothing'
+PASS: unexported name -> Module 'modules/math_module.glad' has no export 'nothing' (available: Calculator, E, PI, add, multiply)
 --- Modules that fail while loading ---
 PASS: runtime error inside the module -> Division by zero
 PASS: retrying fails the same way -> Division by zero

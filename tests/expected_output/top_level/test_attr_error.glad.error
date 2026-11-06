@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_attr_error.glad, line 13, in <test>
+    LET age = p.age # This line should crash, 'age' was never defined
+                ^^^
 Runtime Error: Instance of 'Person' has no attribute 'age'

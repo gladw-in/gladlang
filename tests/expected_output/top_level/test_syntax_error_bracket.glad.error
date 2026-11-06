@@ -1,2 +1,4 @@
-Invalid Syntax: Expected ',' or ']'
+Invalid Syntax: Expected ',' or ']', found end of file
 File $REPO/tests/test_syntax_error_bracket.glad, line 1
+    LET y = [1, 2
+            ^^^^^

@@ -12,7 +12,7 @@ New element at index 1: world
 Combined list: [1, "world", 6, 1, 0, 100]
 --- Out of Bounds Error Test ---
 Attempting to access my_list[99]...
-List index 99 out of bounds
+List index 99 out of bounds (the list has 4 elements)
 --- List Repetition ---
 Zeros: [0, 0, 0, 0, 0]
 

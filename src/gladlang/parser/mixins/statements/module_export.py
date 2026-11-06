@@ -30,31 +30,28 @@ class StatementsModuleExport:
                     )
                 )
 
-            declaration_kind, name_token = "LET", declaration_node.variable_name_token
+            name_token = declaration_node.variable_name_token
 
         elif self.current_token.matches(GL_KEYWORD, "FUNC"):
             declaration_node = result.register(self.function_definition())
             if result.error:
                 return result
 
-            declaration_kind, name_token = (
-                "FUNC",
-                declaration_node.variable_name_token,
-            )
+            name_token = declaration_node.variable_name_token
 
         elif self.current_token.matches(GL_KEYWORD, "CLASS"):
             declaration_node = result.register(self.class_definition())
             if result.error:
                 return result
 
-            declaration_kind, name_token = "CLASS", declaration_node.class_name_token
+            name_token = declaration_node.class_name_token
 
         elif self.current_token.matches(GL_KEYWORD, "ENUM"):
             declaration_node = result.register(self.enum_definition())
             if result.error:
                 return result
 
-            declaration_kind, name_token = "ENUM", declaration_node.enum_name_token
+            name_token = declaration_node.enum_name_token
 
         else:
             if self.current_token.type == GL_IDENTIFIER:
@@ -91,8 +88,6 @@ class StatementsModuleExport:
 
         return result.success(
             ExportNode(
-                declaration_kind,
-                name_token,
                 exported_name,
                 declaration_node,
                 position_start,

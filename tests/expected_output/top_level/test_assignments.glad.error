@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_assignments.glad, line 176, in <test>
+    danger /= 0
+    ^^^^^^^^^^^
 Runtime Error: Division by zero

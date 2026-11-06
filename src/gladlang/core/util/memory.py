@@ -7,9 +7,11 @@ try:
 except ImportError:
     resource = None
 
+ADDRESS_LIMIT_SUPPORTED = sys.platform != "darwin"
+
 
 def set_memory_limit(max_megabytes):
-    if resource is None:
+    if resource is None or not ADDRESS_LIMIT_SUPPORTED:
         return
 
     try:

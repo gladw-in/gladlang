@@ -7,14 +7,15 @@ from ..cli_support import expect_equal
 
 
 class _Value:
-    def __init__(self, text):
+    def __init__(self, text, is_null=False):
         self.text = text
+        self._is_null = is_null
 
     def __str__(self):
         return self.text
 
 
-def _printed(source, text="VALUE"):
+def _printed(source, text="VALUE", is_null=False):
     from gladlang.cli.main.repl_autoprint import maybe_print_result
 
     original = sys.stdout
@@ -22,7 +23,7 @@ def _printed(source, text="VALUE"):
     sys.stdout = captured
 
     try:
-        maybe_print_result(source, _Value(text))
+        maybe_print_result(source, _Value(text, is_null))
     finally:
         sys.stdout = original
 
@@ -41,6 +42,12 @@ def _autoprint_prints_expressions():
         "1 + 2 # trailing comment",
         "[1, 2]",
         "a and b",
+        "x",
+        "nums[0]",
+        "person.name",
+        "foo()",
+        "obj.run(1)",
+        "TRUE",
     ):
         expect_equal(_printed(source), "VALUE\n", f"{source!r} is echoed")
 
@@ -82,8 +89,6 @@ def _autoprint_suppresses_statements():
         "++x",
         "x--",
         "--x",
-        "foo()",
-        "obj.run(1)",
         "# only a comment",
         "",
     ]
@@ -98,3 +103,12 @@ def _autoprint_ignores_multi_line_input():
 
 def _autoprint_uses_str_of_value():
     expect_equal(_printed("1 + 1", "custom text"), "custom text\n", "uses str(value)")
+
+
+def _autoprint_hides_null_results():
+    for source in ("foo()", "obj.run(1)", "x", "NULL", "nums[0]"):
+        expect_equal(
+            _printed(source, "null", is_null=True),
+            "",
+            f"{source!r} evaluating to NULL prints nothing",
+        )

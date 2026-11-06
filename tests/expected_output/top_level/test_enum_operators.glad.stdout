@@ -17,8 +17,8 @@ PASS: auto value after explicit
 PASS: implicit first value
 PASS: STR of member
 PASS: BOOL of member
-PASS: unknown member attribute -> Illegal operation
-PASS: member name attribute is not exposed -> Illegal operation
+PASS: unknown member attribute -> Cannot read attribute 'nothing' of Enum member 'Colors.RED'
+PASS: member name attribute is not exposed -> Cannot read attribute 'name' of Enum member 'Colors.RED'
 --- Truthiness: members are always true, even with value 0 ---
 PASS: IF on member with value 0
 PASS: member OR 0
@@ -32,8 +32,8 @@ PASS: enum != another enum
 PASS: enum != itself
 PASS: enum IS itself
 PASS: enum IS another enum
-PASS: enum == number -> Illegal operation
-PASS: enum != number -> Illegal operation
+PASS: enum == number -> Cannot compare Enum 'Colors' and Number with '=='
+PASS: enum != number -> Cannot compare Enum 'Colors' and Number with '!='
 --- Whole-enum logic and text ---
 PASS: enum AND 1
 PASS: enum AND 0

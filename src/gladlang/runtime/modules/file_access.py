@@ -69,7 +69,7 @@ def read_module_source(module_path, position_start, position_end, error_context)
         with os.fdopen(
             file_descriptor,
             "r",
-            encoding="utf-8",
+            encoding=Settings.SOURCE_ENCODING,
         ) as module_file:
             return result.success(module_file.read())
 

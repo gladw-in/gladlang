@@ -1,8 +1,6 @@
 """Parser error message cases."""
 
-EXPECTED_EXPRESSION = (
-    "Invalid Syntax: Expected int, float, string, identifier, '+', '-', '++', '--'"
-)
+EXPECTED_EXPRESSION = "Invalid Syntax: Expected an expression"
 
 
 SYNTAX_CASES = [

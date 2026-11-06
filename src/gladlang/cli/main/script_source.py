@@ -11,7 +11,9 @@ def resolve_script_source(argument):
     is_file = False
     absolute_path = None
 
-    looks_like_file_reference = argument.endswith(".glad") or os.path.exists(argument)
+    looks_like_file_reference = argument.endswith(
+        Settings.SOURCE_EXTENSION
+    ) or os.path.exists(argument)
 
     if looks_like_file_reference and Path(argument).is_symlink():
         sys.stderr.write(f"Access denied: '{argument}' is a symbolic link\n")
@@ -38,7 +40,9 @@ def resolve_script_source(argument):
                 sys.exit(1)
 
             try:
-                with os.fdopen(file_descriptor, "r", encoding="utf-8") as file_handle:
+                with os.fdopen(
+                    file_descriptor, "r", encoding=Settings.SOURCE_ENCODING
+                ) as file_handle:
                     source_code = file_handle.read()
             except UnicodeDecodeError:
                 sys.stderr.write(
@@ -53,14 +57,17 @@ def resolve_script_source(argument):
             sys.stderr.write(f"Error accessing file: {exception}\n")
             sys.exit(1)
 
-    if is_file or argument.endswith(".glad"):
+    if is_file or argument.endswith(Settings.SOURCE_EXTENSION):
         source_name = str(absolute_path)
         return source_code, source_name
 
     source_code = argument
     source_name = "<cmdline>"
 
-    if len(source_code.encode("utf-8", errors="replace")) > Settings.MAX_SOURCE_BYTES:
+    if (
+        len(source_code.encode(Settings.SOURCE_ENCODING, errors="replace"))
+        > Settings.MAX_SOURCE_BYTES
+    ):
         sys.stderr.write(
             f"Source too large ({len(source_code):,} chars). "
             f"Maximum allowed: {Settings.MAX_SOURCE_BYTES:,} bytes.\n"

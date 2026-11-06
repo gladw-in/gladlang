@@ -16,4 +16,4 @@ PASS: module is not a Dict
 PASS: module is not an Enum
 --- Operations that raise ---
 PASS: LEN of a module -> LEN is not supported for type 'Module'
-PASS: increment a module -> Operand must be a number
+PASS: increment a module -> Operand of ++/-- must be a Number, got Module

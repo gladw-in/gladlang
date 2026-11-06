@@ -3,8 +3,6 @@
 import re
 import sys
 
-from .repl_call_check import is_pure_call_expression
-
 STATEMENT_PREFIXES = (
     "LET ",
     "LET[",
@@ -60,11 +58,10 @@ def maybe_print_result(source_text, value):
         )
     )
 
-    is_void_call = is_pure_call_expression(stripped_line)
-
     is_increment = bool(
         re.match(
-            r"^(\+\+|--)?[A-Za-z_][A-Za-z0-9_.]*(\s*\[.+?\])*\s*(\+\+|--)?$",
+            r"^((\+\+|--)\s*[A-Za-z_][A-Za-z0-9_.]*(\s*\[.+?\])*"
+            r"|[A-Za-z_][A-Za-z0-9_.]*(\s*\[.+?\])*\s*(\+\+|--))$",
             stripped_line,
         )
     )
@@ -73,5 +70,10 @@ def maybe_print_result(source_text, value):
         stripped_line.startswith(prefix) for prefix in STATEMENT_PREFIXES
     )
 
-    if not is_statement and not is_assignment and not is_void_call and not is_increment:
-        sys.stdout.write(str(value) + "\n")
+    if is_statement or is_assignment or is_increment:
+        return
+
+    if getattr(value, "_is_null", False):
+        return
+
+    sys.stdout.write(str(value) + "\n")

@@ -79,7 +79,7 @@ def _repl_started_by_main_on_a_terminal():
 
     try:
         os.write(master, b"1 + 2\nexit\n")
-        stdout, stderr = process.communicate(timeout=60)
+        stdout, _ = process.communicate(timeout=60)
     except subprocess.TimeoutExpired:
         process.kill()
         process.communicate()

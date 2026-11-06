@@ -27,12 +27,12 @@ Public Enum: PubEnum.A
 
 --- TEST BLOCK D: EXTERNAL PROTECTED ACCESS (Should Fail) ---
 SUCCESS: Caught protected attribute error -> Cannot access protected member 'prot_bool'
-SUCCESS: Caught protected method error -> Cannot access protected method 'prot_method' via Class
+SUCCESS: Caught protected method error -> Cannot access protected method 'prot_method' declared in 'BaseEntity'; only 'BaseEntity' and its subclasses can call it
 
 --- TEST BLOCK E: EXTERNAL PRIVATE ACCESS (Should Fail) ---
 SUCCESS: Caught private attribute error -> Cannot access private member 'priv_str'
 SUCCESS: Caught private dictionary error -> Cannot access private member 'priv_dict'
-SUCCESS: Caught private method error -> Cannot access private method 'priv_method' via Class
+SUCCESS: Caught private method error -> Cannot access private method 'priv_method' declared in 'BaseEntity'; only code inside 'BaseEntity' can call it
 SUCCESS: Caught private static attribute error -> Cannot access private static field 'priv_static_val'
 SUCCESS: Caught private enum error -> Cannot access private static field 'PrivEnum'
 

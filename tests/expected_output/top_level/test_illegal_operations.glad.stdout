@@ -1,190 +1,190 @@
 --- Illegal Operation Battery ---
-PASS: type Number: v + 1 -> Illegal operation
-PASS: type Number: v - 1 -> Illegal operation
-PASS: type Number: v * 2 -> Illegal operation
-PASS: type Number: v / 2 -> Illegal operation
-PASS: type Number: v % 2 -> Illegal operation
-PASS: type Number: v // 2 -> Illegal operation
-PASS: type Number: v ** 2 -> Illegal operation
-PASS: type Number: v < 1 -> Illegal operation
-PASS: type Number: v > 1 -> Illegal operation
-PASS: type Number: v <= 1 -> Illegal operation
-PASS: type Number: v >= 1 -> Illegal operation
-PASS: type Number: v & 1 -> Illegal operation
-PASS: type Number: v | 1 -> Illegal operation
-PASS: type Number: v ^ 1 -> Illegal operation
-PASS: type Number: v << 1 -> Illegal operation
-PASS: type Number: v >> 1 -> Illegal operation
-PASS: type Number: NOT v -> Illegal operation
-PASS: type Number: ~v -> Illegal operation
-PASS: type Number: -v -> Unary '-' can only be applied to numbers
-PASS: type Number: v.nothing -> Illegal operation
-PASS: type Number: v[0] -> Illegal operation
+PASS: type Number: v + 1 -> Cannot apply '+' to Type 'Number' and Number
+PASS: type Number: v - 1 -> Cannot apply '-' to Type 'Number' and Number
+PASS: type Number: v * 2 -> Cannot apply '*' to Type 'Number' and Number
+PASS: type Number: v / 2 -> Cannot apply '/' to Type 'Number' and Number
+PASS: type Number: v % 2 -> Cannot apply '%' to Type 'Number' and Number
+PASS: type Number: v // 2 -> Cannot apply '//' to Type 'Number' and Number
+PASS: type Number: v ** 2 -> Cannot apply '**' to Type 'Number' and Number
+PASS: type Number: v < 1 -> Cannot compare Type 'Number' and Number with '<'
+PASS: type Number: v > 1 -> Cannot compare Type 'Number' and Number with '>'
+PASS: type Number: v <= 1 -> Cannot compare Type 'Number' and Number with '<='
+PASS: type Number: v >= 1 -> Cannot compare Type 'Number' and Number with '>='
+PASS: type Number: v & 1 -> Cannot apply '&' to Type 'Number' and Number
+PASS: type Number: v | 1 -> Cannot apply '|' to Type 'Number' and Number
+PASS: type Number: v ^ 1 -> Cannot apply '^' to Type 'Number' and Number
+PASS: type Number: v << 1 -> Cannot apply '<<' to Type 'Number' and Number
+PASS: type Number: v >> 1 -> Cannot apply '>>' to Type 'Number' and Number
+PASS: type Number: NOT v -> Cannot apply NOT to Type 'Number'
+PASS: type Number: ~v -> Cannot apply '~' to Type 'Number'
+PASS: type Number: -v -> Cannot apply unary '-' to Type 'Number' (only numbers can be negated)
+PASS: type Number: v.nothing -> Cannot read attribute 'nothing' of Type 'Number'
+PASS: type Number: v[0] -> Cannot index into Type 'Number'
 PASS: type Number: v[0:1] -> Type Type is not sliceable
-PASS: type Number: v == 1 -> Illegal operation
-PASS: type Number: v != 1 -> Illegal operation
-PASS: type Number: v.x = 1 -> Illegal operation
-PASS: type Number: v[0] = 1 -> Illegal operation
-PASS: type Number: v++ -> Operand must be a number
-PASS: enum Colors: v + 1 -> Illegal operation
-PASS: enum Colors: v - 1 -> Illegal operation
-PASS: enum Colors: v * 2 -> Illegal operation
-PASS: enum Colors: v / 2 -> Illegal operation
-PASS: enum Colors: v % 2 -> Illegal operation
-PASS: enum Colors: v // 2 -> Illegal operation
-PASS: enum Colors: v ** 2 -> Illegal operation
-PASS: enum Colors: v < 1 -> Illegal operation
-PASS: enum Colors: v > 1 -> Illegal operation
-PASS: enum Colors: v <= 1 -> Illegal operation
-PASS: enum Colors: v >= 1 -> Illegal operation
-PASS: enum Colors: v & 1 -> Illegal operation
-PASS: enum Colors: v | 1 -> Illegal operation
-PASS: enum Colors: v ^ 1 -> Illegal operation
-PASS: enum Colors: v << 1 -> Illegal operation
-PASS: enum Colors: v >> 1 -> Illegal operation
-PASS: enum Colors: NOT v -> Illegal operation
-PASS: enum Colors: ~v -> Illegal operation
-PASS: enum Colors: -v -> Unary '-' can only be applied to numbers
+PASS: type Number: v == 1 -> Cannot compare Type 'Number' and Number with '=='
+PASS: type Number: v != 1 -> Cannot compare Type 'Number' and Number with '!='
+PASS: type Number: v.x = 1 -> Cannot set attribute 'x' on Type 'Number'
+PASS: type Number: v[0] = 1 -> Cannot assign by index to Type 'Number'
+PASS: type Number: v++ -> Operand of ++/-- must be a Number, got Type 'Number'
+PASS: enum Colors: v + 1 -> Cannot apply '+' to Enum 'Colors' and Number
+PASS: enum Colors: v - 1 -> Cannot apply '-' to Enum 'Colors' and Number
+PASS: enum Colors: v * 2 -> Cannot apply '*' to Enum 'Colors' and Number
+PASS: enum Colors: v / 2 -> Cannot apply '/' to Enum 'Colors' and Number
+PASS: enum Colors: v % 2 -> Cannot apply '%' to Enum 'Colors' and Number
+PASS: enum Colors: v // 2 -> Cannot apply '//' to Enum 'Colors' and Number
+PASS: enum Colors: v ** 2 -> Cannot apply '**' to Enum 'Colors' and Number
+PASS: enum Colors: v < 1 -> Cannot compare Enum 'Colors' and Number with '<'
+PASS: enum Colors: v > 1 -> Cannot compare Enum 'Colors' and Number with '>'
+PASS: enum Colors: v <= 1 -> Cannot compare Enum 'Colors' and Number with '<='
+PASS: enum Colors: v >= 1 -> Cannot compare Enum 'Colors' and Number with '>='
+PASS: enum Colors: v & 1 -> Cannot apply '&' to Enum 'Colors' and Number
+PASS: enum Colors: v | 1 -> Cannot apply '|' to Enum 'Colors' and Number
+PASS: enum Colors: v ^ 1 -> Cannot apply '^' to Enum 'Colors' and Number
+PASS: enum Colors: v << 1 -> Cannot apply '<<' to Enum 'Colors' and Number
+PASS: enum Colors: v >> 1 -> Cannot apply '>>' to Enum 'Colors' and Number
+PASS: enum Colors: NOT v -> Cannot apply NOT to Enum 'Colors'
+PASS: enum Colors: ~v -> Cannot apply '~' to Enum 'Colors'
+PASS: enum Colors: -v -> Cannot apply unary '-' to Enum 'Colors' (only numbers can be negated)
 PASS: enum Colors: v.nothing -> Enum 'Colors' has no case 'nothing'
-PASS: enum Colors: v[0] -> Illegal operation
+PASS: enum Colors: v[0] -> Cannot index into Enum 'Colors'
 PASS: enum Colors: v[0:1] -> Type Enum is not sliceable
-PASS: enum Colors: v == 1 -> Illegal operation
-PASS: enum Colors: v != 1 -> Illegal operation
+PASS: enum Colors: v == 1 -> Cannot compare Enum 'Colors' and Number with '=='
+PASS: enum Colors: v != 1 -> Cannot compare Enum 'Colors' and Number with '!='
 PASS: enum Colors: v.x = 1 -> Cannot reassign enum case 'x'
-PASS: enum Colors: v[0] = 1 -> Illegal operation
-PASS: enum Colors: v++ -> Operand must be a number
-PASS: enum member: v + 1 -> Illegal operation
-PASS: enum member: v - 1 -> Illegal operation
-PASS: enum member: v * 2 -> Illegal operation
-PASS: enum member: v / 2 -> Illegal operation
-PASS: enum member: v % 2 -> Illegal operation
-PASS: enum member: v // 2 -> Illegal operation
-PASS: enum member: v ** 2 -> Illegal operation
-PASS: enum member: v < 1 -> Illegal operation
-PASS: enum member: v > 1 -> Illegal operation
-PASS: enum member: v <= 1 -> Illegal operation
-PASS: enum member: v >= 1 -> Illegal operation
-PASS: enum member: v & 1 -> Illegal operation
-PASS: enum member: v | 1 -> Illegal operation
-PASS: enum member: v ^ 1 -> Illegal operation
-PASS: enum member: v << 1 -> Illegal operation
-PASS: enum member: v >> 1 -> Illegal operation
-PASS: enum member: NOT v -> Illegal operation
-PASS: enum member: ~v -> Illegal operation
-PASS: enum member: -v -> Unary '-' can only be applied to numbers
-PASS: enum member: v.nothing -> Illegal operation
-PASS: enum member: v[0] -> Illegal operation
+PASS: enum Colors: v[0] = 1 -> Cannot assign by index to Enum 'Colors'
+PASS: enum Colors: v++ -> Operand of ++/-- must be a Number, got Enum 'Colors'
+PASS: enum member: v + 1 -> Cannot apply '+' to Enum member 'Colors.RED' and Number
+PASS: enum member: v - 1 -> Cannot apply '-' to Enum member 'Colors.RED' and Number
+PASS: enum member: v * 2 -> Cannot apply '*' to Enum member 'Colors.RED' and Number
+PASS: enum member: v / 2 -> Cannot apply '/' to Enum member 'Colors.RED' and Number
+PASS: enum member: v % 2 -> Cannot apply '%' to Enum member 'Colors.RED' and Number
+PASS: enum member: v // 2 -> Cannot apply '//' to Enum member 'Colors.RED' and Number
+PASS: enum member: v ** 2 -> Cannot apply '**' to Enum member 'Colors.RED' and Number
+PASS: enum member: v < 1 -> Cannot compare Enum member 'Colors.RED' and Number with '<'
+PASS: enum member: v > 1 -> Cannot compare Enum member 'Colors.RED' and Number with '>'
+PASS: enum member: v <= 1 -> Cannot compare Enum member 'Colors.RED' and Number with '<='
+PASS: enum member: v >= 1 -> Cannot compare Enum member 'Colors.RED' and Number with '>='
+PASS: enum member: v & 1 -> Cannot apply '&' to Enum member 'Colors.RED' and Number
+PASS: enum member: v | 1 -> Cannot apply '|' to Enum member 'Colors.RED' and Number
+PASS: enum member: v ^ 1 -> Cannot apply '^' to Enum member 'Colors.RED' and Number
+PASS: enum member: v << 1 -> Cannot apply '<<' to Enum member 'Colors.RED' and Number
+PASS: enum member: v >> 1 -> Cannot apply '>>' to Enum member 'Colors.RED' and Number
+PASS: enum member: NOT v -> Cannot apply NOT to Enum member 'Colors.RED'
+PASS: enum member: ~v -> Cannot apply '~' to Enum member 'Colors.RED'
+PASS: enum member: -v -> Cannot apply unary '-' to Enum member 'Colors.RED' (only numbers can be negated)
+PASS: enum member: v.nothing -> Cannot read attribute 'nothing' of Enum member 'Colors.RED'
+PASS: enum member: v[0] -> Cannot index into Enum member 'Colors.RED'
 PASS: enum member: v[0:1] -> Type EnumMember is not sliceable
 PASS: enum member: v == 1 is allowed
 PASS: enum member: v != 1 is allowed
-PASS: enum member: v.x = 1 -> Illegal operation
-PASS: enum member: v[0] = 1 -> Illegal operation
-PASS: enum member: v++ -> Operand must be a number
-PASS: user function: v + 1 -> Illegal operation
-PASS: user function: v - 1 -> Illegal operation
-PASS: user function: v * 2 -> Illegal operation
-PASS: user function: v / 2 -> Illegal operation
-PASS: user function: v % 2 -> Illegal operation
-PASS: user function: v // 2 -> Illegal operation
-PASS: user function: v ** 2 -> Illegal operation
-PASS: user function: v < 1 -> Illegal operation
-PASS: user function: v > 1 -> Illegal operation
-PASS: user function: v <= 1 -> Illegal operation
-PASS: user function: v >= 1 -> Illegal operation
-PASS: user function: v & 1 -> Illegal operation
-PASS: user function: v | 1 -> Illegal operation
-PASS: user function: v ^ 1 -> Illegal operation
-PASS: user function: v << 1 -> Illegal operation
-PASS: user function: v >> 1 -> Illegal operation
-PASS: user function: NOT v -> Illegal operation
-PASS: user function: ~v -> Illegal operation
-PASS: user function: -v -> Unary '-' can only be applied to numbers
-PASS: user function: v.nothing -> Illegal operation
-PASS: user function: v[0] -> Illegal operation
+PASS: enum member: v.x = 1 -> Cannot set attribute 'x' on Enum member 'Colors.RED'
+PASS: enum member: v[0] = 1 -> Cannot assign by index to Enum member 'Colors.RED'
+PASS: enum member: v++ -> Operand of ++/-- must be a Number, got Enum member 'Colors.RED'
+PASS: user function: v + 1 -> Cannot apply '+' to Function and Number
+PASS: user function: v - 1 -> Cannot apply '-' to Function and Number
+PASS: user function: v * 2 -> Cannot apply '*' to Function and Number
+PASS: user function: v / 2 -> Cannot apply '/' to Function and Number
+PASS: user function: v % 2 -> Cannot apply '%' to Function and Number
+PASS: user function: v // 2 -> Cannot apply '//' to Function and Number
+PASS: user function: v ** 2 -> Cannot apply '**' to Function and Number
+PASS: user function: v < 1 -> Cannot compare Function and Number with '<'
+PASS: user function: v > 1 -> Cannot compare Function and Number with '>'
+PASS: user function: v <= 1 -> Cannot compare Function and Number with '<='
+PASS: user function: v >= 1 -> Cannot compare Function and Number with '>='
+PASS: user function: v & 1 -> Cannot apply '&' to Function and Number
+PASS: user function: v | 1 -> Cannot apply '|' to Function and Number
+PASS: user function: v ^ 1 -> Cannot apply '^' to Function and Number
+PASS: user function: v << 1 -> Cannot apply '<<' to Function and Number
+PASS: user function: v >> 1 -> Cannot apply '>>' to Function and Number
+PASS: user function: NOT v -> Cannot apply NOT to Function
+PASS: user function: ~v -> Cannot apply '~' to Function
+PASS: user function: -v -> Cannot apply unary '-' to Function (only numbers can be negated)
+PASS: user function: v.nothing -> Cannot read attribute 'nothing' of Function (only instances, classes and enums have attributes)
+PASS: user function: v[0] -> Cannot index into Function (only strings, lists and dicts support [ ])
 PASS: user function: v[0:1] -> Type Function is not sliceable
-PASS: user function: v == 1 -> Illegal operation
-PASS: user function: v != 1 -> Illegal operation
-PASS: user function: v.x = 1 -> Illegal operation
-PASS: user function: v[0] = 1 -> Illegal operation
-PASS: user function: v++ -> Operand must be a number
-PASS: built-in LEN: v + 1 -> Illegal operation
-PASS: built-in LEN: v - 1 -> Illegal operation
-PASS: built-in LEN: v * 2 -> Illegal operation
-PASS: built-in LEN: v / 2 -> Illegal operation
-PASS: built-in LEN: v % 2 -> Illegal operation
-PASS: built-in LEN: v // 2 -> Illegal operation
-PASS: built-in LEN: v ** 2 -> Illegal operation
-PASS: built-in LEN: v < 1 -> Illegal operation
-PASS: built-in LEN: v > 1 -> Illegal operation
-PASS: built-in LEN: v <= 1 -> Illegal operation
-PASS: built-in LEN: v >= 1 -> Illegal operation
-PASS: built-in LEN: v & 1 -> Illegal operation
-PASS: built-in LEN: v | 1 -> Illegal operation
-PASS: built-in LEN: v ^ 1 -> Illegal operation
-PASS: built-in LEN: v << 1 -> Illegal operation
-PASS: built-in LEN: v >> 1 -> Illegal operation
-PASS: built-in LEN: NOT v -> Illegal operation
-PASS: built-in LEN: ~v -> Illegal operation
-PASS: built-in LEN: -v -> Unary '-' can only be applied to numbers
-PASS: built-in LEN: v.nothing -> Illegal operation
-PASS: built-in LEN: v[0] -> Illegal operation
+PASS: user function: v == 1 -> Cannot compare Function and Number with '=='
+PASS: user function: v != 1 -> Cannot compare Function and Number with '!='
+PASS: user function: v.x = 1 -> Cannot set attribute 'x' on Function (only instances, classes and enums have attributes)
+PASS: user function: v[0] = 1 -> Cannot assign by index to Function (only strings, lists and dicts support [ ])
+PASS: user function: v++ -> Operand of ++/-- must be a Number, got Function
+PASS: built-in LEN: v + 1 -> Cannot apply '+' to Function and Number
+PASS: built-in LEN: v - 1 -> Cannot apply '-' to Function and Number
+PASS: built-in LEN: v * 2 -> Cannot apply '*' to Function and Number
+PASS: built-in LEN: v / 2 -> Cannot apply '/' to Function and Number
+PASS: built-in LEN: v % 2 -> Cannot apply '%' to Function and Number
+PASS: built-in LEN: v // 2 -> Cannot apply '//' to Function and Number
+PASS: built-in LEN: v ** 2 -> Cannot apply '**' to Function and Number
+PASS: built-in LEN: v < 1 -> Cannot compare Function and Number with '<'
+PASS: built-in LEN: v > 1 -> Cannot compare Function and Number with '>'
+PASS: built-in LEN: v <= 1 -> Cannot compare Function and Number with '<='
+PASS: built-in LEN: v >= 1 -> Cannot compare Function and Number with '>='
+PASS: built-in LEN: v & 1 -> Cannot apply '&' to Function and Number
+PASS: built-in LEN: v | 1 -> Cannot apply '|' to Function and Number
+PASS: built-in LEN: v ^ 1 -> Cannot apply '^' to Function and Number
+PASS: built-in LEN: v << 1 -> Cannot apply '<<' to Function and Number
+PASS: built-in LEN: v >> 1 -> Cannot apply '>>' to Function and Number
+PASS: built-in LEN: NOT v -> Cannot apply NOT to Function
+PASS: built-in LEN: ~v -> Cannot apply '~' to Function
+PASS: built-in LEN: -v -> Cannot apply unary '-' to Function (only numbers can be negated)
+PASS: built-in LEN: v.nothing -> Cannot read attribute 'nothing' of Function (only instances, classes and enums have attributes)
+PASS: built-in LEN: v[0] -> Cannot index into Function (only strings, lists and dicts support [ ])
 PASS: built-in LEN: v[0:1] -> Type BuiltInFunction is not sliceable
-PASS: built-in LEN: v == 1 -> Illegal operation
-PASS: built-in LEN: v != 1 -> Illegal operation
-PASS: built-in LEN: v.x = 1 -> Illegal operation
-PASS: built-in LEN: v[0] = 1 -> Illegal operation
-PASS: built-in LEN: v++ -> Operand must be a number
-PASS: class A: v + 1 -> Illegal operation
-PASS: class A: v - 1 -> Illegal operation
-PASS: class A: v * 2 -> Illegal operation
-PASS: class A: v / 2 -> Illegal operation
-PASS: class A: v % 2 -> Illegal operation
-PASS: class A: v // 2 -> Illegal operation
-PASS: class A: v ** 2 -> Illegal operation
-PASS: class A: v < 1 -> Illegal operation
-PASS: class A: v > 1 -> Illegal operation
-PASS: class A: v <= 1 -> Illegal operation
-PASS: class A: v >= 1 -> Illegal operation
-PASS: class A: v & 1 -> Illegal operation
-PASS: class A: v | 1 -> Illegal operation
-PASS: class A: v ^ 1 -> Illegal operation
-PASS: class A: v << 1 -> Illegal operation
-PASS: class A: v >> 1 -> Illegal operation
-PASS: class A: NOT v -> Illegal operation
-PASS: class A: ~v -> Illegal operation
-PASS: class A: -v -> Unary '-' can only be applied to numbers
+PASS: built-in LEN: v == 1 -> Cannot compare Function and Number with '=='
+PASS: built-in LEN: v != 1 -> Cannot compare Function and Number with '!='
+PASS: built-in LEN: v.x = 1 -> Cannot set attribute 'x' on Function (only instances, classes and enums have attributes)
+PASS: built-in LEN: v[0] = 1 -> Cannot assign by index to Function (only strings, lists and dicts support [ ])
+PASS: built-in LEN: v++ -> Operand of ++/-- must be a Number, got Function
+PASS: class A: v + 1 -> Cannot apply '+' to Class 'A' and Number
+PASS: class A: v - 1 -> Cannot apply '-' to Class 'A' and Number
+PASS: class A: v * 2 -> Cannot apply '*' to Class 'A' and Number
+PASS: class A: v / 2 -> Cannot apply '/' to Class 'A' and Number
+PASS: class A: v % 2 -> Cannot apply '%' to Class 'A' and Number
+PASS: class A: v // 2 -> Cannot apply '//' to Class 'A' and Number
+PASS: class A: v ** 2 -> Cannot apply '**' to Class 'A' and Number
+PASS: class A: v < 1 -> Cannot compare Class 'A' and Number with '<'
+PASS: class A: v > 1 -> Cannot compare Class 'A' and Number with '>'
+PASS: class A: v <= 1 -> Cannot compare Class 'A' and Number with '<='
+PASS: class A: v >= 1 -> Cannot compare Class 'A' and Number with '>='
+PASS: class A: v & 1 -> Cannot apply '&' to Class 'A' and Number
+PASS: class A: v | 1 -> Cannot apply '|' to Class 'A' and Number
+PASS: class A: v ^ 1 -> Cannot apply '^' to Class 'A' and Number
+PASS: class A: v << 1 -> Cannot apply '<<' to Class 'A' and Number
+PASS: class A: v >> 1 -> Cannot apply '>>' to Class 'A' and Number
+PASS: class A: NOT v -> Cannot apply NOT to Class 'A'
+PASS: class A: ~v -> Cannot apply '~' to Class 'A'
+PASS: class A: -v -> Cannot apply unary '-' to Class 'A' (only numbers can be negated)
 PASS: class A: v.nothing -> Class 'A' has no member 'nothing'
-PASS: class A: v[0] -> Illegal operation
+PASS: class A: v[0] -> Cannot index into Class 'A'
 PASS: class A: v[0:1] -> Type Class is not sliceable
-PASS: class A: v == 1 -> Illegal operation
-PASS: class A: v != 1 -> Illegal operation
+PASS: class A: v == 1 -> Cannot compare Class 'A' and Number with '=='
+PASS: class A: v != 1 -> Cannot compare Class 'A' and Number with '!='
 PASS: class A: v.x = 1 is allowed
-PASS: class A: v[0] = 1 -> Illegal operation
-PASS: class A: v++ -> Operand must be a number
-PASS: bound method: v + 1 -> Illegal operation
-PASS: bound method: v - 1 -> Illegal operation
-PASS: bound method: v * 2 -> Illegal operation
-PASS: bound method: v / 2 -> Illegal operation
-PASS: bound method: v % 2 -> Illegal operation
-PASS: bound method: v // 2 -> Illegal operation
-PASS: bound method: v ** 2 -> Illegal operation
-PASS: bound method: v < 1 -> Illegal operation
-PASS: bound method: v > 1 -> Illegal operation
-PASS: bound method: v <= 1 -> Illegal operation
-PASS: bound method: v >= 1 -> Illegal operation
-PASS: bound method: v & 1 -> Illegal operation
-PASS: bound method: v | 1 -> Illegal operation
-PASS: bound method: v ^ 1 -> Illegal operation
-PASS: bound method: v << 1 -> Illegal operation
-PASS: bound method: v >> 1 -> Illegal operation
-PASS: bound method: NOT v -> Illegal operation
-PASS: bound method: ~v -> Illegal operation
-PASS: bound method: -v -> Unary '-' can only be applied to numbers
-PASS: bound method: v.nothing -> Illegal operation
-PASS: bound method: v[0] -> Illegal operation
+PASS: class A: v[0] = 1 -> Cannot assign by index to Class 'A'
+PASS: class A: v++ -> Operand of ++/-- must be a Number, got Class 'A'
+PASS: bound method: v + 1 -> Cannot apply '+' to Function and Number
+PASS: bound method: v - 1 -> Cannot apply '-' to Function and Number
+PASS: bound method: v * 2 -> Cannot apply '*' to Function and Number
+PASS: bound method: v / 2 -> Cannot apply '/' to Function and Number
+PASS: bound method: v % 2 -> Cannot apply '%' to Function and Number
+PASS: bound method: v // 2 -> Cannot apply '//' to Function and Number
+PASS: bound method: v ** 2 -> Cannot apply '**' to Function and Number
+PASS: bound method: v < 1 -> Cannot compare Function and Number with '<'
+PASS: bound method: v > 1 -> Cannot compare Function and Number with '>'
+PASS: bound method: v <= 1 -> Cannot compare Function and Number with '<='
+PASS: bound method: v >= 1 -> Cannot compare Function and Number with '>='
+PASS: bound method: v & 1 -> Cannot apply '&' to Function and Number
+PASS: bound method: v | 1 -> Cannot apply '|' to Function and Number
+PASS: bound method: v ^ 1 -> Cannot apply '^' to Function and Number
+PASS: bound method: v << 1 -> Cannot apply '<<' to Function and Number
+PASS: bound method: v >> 1 -> Cannot apply '>>' to Function and Number
+PASS: bound method: NOT v -> Cannot apply NOT to Function
+PASS: bound method: ~v -> Cannot apply '~' to Function
+PASS: bound method: -v -> Cannot apply unary '-' to Function (only numbers can be negated)
+PASS: bound method: v.nothing -> Cannot read attribute 'nothing' of Function (only instances, classes and enums have attributes)
+PASS: bound method: v[0] -> Cannot index into Function (only strings, lists and dicts support [ ])
 PASS: bound method: v[0:1] -> Type BoundMethod is not sliceable
-PASS: bound method: v == 1 -> Illegal operation
-PASS: bound method: v != 1 -> Illegal operation
-PASS: bound method: v.x = 1 -> Illegal operation
-PASS: bound method: v[0] = 1 -> Illegal operation
-PASS: bound method: v++ -> Operand must be a number
+PASS: bound method: v == 1 -> Cannot compare Function and Number with '=='
+PASS: bound method: v != 1 -> Cannot compare Function and Number with '!='
+PASS: bound method: v.x = 1 -> Cannot set attribute 'x' on Function (only instances, classes and enums have attributes)
+PASS: bound method: v[0] = 1 -> Cannot assign by index to Function (only strings, lists and dicts support [ ])
+PASS: bound method: v++ -> Operand of ++/-- must be a Number, got Function

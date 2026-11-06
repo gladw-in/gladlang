@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_module_export_error.glad, line 4, in <test>
+    EXPORT LET x = 5 # This line should crash, EXPORT is only valid inside a module
+    ^^^^^^^^^^^^^^^^
 Runtime Error: EXPORT can only be used inside a module

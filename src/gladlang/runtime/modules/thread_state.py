@@ -28,6 +28,14 @@ class ModuleThreadState:
         return len(self._stack()) - 1
 
     @property
+    def import_chain(self):
+        return [
+            module.name
+            for module, _directory in self._stack()[1:]
+            if getattr(module, "name", None)
+        ]
+
+    @property
     def loading_modules(self):
         self._stack()
         return self._local.loading_modules

@@ -8,11 +8,11 @@ External public method: private
 External protected var (should fail):
 SUCCESS: Cannot access protected member 'prot_var'
 External protected method (should fail):
-SUCCESS: Cannot access protected method 'get_prot' via Class
+SUCCESS: Cannot access protected method 'get_prot' declared in 'BasicTest'; only 'BasicTest' and its subclasses can call it
 External private var (should fail):
 SUCCESS: Cannot access private member 'priv_var'
 External private method (should fail):
-SUCCESS: Cannot access private method 'get_priv_method' via Class
+SUCCESS: Cannot access private method 'get_priv_method' declared in 'BasicTest'; only code inside 'BasicTest' can call it
 Internal access via public method:
   Internal access to priv_var: private
   Internal call to priv_method: private method
@@ -27,7 +27,7 @@ SUCCESS: Cannot access protected member 'prot_val'
 --- SECTION 3: PRIVATE Members are NOT Inherited ---
 Child accessing parent private via public getter: parent_secret
 Child direct access to parent private var: ERROR: Cannot access private member 'priv_val'
-Child direct call to parent private method: parent_private_method
+Child direct call to parent private method: ERROR: Cannot access private method 'priv_meth' declared in 'ParentPriv'; only code inside 'ParentPriv' can call it
 
 --- SECTION 4: Name Mangling (Private Members Don't Collide) ---
 Parent private via get_parent(): Parent
@@ -126,11 +126,11 @@ Subtest C: Private static method
   Access 1: Internal first
   Internal result: secret method
   Direct external call (should fail):
-  Error: Cannot access private method 'helper' via Class
+  Error: Cannot access private method 'helper' declared in 'CachePrivateMethod'; only code inside 'CachePrivateMethod' can call it
 
   Access 2: Direct first (cache miss)
   Direct external call (should fail):
-  Error: Cannot access private method 'helper' via Class
+  Error: Cannot access private method 'helper' declared in 'CachePrivateMethod2'; only code inside 'CachePrivateMethod2' can call it
   Internal call:
   Internal result: secret method 2
   PASS: error message identical regardless of cache order

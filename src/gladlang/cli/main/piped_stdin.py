@@ -16,12 +16,10 @@ def run_piped_stdin():
         )
         sys.exit(1)
 
-    source = raw_source.decode("utf-8", errors="replace")
+    source = raw_source.decode(Settings.SOURCE_ENCODING, errors="replace")
 
     try:
-        result, error = run(
-            "<stdin>", source, instruction_limit=Settings.MAX_INSTRUCTIONS
-        )
+        _, error = run("<stdin>", source, instruction_limit=Settings.MAX_INSTRUCTIONS)
 
         if error:
             sys.stderr.write(f"{error.as_string()}\n")

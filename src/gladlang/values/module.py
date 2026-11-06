@@ -1,6 +1,7 @@
 """Module – runtime representation of a loaded GladLang module (cache entry)."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import missing_export_message
 from gladlang.values.value import Value
 
 
@@ -8,6 +9,7 @@ class Module(Value):
     __slots__ = ("name", "exports")
 
     def __init__(self, name):
+        super().__init__()
         self.name = name
         self.exports = {}
 
@@ -15,8 +17,6 @@ class Module(Value):
         return True
 
     def copy(self):
-        from gladlang.values.module import Module
-
         module_copy = Module(self.name)
         module_copy.exports = self.exports
         module_copy.set_context(self.context)
@@ -32,8 +32,8 @@ class Module(Value):
         return None, RuntimeError(
             name_token.position_start,
             name_token.position_end,
-            f"Module '{self.name}' has no export '{attribute_name}'",
-            self.context,
+            missing_export_message(self.name, attribute_name, self.exports),
+            context or self.context,
         )
 
     def set_attribute(
@@ -47,8 +47,9 @@ class Module(Value):
         return None, RuntimeError(
             name_token.position_start,
             name_token.position_end,
-            f"Cannot assign to module export '{name_token.value}'",
-            self.context,
+            f"Cannot assign to module export '{name_token.value}' "
+            "(module exports are read-only)",
+            context or self.context,
         )
 
     def __repr__(self):

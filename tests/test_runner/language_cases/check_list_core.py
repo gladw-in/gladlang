@@ -16,6 +16,7 @@ from .literal_checks import (
 )
 from .memory_checks import (
     _memory_limit_failure_is_a_warning,
+    _memory_limit_is_skipped_where_unsupported,
     _memory_limit_is_skipped_without_the_resource_module,
     _memory_limit_never_exceeds_the_hard_limit,
     _memory_limit_uses_the_requested_size,
@@ -70,6 +71,10 @@ CORE_CHECKS = [
     ("memory_limit_uses_requested_size", _memory_limit_uses_the_requested_size),
     ("memory_limit_capped_by_hard_limit", _memory_limit_never_exceeds_the_hard_limit),
     ("memory_limit_failure_is_a_warning", _memory_limit_failure_is_a_warning),
+    (
+        "memory_limit_skipped_where_unsupported",
+        _memory_limit_is_skipped_where_unsupported,
+    ),
     (
         "memory_limit_skipped_without_resource",
         _memory_limit_is_skipped_without_the_resource_module,

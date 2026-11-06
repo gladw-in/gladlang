@@ -23,6 +23,8 @@ def _runtime_error_is_reported_and_state_survives():
         + PROMPT
         + "Traceback (most recent call last):\n"
         + "  File <stdin>, line 1, in <repl>\n"
+        + "    1 / 0\n"
+        + "    ^^^^^\n"
         + "Runtime Error: Division by zero\n"
         + PROMPT
         + "42\n"

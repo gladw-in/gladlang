@@ -1,13 +1,8 @@
-"""REPL echo checks pinned as known issues."""
+"""REPL echo checks: expression results are echoed, statements and NULL are not."""
 
 from ..cli_support import PROMPT, expect_equal, expect_in, repl_body
 from .autoprint_checks import _printed
 from .support import _lines
-
-BARE_NAME_ISSUE = (
-    "is_increment regex in repl_autoprint.py also matches plain names, "
-    "so a bare name is never echoed"
-)
 
 
 def _bare_variable_is_echoed():

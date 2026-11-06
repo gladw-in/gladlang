@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_module_error.glad, line 4, in <test>
-Runtime Error: Module 'modules/math_module.glad' has no export 'internal_helper'
+    IMPORT internal_helper FROM "./modules/math_module.glad" # This line should crash, not exported
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Runtime Error: Module 'modules/math_module.glad' has no export 'internal_helper' (available: Calculator, E, PI, add, multiply)

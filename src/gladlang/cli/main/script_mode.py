@@ -5,6 +5,7 @@ import sys
 
 from gladlang.core.util.settings import Settings
 from gladlang.core.util.runner import run
+from gladlang.core.util.script_arguments import set_script_arguments
 
 from .script_source import resolve_script_source
 
@@ -26,6 +27,8 @@ def run_script_mode():
 
     source_argument = first_argument
     script_arguments = sys.argv[2:]
+    set_script_arguments(script_arguments)
+
     try:
         original_stdin = sys.stdin
         try:
@@ -34,7 +37,7 @@ def run_script_mode():
 
             source_code, source_name = resolve_script_source(source_argument)
 
-            result, error = run(
+            _, error = run(
                 source_name, source_code, instruction_limit=Settings.MAX_INSTRUCTIONS
             )
 

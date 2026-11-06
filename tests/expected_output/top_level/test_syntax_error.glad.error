@@ -1,2 +1,4 @@
-Invalid Syntax: Expected ')'
+Invalid Syntax: Expected ')', found 'PRINTLN'
 File $REPO/tests/test_syntax_error.glad, line 4
+    LET a = (10 + 5 # <-- Missing the closing ')'
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

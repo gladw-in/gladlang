@@ -28,7 +28,9 @@ def _read_dropped_file(file_path, line):
         return None
 
     try:
-        with os.fdopen(file_descriptor, "r", encoding="utf-8") as file_handle:
+        with os.fdopen(
+            file_descriptor, "r", encoding=Settings.SOURCE_ENCODING
+        ) as file_handle:
             source = file_handle.read()
     except UnicodeDecodeError:
         sys.stdout.write(
@@ -43,7 +45,9 @@ def _read_dropped_file(file_path, line):
 def try_handle_dropped_file(
     line, arguments, auto_confirm, auto_deny, full_text, repl_context
 ):
-    if not (not full_text and line.endswith(".glad") and "\n" not in line):
+    if not (
+        not full_text and line.endswith(Settings.SOURCE_EXTENSION) and "\n" not in line
+    ):
         return False
 
     file_path = Path(line)

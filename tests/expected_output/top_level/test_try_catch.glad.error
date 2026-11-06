@@ -1,4 +1,6 @@
 Traceback (most recent call last):
   File $REPO/tests/test_try_catch.glad, line 84, in <test>
+    THROW "Unhandled exception"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Runtime Error: Unhandled exception
 Thrown value: Unhandled exception

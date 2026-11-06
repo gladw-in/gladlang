@@ -1,2 +1,4 @@
-Invalid Syntax: Expected ')'
+Invalid Syntax: Expected ')', found end of file
 File $REPO/tests/test_syntax_error_paren.glad, line 1
+    LET x = (1 + 2
+            ^^^^^^

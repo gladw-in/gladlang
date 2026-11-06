@@ -1,3 +1,5 @@
 Traceback (most recent call last):
   File $REPO/tests/test_call_error.glad, line 8, in <test>
-Runtime Error: Illegal operation
+    LET y = x(5) # This line should crash, as 'x' is a Number
+            ^^^
+Runtime Error: Cannot call Number (only functions, methods and classes can be called)

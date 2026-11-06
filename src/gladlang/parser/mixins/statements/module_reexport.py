@@ -7,10 +7,12 @@ from gladlang.parser.parse_result import ParseResult
 class StatementsReExport:
     def _parse_reexport_statement(self, position_start):
         result = ParseResult()
-        re_export_names, position_end = result.register(self._parse_reexport_names())
+        parsed_names = result.register(self._parse_reexport_names())
 
         if result.error:
             return result
+
+        re_export_names, position_end = parsed_names
 
         return result.success(
             ReExportNode(

@@ -5,7 +5,7 @@ Public Method: 10
 --- TEST 2: PRIVATE ACCESS (METHODS) ---
 Internal Access: I am secret
 Attempting External Access (Should Fail)...
-CAUGHT ERROR: Cannot access private method 'secret' via Class
+CAUGHT ERROR: Cannot access private method 'secret' declared in 'PrivateMethodTest'; only code inside 'PrivateMethodTest' can call it
 
 --- TEST 3: PRIVATE ACCESS (ATTRIBUTES) ---
 Public Attr: 1
@@ -16,6 +16,6 @@ CAUGHT ERROR: Cannot access private member 'secret_val'
 --- TEST 4: PROTECTED ACCESS (INHERITANCE) ---
 Subclass Access: Family Only
 Attempting External Protected Access (Should Fail)...
-CAUGHT ERROR: Cannot access protected method 'family_secret' via Class
+CAUGHT ERROR: Cannot access protected method 'family_secret' declared in 'Parent'; only 'Parent' and its subclasses can call it
 
 --- TEST COMPLETE ---

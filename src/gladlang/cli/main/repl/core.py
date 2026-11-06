@@ -21,7 +21,11 @@ def run_repl():
 
     while True:
         try:
-            prompt = "GladLang > " if not buffer else "...        > "
+            prompt = (
+                Settings.REPL_PROMPT
+                if not buffer
+                else Settings.REPL_CONTINUATION_PROMPT
+            )
             sys.stdout.write(prompt)
             sys.stdout.flush()
 

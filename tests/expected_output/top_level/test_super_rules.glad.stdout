@@ -5,8 +5,8 @@ PASS: SUPER() with arguments has nothing to receive them -> No constructor found
 --- SUPER() is only a constructor call ---
 PASS: SUPER() inside an ordinary method -> 'SUPER()' can only be called as a constructor call from within a constructor. To call a parent method use 'SUPER.<method>(...)' instead.
 --- Constructor visibility ---
-PASS: NEW on a private constructor -> Cannot access private method 'Locked' via Class
+PASS: NEW on a private constructor -> Cannot access private method 'Locked' declared in 'Locked'; only code inside 'Locked' can call it
 PASS: subclass calling a private parent constructor -> Cannot access private constructor of 'Locked' via SUPER
-PASS: NEW on a protected constructor -> Cannot access protected method 'Guarded' via Class
+PASS: NEW on a protected constructor -> Cannot access protected method 'Guarded' declared in 'Guarded'; only 'Guarded' and its subclasses can call it
 PASS: subclass may call a protected parent constructor
 PASS: subclass finishes its own construction

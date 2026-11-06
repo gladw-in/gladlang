@@ -1,6 +1,10 @@
 """Interpreter visitor for IMPORT statements – loads the module and binds names into the current scope."""
 
 from gladlang.core.errors import RuntimeError
+from gladlang.core.util.error_text import (
+    circular_import_message,
+    missing_export_message,
+)
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
 
@@ -22,11 +26,21 @@ class InterpreterModuleImport:
                 bound_value = module
             else:
                 if name not in module.exports:
+                    state = self._module_thread_state
+                    if module.name in state.loading_modules:
+                        details = circular_import_message(
+                            module.name, name, state.import_chain
+                        )
+                    else:
+                        details = missing_export_message(
+                            module.name, name, module.exports
+                        )
+
                     return result.failure(
                         RuntimeError(
                             node.position_start,
                             node.position_end,
-                            f"Module '{module.name}' has no export '{name}'",
+                            details,
                             context,
                         )
                     )

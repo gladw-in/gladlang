@@ -1,14 +1,38 @@
 Traceback (most recent call last):
   File $REPO/tests/regression/15_tco_traceback.glad, line 9, in <regression:15_tco_traceback.glad>
+    recurse(10)
+    ^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 6, in recurse
+    RETURN recurse(n - 1)
+           ^^^^^^^^^^^^^^
   File $REPO/tests/regression/15_tco_traceback.glad, line 3, in recurse
+    RETURN missing_variable
+           ^^^^^^^^^^^^^^^^
 Runtime Error: 'missing_variable' is not defined

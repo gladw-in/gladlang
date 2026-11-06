@@ -1,4 +1,8 @@
 Traceback (most recent call last):
   File $REPO/tests/regression/13_final.glad, line 7, in <regression:13_final.glad>
+    PRINTLN(test(5))
+            ^^^^^^
   File $REPO/tests/regression/13_final.glad, line 7, in test
+    PRINTLN(test(5))
+            ^^^^^^
 Runtime Error: Cannot shadow constant 'x'

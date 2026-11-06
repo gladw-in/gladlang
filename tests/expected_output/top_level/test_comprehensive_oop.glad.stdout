@@ -4,7 +4,7 @@
 [PASS] Public method works
 
 --- TEST 2: Private Method Access (External) ---
-[PASS] External Private Method Call (Caught: Cannot access private method 'get_diary' via Class)
+[PASS] External Private Method Call (Caught: Cannot access private method 'get_diary' declared in 'Child'; only code inside 'Child' can call it)
 
 --- TEST 3: Private Attribute Access (External) ---
 [PASS] External Private Attribute Access (Caught: Cannot access private member 'diary')
@@ -13,16 +13,16 @@
 [PASS] Subclass accessed PROTECTED parent method
 
 --- TEST 5: Protected Method Access (External) ---
-[PASS] External Protected Method Call (Caught: Cannot access protected method 'secret_family_recipe' via Class)
+[PASS] External Protected Method Call (Caught: Cannot access protected method 'secret_family_recipe' declared in 'Base'; only 'Base' and its subclasses can call it)
 
 --- TEST 6: Static Security Bypass (Method) ---
-[PASS] Static Class Bypass Attempt (Caught: Cannot access private method 'get_diary' via Class)
+[PASS] Static Class Bypass Attempt (Caught: Cannot access private method 'get_diary' declared in 'Child'; only code inside 'Child' can call it)
 
 --- TEST 7: Peer Access (Same Class) ---
 [PASS] Peer object accessed private member of same class
 
 --- TEST 8: Stranger Danger ---
-[PASS] Stranger Class accessing Private Method (Caught: Cannot access private method 'get_diary' via Class)
+[PASS] Stranger Class accessing Private Method (Caught: Cannot access private method 'get_diary' declared in 'Child'; only code inside 'Child' can call it)
 
 --- TEST 9: Visibility Override (Property) ---
 Initial State: Public

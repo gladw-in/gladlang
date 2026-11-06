@@ -4,6 +4,7 @@ import os
 
 from gladlang.core.errors import RuntimeError
 from gladlang.runtime.runtime_result import RuntimeResult
+from gladlang.core.util.settings import Settings
 
 
 def resolve_module_path(
@@ -46,7 +47,7 @@ def resolve_module_path(
             )
         )
 
-    if not source_path.lower().endswith(".glad"):
+    if not source_path.lower().endswith(Settings.SOURCE_EXTENSION):
         return result.failure(
             RuntimeError(
                 position_start,
@@ -58,16 +59,6 @@ def resolve_module_path(
 
     module_root_path = os.path.realpath(module_root)
     candidate_path = os.path.normpath(os.path.join(importing_directory, source_path))
-
-    if not os.path.exists(candidate_path):
-        return result.failure(
-            RuntimeError(
-                position_start,
-                position_end,
-                f"Module not found: '{candidate_path}'",
-                error_context,
-            )
-        )
 
     real_candidate_path = os.path.realpath(candidate_path)
 
@@ -86,8 +77,18 @@ def resolve_module_path(
             )
         )
 
+    if not os.path.exists(candidate_path):
+        return result.failure(
+            RuntimeError(
+                position_start,
+                position_end,
+                f"Module not found: '{source_path}'",
+                error_context,
+            )
+        )
+
     cache_key = os.path.relpath(
-        candidate_path,
+        real_candidate_path,
         module_root_path,
     ).replace(os.sep, "/")
 

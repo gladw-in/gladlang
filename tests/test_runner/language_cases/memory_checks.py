@@ -34,7 +34,7 @@ def _memory_limit_uses_the_requested_size():
     from gladlang.core.util import memory
 
     fake = _FakeResource(hard_limit=_FakeResource.RLIM_INFINITY)
-    with patched(memory, resource=fake):
+    with patched(memory, resource=fake, ADDRESS_LIMIT_SUPPORTED=True):
         memory.set_memory_limit(100)
 
     expect_equal(
@@ -47,7 +47,7 @@ def _memory_limit_never_exceeds_the_hard_limit():
 
     hard = 50 * 1024 * 1024
     fake = _FakeResource(hard_limit=hard)
-    with patched(memory, resource=fake):
+    with patched(memory, resource=fake, ADDRESS_LIMIT_SUPPORTED=True):
         memory.set_memory_limit(100)
 
     expect_equal(
@@ -59,7 +59,10 @@ def _memory_limit_failure_is_a_warning():
     from gladlang.core.util import memory
 
     fake = _FakeResource(hard_limit=_FakeResource.RLIM_INFINITY, fail_on_set=True)
-    with patched(memory, resource=fake), _capture_stderr():
+    with (
+        patched(memory, resource=fake, ADDRESS_LIMIT_SUPPORTED=True),
+        _capture_stderr(),
+    ):
         memory.set_memory_limit(100)
         text = sys.stderr.getvalue()
 
@@ -74,3 +77,18 @@ def _memory_limit_is_skipped_without_the_resource_module():
         text = sys.stderr.getvalue()
 
     expect_equal(text, "", "no warning and no crash when resource is unavailable")
+
+
+def _memory_limit_is_skipped_where_unsupported():
+    from gladlang.core.util import memory
+
+    fake = _FakeResource(hard_limit=_FakeResource.RLIM_INFINITY, fail_on_set=True)
+    with (
+        patched(memory, resource=fake, ADDRESS_LIMIT_SUPPORTED=False),
+        _capture_stderr(),
+    ):
+        memory.set_memory_limit(100)
+        text = sys.stderr.getvalue()
+
+    expect_equal(text, "", "no warning where RLIMIT_AS is unsupported (macOS)")
+    expect_equal(fake.set_calls, [], "setrlimit is not attempted")

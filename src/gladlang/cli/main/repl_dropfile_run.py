@@ -40,7 +40,7 @@ def confirm_and_run_dropped_file(
 
         repl_context.symbol_table = get_fresh_global_scope()
 
-        result, error = run(
+        _, error = run(
             str(resolved_path),
             dropped_source,
             repl_context,

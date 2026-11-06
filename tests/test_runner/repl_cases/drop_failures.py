@@ -88,6 +88,8 @@ def _uppercase_extension_is_not_treated_as_file():
         PROMPT
         + "Traceback (most recent call last):\n"
         + "  File <stdin>, line 1, in <repl>\n"
+        + "    ok.GLAD\n"
+        + "    ^^\n"
         + "Runtime Error: 'ok' is not defined\n"
         + EOF_TAIL,
         "only the exact .glad suffix triggers file mode; anything else is code",

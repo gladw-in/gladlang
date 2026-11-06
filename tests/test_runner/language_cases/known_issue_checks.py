@@ -50,7 +50,21 @@ def _missing_file_outside_the_root_gives_the_same_error():
         root = _module_layout(directory)
         existing = _resolve("../outside/o.glad", root)[0]
         missing = _resolve("../outside/nothing.glad", root)[0]
-        expect_equal(missing, existing, "both must report the same confinement error")
+        expect_equal(
+            missing.replace("nothing.glad", "X"),
+            existing.replace("o.glad", "X"),
+            "both must report the same confinement error",
+        )
+        expect_true(
+            str(directory) not in missing,
+            f"the error must not leak the host path ({missing})",
+        )
+        inside = _resolve("absent.glad", root)[0]
+        expect_equal(
+            inside,
+            "Module not found: 'absent.glad'",
+            "a missing module inside the root is reported by its import path",
+        )
 
 
 def _null_on_the_left_is_guarded_like_on_the_right():
@@ -92,6 +106,3 @@ def _module_operation_must_not_crash(statement):
         )
 
     return check
-
-
-MODULE_ISSUE = "Module values lack position_start/context, so these operations crash with an AttributeError"

@@ -1,4 +1,8 @@
 Traceback (most recent call last):
   File $REPO/tests/test_arg_error.glad, line 8, in <test>
+    LET c = add(10, 5, 20) # This line should crash
+            ^^^^^^^^^^^^^
   File $REPO/tests/test_arg_error.glad, line 8, in add
+    LET c = add(10, 5, 20) # This line should crash
+            ^^^^^^^^^^^^^
 Runtime Error: Incorrect argument count for 'add'. Expected 2, got 3
