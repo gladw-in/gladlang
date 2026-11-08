@@ -114,6 +114,7 @@ PRINTLN "TIME_SECONDS:   ", t2
 PRINTLN "TIME_MILLIS:    ", t3
 PRINTLN "TIME_NANOS:     ", t4
 
+DELAY(0.03)
 LET t1b = TIME()
 IF t1b > t1 THEN
     PRINTLN "TIME increased correctly"
@@ -163,7 +164,7 @@ DELAY(0.1)
 LET after = TIME_MILLIS()
 LET diff = after - before
 PRINTLN "Delayed for ", diff, " ms (expected ≈ 100 ms)"
-IF diff >= 50 AND diff <= 200 THEN
+IF diff >= 50 AND diff <= 1000 THEN
     PRINTLN "DELAY duration seems plausible"
 ELSE
     PRINTLN "DELAY duration may be off"

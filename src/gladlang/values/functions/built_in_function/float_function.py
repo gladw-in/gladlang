@@ -6,6 +6,7 @@ from gladlang.core.errors import RuntimeError
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
 from gladlang.values.primitives.string import String
+from gladlang.core.util.settings import Settings
 
 
 class BuiltInFunctionFloat:
@@ -37,7 +38,7 @@ class BuiltInFunctionFloat:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    f"Cannot convert '{argument.value}' to FLOAT",
+                    f"Cannot convert '{str(argument.value)[: Settings.MAX_ERROR_NAME_DISPLAY]}' to FLOAT",
                     call_context,
                 )
             )
@@ -56,7 +57,7 @@ class BuiltInFunctionFloat:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    f"FLOAT: result is not a finite number (got '{argument.value}')",
+                    f"FLOAT: result is not a finite number (got '{str(argument.value)[: Settings.MAX_ERROR_NAME_DISPLAY]}')",
                     call_context,
                 )
             )

@@ -2,6 +2,7 @@
 
 import math
 
+from gladlang.core.util.error_text import type_label
 from gladlang.core.errors import RuntimeError
 from gladlang.values.primitives.number import Number
 
@@ -23,8 +24,9 @@ class BuiltInFunctionRandomRangeValidate:
             )
 
         first_argument, second_argument = arguments[0], arguments[1]
-        if not isinstance(first_argument, Number) or not isinstance(
-            second_argument, Number
+        if any(
+            not isinstance(value, Number) or getattr(value, "_is_null", False)
+            for value in (first_argument, second_argument)
         ):
             return (
                 None,
@@ -32,7 +34,8 @@ class BuiltInFunctionRandomRangeValidate:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "Both arguments to RANDOM_RANGE must be Numbers",
+                    f"Both arguments to RANDOM_RANGE must be Numbers, got "
+                    f"{type_label(first_argument)} and {type_label(second_argument)}",
                     call_context,
                 ),
             )
@@ -72,7 +75,7 @@ class BuiltInFunctionRandomRangeValidate:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "start must be less than stop",
+                    f"start must be less than stop (got start={start}, stop={stop})",
                     call_context,
                 ),
             )

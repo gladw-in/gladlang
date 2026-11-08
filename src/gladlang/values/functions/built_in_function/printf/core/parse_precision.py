@@ -14,7 +14,7 @@ class BuiltInFunctionPrintfCoreParsePrecision:
         if format_string[cursor] == ".":
             cursor += 1
             precision_start = cursor
-            while cursor < format_length and format_string[cursor].isdigit():
+            while cursor < format_length and "0" <= format_string[cursor] <= "9":
                 cursor += 1
 
             precision_digits = format_string[precision_start:cursor]
@@ -41,7 +41,7 @@ class BuiltInFunctionPrintfCoreParsePrecision:
                     RuntimeError(
                         self.position_start,
                         self.position_end,
-                        f"PRINTF precision exceeds the maximum allowed "
+                        f"{self.name} precision exceeds the maximum allowed "
                         f"precision ({Settings.MAX_PRINTF_PRECISION})",
                         call_context,
                     ),

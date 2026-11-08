@@ -46,7 +46,7 @@ RANDOM_FLOAT:             {{NUMBER}}
 RANDOM_RANGE(0, 10):      {{INTEGER}}
 RANDOM_FLOAT range OK
 RANDOM_RANGE range OK
-Caught expected error (start >= stop):  start must be less than stop
+Caught expected error (start >= stop):  start must be less than stop (got start=5, stop=3)
 
 --- 8. DELAY ---
 Delayed for  {{INTEGER}}  ms (expected ≈ 100 ms)

@@ -5,6 +5,7 @@ from .comparisons import DictComparisons
 from .copy import DictCopy
 from .core import DictCore
 from .element_access import DictElementAccess
+from .element_deletion import DictElementDeletion
 from .instanceof import DictInstanceof
 from .to_string import DictToString
 
@@ -13,6 +14,7 @@ class Dict(
     DictCopy,
     DictArithmetic,
     DictElementAccess,
+    DictElementDeletion,
     DictComparisons,
     DictInstanceof,
     DictToString,

@@ -3,6 +3,7 @@
 import math
 import time
 
+from gladlang.core.util.error_text import type_label
 from gladlang.core.errors import RuntimeError
 from gladlang.core.util.settings import Settings
 from gladlang.runtime.runtime_result import RuntimeResult
@@ -25,12 +26,14 @@ class BuiltInFunctionSystem:
             )
 
         delay_value = arguments[0]
-        if not isinstance(delay_value, Number):
+        if not isinstance(delay_value, Number) or getattr(
+            delay_value, "_is_null", False
+        ):
             return result.failure(
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "Argument to DELAY must be a Number",
+                    f"Argument to DELAY must be a Number, got {type_label(delay_value)}",
                     call_context,
                 )
             )
@@ -42,7 +45,7 @@ class BuiltInFunctionSystem:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "DELAY argument must be a valid finite number",
+                    "DELAY argument is too large to convert to seconds",
                     call_context,
                 )
             )
@@ -62,7 +65,7 @@ class BuiltInFunctionSystem:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "DELAY argument must not be negative",
+                    f"DELAY argument must not be negative, got {delay_value.value}",
                     call_context,
                 )
             )

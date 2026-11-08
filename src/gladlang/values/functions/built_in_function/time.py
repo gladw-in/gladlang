@@ -1,4 +1,4 @@
-"""TIME built-in functions – TIME, TIME_SECONDS, TIME_MILLIS, and TIME_NANOS."""
+"""TIME built-in functions – TIME, TIME_SECONDS, TIME_MILLIS, TIME_NANOS, and MONOTONIC_TIME."""
 
 import time
 
@@ -65,3 +65,17 @@ class BuiltInFunctionTime:
             )
 
         return result.success(Number(time.time_ns()))
+
+    def _execute_monotonic_time(self, arguments, call_context, calling_context):
+        result = RuntimeResult()
+        if len(arguments):
+            return result.failure(
+                RuntimeError(
+                    self.position_start,
+                    self.position_end,
+                    "MONOTONIC_TIME takes no arguments",
+                    call_context,
+                )
+            )
+
+        return result.success(Number(time.monotonic()))

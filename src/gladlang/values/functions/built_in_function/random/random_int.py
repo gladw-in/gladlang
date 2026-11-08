@@ -5,6 +5,7 @@ import secrets
 from gladlang.core.errors import RuntimeError
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
+from gladlang.core.util.settings import Settings
 
 
 class BuiltInFunctionRandomInt:
@@ -22,4 +23,4 @@ class BuiltInFunctionRandomInt:
                 )
             )
 
-        return result.success(Number(secrets.randbits(32)))
+        return result.success(Number(secrets.randbits(Settings.RANDOM_INT_BITS)))

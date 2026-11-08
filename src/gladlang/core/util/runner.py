@@ -36,7 +36,14 @@ def run(filename, text, context=None, instruction_limit=None, module_root=None):
         return None, ast.error
 
     if ast.node:
-        detach_source_from_node(ast.node)
+        try:
+            detach_source_from_node(ast.node)
+        except RecursionError:
+            return None, InvalidSyntaxError(
+                ast.node.position_start,
+                ast.node.position_end,
+                "Expression too complex (maximum recursion depth exceeded during parsing)",
+            )
 
     if module_root is None:
         module_root = (

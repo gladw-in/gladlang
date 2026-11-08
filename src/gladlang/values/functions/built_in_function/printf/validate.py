@@ -1,5 +1,6 @@
 """Argument validation for PRINTF: argument_count and format-string type checks."""
 
+from gladlang.core.util.error_text import type_label
 from gladlang.core.errors import RuntimeError
 from gladlang.values.primitives.string import String
 
@@ -15,7 +16,7 @@ class BuiltInFunctionPrintfValidate:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "PRINTF expects at least a format string",
+                    f"{self.name} expects at least a format string",
                     call_context,
                 ),
             )
@@ -28,7 +29,8 @@ class BuiltInFunctionPrintfValidate:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    "First argument to PRINTF must be a String",
+                    f"First argument to {self.name} must be a String, "
+                    f"got {type_label(format_argument)}",
                     call_context,
                 ),
             )

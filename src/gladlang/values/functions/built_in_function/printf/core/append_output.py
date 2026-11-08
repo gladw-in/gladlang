@@ -14,7 +14,7 @@ class BuiltInFunctionPrintfCoreAppendOutput:
             return output_length, RuntimeError(
                 self.position_start,
                 self.position_end,
-                f"PRINTF output exceeds maximum allowed size ({Settings.MAX_STRING_SIZE:,} chars)",
+                f"{self.name} output exceeds maximum allowed size ({Settings.MAX_STRING_SIZE:,} chars)",
                 call_context,
             )
 

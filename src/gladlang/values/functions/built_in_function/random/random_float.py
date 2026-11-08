@@ -5,6 +5,7 @@ import secrets
 from gladlang.core.errors import RuntimeError
 from gladlang.runtime.runtime_result import RuntimeResult
 from gladlang.values.primitives.number import Number
+from gladlang.core.util.settings import Settings
 
 
 class BuiltInFunctionRandomFloat:
@@ -22,4 +23,5 @@ class BuiltInFunctionRandomFloat:
                 )
             )
 
-        return result.success(Number(secrets.randbelow(10**16) / 10**16))
+        scale = 10**Settings.RANDOM_FLOAT_DIGITS
+        return result.success(Number(secrets.randbelow(scale) / scale))

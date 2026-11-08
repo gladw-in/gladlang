@@ -5,6 +5,7 @@ from .comparisons import ListComparisons
 from .copy import ListCopy
 from .core import ListCore
 from .element_access import ListElementAccess
+from .element_mutation import ListElementMutation
 from .instanceof import ListInstanceof
 from .to_string import ListToString
 
@@ -13,6 +14,7 @@ class List(
     ListCopy,
     ListArithmetic,
     ListElementAccess,
+    ListElementMutation,
     ListComparisons,
     ListInstanceof,
     ListToString,

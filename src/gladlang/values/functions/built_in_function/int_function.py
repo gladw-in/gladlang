@@ -45,7 +45,7 @@ class BuiltInFunctionInt:
                 RuntimeError(
                     self.position_start,
                     self.position_end,
-                    f"Cannot convert '{argument.value}' to INT",
+                    f"Cannot convert '{str(argument.value)[: Settings.MAX_ERROR_NAME_DISPLAY]}' to INT",
                     call_context,
                 )
             )

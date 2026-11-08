@@ -20,7 +20,15 @@ class BuiltInFunctionPrintfFormatSpecificationFloat:
                 call_context,
             )
 
-        float_value = float(argument_value.value)
+        try:
+            float_value = float(argument_value.value)
+        except OverflowError:
+            return None, RuntimeError(
+                self.position_start,
+                self.position_end,
+                "Value is too large to format as a float for '%f'",
+                call_context,
+            )
 
         if precision is None:
             return str(float_value), None
