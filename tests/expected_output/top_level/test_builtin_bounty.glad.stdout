@@ -1,0 +1,28 @@
+--- SPRINTF precision digits must be ASCII ---
+[PASS]  superscript precision :  Expected digits after '.' in format specifier
+[PASS]  circled digit precision :  Expected digits after '.' in format specifier
+[PASS]  arabic-indic precision :  Expected digits after '.' in format specifier
+2.000
+2
+--- %f with integers beyond float range ---
+[PASS]  %f huge :  Value is too large to format as a float for '%f'
+[PASS]  %.2f huge :  Value is too large to format as a float for '%f'
+[PASS]  %.2f -huge :  Value is too large to format as a float for '%f'
+[PASS] PRINTF catchable
+1.2676506002282294e+30
+--- Error messages truncate echoed input ---
+[INFO] INT message short:  1
+[INFO] FLOAT message short:  1
+[INFO] DELETE message short:  1
+--- DELETE missing NULL key message ---
+Key 'null' not found
+7
+0
+--- Reflection errors truncate long member names ---
+[INFO] GETATTR message short:  1
+--- NULL is not a Number for DELAY and RANDOM_RANGE ---
+[PASS]  DELAY(NULL) :  Argument to DELAY must be a Number, got NULL
+[PASS]  RANDOM_RANGE(NULL, 3) :  Both arguments to RANDOM_RANGE must be Numbers, got NULL and Number
+[PASS]  RANDOM_RANGE(0, NULL) :  Both arguments to RANDOM_RANGE must be Numbers, got Number and NULL
+0
+null

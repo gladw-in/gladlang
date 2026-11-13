@@ -1,0 +1,77 @@
+# Bug bounty regressions for built-in functions
+
+FUNC expect_error(label, source)
+    TRY
+        EVAL(source)
+        PRINTLN "[FAIL] ", label, " (no error)"
+    CATCH e
+        PRINTLN "[PASS] ", label, ": ", e
+    ENDTRY
+ENDFUNC
+
+PRINTLN "--- SPRINTF precision digits must be ASCII ---"
+expect_error("superscript precision", "SPRINTF(\"%.\u00b2f\", 1)")
+expect_error("circled digit precision", "SPRINTF(\"%.\u2460f\", 1)")
+expect_error("arabic-indic precision", "SPRINTF(\"%.\u0663f\", 1)")
+PRINTLN SPRINTF("%.3f", 2)
+PRINTLN SPRINTF("%.0f", 2.5)
+
+PRINTLN "--- %f with integers beyond float range ---"
+LET huge = 10 ** 400
+expect_error("%f huge", "SPRINTF(\"%f\", 10 ** 400)")
+expect_error("%.2f huge", "SPRINTF(\"%.2f\", 10 ** 400)")
+expect_error("%.2f -huge", "SPRINTF(\"%.2f\", -(10 ** 400))")
+TRY
+    PRINTF("%f", huge)
+CATCH e
+    PRINTLN "[PASS] PRINTF catchable"
+ENDTRY
+PRINTLN SPRINTF("%f", 2 ** 100)
+
+PRINTLN "--- Error messages truncate echoed input ---"
+LET long_text = "z" * 5000
+TRY
+    INT(long_text)
+CATCH e
+    PRINTLN "[INFO] INT message short: ", LEN(STR(e)) < 200
+ENDTRY
+TRY
+    FLOAT(long_text)
+CATCH e
+    PRINTLN "[INFO] FLOAT message short: ", LEN(STR(e)) < 200
+ENDTRY
+TRY
+    DELETE({"a": 1}, long_text)
+CATCH e
+    PRINTLN "[INFO] DELETE message short: ", LEN(STR(e)) < 200
+ENDTRY
+
+PRINTLN "--- DELETE missing NULL key message ---"
+TRY
+    DELETE({"a": 1}, NULL)
+CATCH e
+    PRINTLN e
+ENDTRY
+
+LET d = {}
+d[NULL] = 7
+PRINTLN DELETE(d, NULL)
+PRINTLN LEN(d)
+
+PRINTLN "--- Reflection errors truncate long member names ---"
+CLASS Probe
+    LET x = 1
+ENDCLASS
+LET probe = NEW Probe()
+TRY
+    GETATTR(probe, "q" * 5000)
+CATCH e
+    PRINTLN "[INFO] GETATTR message short: ", LEN(STR(e)) < 400
+ENDTRY
+
+PRINTLN "--- NULL is not a Number for DELAY and RANDOM_RANGE ---"
+expect_error("DELAY(NULL)", "DELAY(NULL)")
+expect_error("RANDOM_RANGE(NULL, 3)", "RANDOM_RANGE(NULL, 3)")
+expect_error("RANDOM_RANGE(0, NULL)", "RANDOM_RANGE(0, NULL)")
+PRINTLN RANDOM_RANGE(0, 1)
+PRINTLN DELAY(0)

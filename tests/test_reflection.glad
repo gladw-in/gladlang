@@ -1,0 +1,155 @@
+CLASS Base
+    FUNC Base()
+        PROTECTED THIS.audit = "base-audit"
+    ENDFUNC
+ENDCLASS
+
+CLASS Box INHERITS Base
+    STATIC LET count = 3
+    STATIC FINAL LIMIT = 100
+    STATIC PRIVATE LET stamp = "private-static"
+
+    FUNC Box(value)
+        SUPER()
+        THIS.value = value
+        PRIVATE THIS.secret = "s3cret"
+        FINAL THIS.id = 7
+    ENDFUNC
+
+    PUBLIC FUNC greet(name)
+        RETURN "hello " + name
+    ENDFUNC
+
+    PRIVATE FUNC hidden()
+        RETURN "hidden"
+    ENDFUNC
+
+    PUBLIC FUNC names_tail()
+        RETURN ATTRS(THIS)
+    ENDFUNC
+
+    PUBLIC FUNC names_plain()
+        LET names = ATTRS(THIS)
+        RETURN names
+    ENDFUNC
+
+    PUBLIC FUNC read_tail(name)
+        RETURN GETATTR(THIS, name)
+    ENDFUNC
+
+    PUBLIC FUNC write_tail(name, value)
+        RETURN SETATTR(THIS, name, value)
+    ENDFUNC
+ENDCLASS
+
+ENUM Color
+    RED
+    GREEN = 5
+    BLUE
+ENDENUM
+
+LET box = NEW Box(42)
+
+PRINTLN "--- GETATTR ---"
+PRINTLN GETATTR(box, "value")
+PRINTLN GETATTR(box, "id")
+PRINTLN GETATTR(box, "greet")("world")
+PRINTLN GETATTR(Box, "count")
+PRINTLN GETATTR(Box, "LIMIT")
+PRINTLN GETATTR(Color, "GREEN")
+PRINTLN GETATTR(Color, "BLUE").value
+LET names = ["value", "id"]
+FOR name IN names
+    PRINTLN name + " = " + STR(GETATTR(box, name))
+ENDFOR
+
+PRINTLN "--- SETATTR ---"
+PRINTLN SETATTR(box, "value", 100)
+PRINTLN box.value
+SETATTR(box, "fresh", [1, 2])
+PRINTLN box.fresh
+PRINTLN SETATTR(Box, "count", 9)
+PRINTLN Box.count
+LET field = "value"
+SETATTR(box, field, GETATTR(box, field) + 1)
+PRINTLN box.value
+
+PRINTLN "--- ATTRS: outside the class ---"
+PRINTLN ATTRS(box)
+PRINTLN ATTRS(Box)
+PRINTLN ATTRS(Color)
+
+PRINTLN "--- ATTRS: inside the class ---"
+PRINTLN box.names_plain()
+PRINTLN box.names_tail()
+
+PRINTLN "--- Private and protected access from inside ---"
+PRINTLN box.read_tail("secret")
+PRINTLN box.read_tail("audit")
+PRINTLN box.read_tail("hidden")()
+PRINTLN box.write_tail("secret", "changed")
+PRINTLN box.read_tail("secret")
+
+PRINTLN "--- Generic helpers built on reflection ---"
+FUNC to_dict(target)
+    LET result = {}
+    FOR name IN ATTRS(target)
+        LET member = GETATTR(target, name)
+        IF NOT (member INSTANCEOF Function) THEN
+            result[name] = member
+        ENDIF
+    ENDFOR
+    RETURN result
+ENDFUNC
+PRINTLN to_dict(box)
+
+FUNC enum_name(enum_type, value)
+    FOR name IN ATTRS(enum_type)
+        IF GETATTR(enum_type, name).value == value THEN
+            RETURN name
+        ENDIF
+    ENDFOR
+    RETURN NULL
+ENDFUNC
+PRINTLN enum_name(Color, 0)
+PRINTLN enum_name(Color, 5)
+PRINTLN enum_name(Color, 6)
+PRINTLN enum_name(Color, 99)
+
+PRINTLN "--- Error handling ---"
+FUNC must_raise(label, fn)
+    TRY
+        fn()
+        PRINTLN "FAIL: " + label + " did not raise"
+    CATCH e
+        PRINTLN "PASS: " + label + " -> " + e
+    ENDTRY
+ENDFUNC
+
+must_raise("GETATTR one argument", FUNC() GETATTR(box) ENDFUNC)
+must_raise("SETATTR two arguments", FUNC() SETATTR(box, "x") ENDFUNC)
+must_raise("ATTRS no arguments", FUNC() ATTRS() ENDFUNC)
+must_raise("GETATTR on a number", FUNC() GETATTR(5, "x") ENDFUNC)
+must_raise("GETATTR on a list", FUNC() GETATTR([1], "x") ENDFUNC)
+must_raise("SETATTR on a dict", FUNC() SETATTR({"a": 1}, "a", 2) ENDFUNC)
+must_raise("ATTRS on a string", FUNC() ATTRS("text") ENDFUNC)
+must_raise("ATTRS on null", FUNC() ATTRS(NULL) ENDFUNC)
+must_raise("GETATTR numeric name", FUNC() GETATTR(box, 5) ENDFUNC)
+must_raise("GETATTR empty name", FUNC() GETATTR(box, "") ENDFUNC)
+must_raise("GETATTR name with space", FUNC() GETATTR(box, "a b") ENDFUNC)
+must_raise("GETATTR name with dot", FUNC() GETATTR(box, "a.b") ENDFUNC)
+must_raise("GETATTR digit first", FUNC() GETATTR(box, "1x") ENDFUNC)
+must_raise("GETATTR keyword name", FUNC() GETATTR(box, "IF") ENDFUNC)
+must_raise("SETATTR keyword name", FUNC() SETATTR(box, "WHILE", 1) ENDFUNC)
+must_raise("GETATTR missing on instance", FUNC() GETATTR(box, "nope") ENDFUNC)
+must_raise("GETATTR missing on class", FUNC() GETATTR(Box, "nope") ENDFUNC)
+must_raise("GETATTR missing on enum", FUNC() GETATTR(Color, "PURPLE") ENDFUNC)
+must_raise("GETATTR private field", FUNC() GETATTR(box, "secret") ENDFUNC)
+must_raise("GETATTR protected field", FUNC() GETATTR(box, "audit") ENDFUNC)
+must_raise("GETATTR private method", FUNC() GETATTR(box, "hidden") ENDFUNC)
+must_raise("GETATTR private static", FUNC() GETATTR(Box, "stamp") ENDFUNC)
+must_raise("GETATTR mangled private name", FUNC() GETATTR(box, "_Box__secret") ENDFUNC)
+must_raise("SETATTR final field", FUNC() SETATTR(box, "id", 1) ENDFUNC)
+must_raise("SETATTR final static", FUNC() SETATTR(Box, "LIMIT", 1) ENDFUNC)
+must_raise("SETATTR enum case", FUNC() SETATTR(Color, "RED", 1) ENDFUNC)
+must_raise("SETATTR final from inside", FUNC() box.write_tail("id", 2) ENDFUNC)

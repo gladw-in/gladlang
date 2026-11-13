@@ -1,0 +1,49 @@
+--- INSERT: positions ---
+returns: null
+["very-first", "first", 1, "middle", 2, 3, "before-last", "last"]
+--- POP: positions ---
+50
+10
+30
+40
+[20]
+20
+0
+--- Mutation is visible through every reference ---
+["x", "x"]
+1
+ab
+["c"]
+{"rows": [[1, "deep"], [2]]}
+--- DELETE ---
+31
+five
+{"bob": 27}
+1
+{"bob": 27, "ann": 32}
+null
+0
+{}
+--- Error handling ---
+PASS: INSERT missing value -> Incorrect argument count for 'INSERT'. Expected 3, got 2
+PASS: INSERT on a string -> First argument to INSERT must be a List, got String
+PASS: INSERT string index -> List index must be a Number, got String
+PASS: INSERT fractional index -> List index must be an integer
+PASS: INSERT null index -> List index must be a Number, got NULL
+PASS: INSERT past the end -> List index 2 out of bounds (the list has 1 element)
+PASS: INSERT before the start -> List index -2 out of bounds (the list has 1 element)
+PASS: POP no arguments -> POP expects 1 or 2 arguments (list, index)
+PASS: POP three arguments -> POP expects 1 or 2 arguments (list, index)
+PASS: POP on a dict -> First argument to POP must be a List, got Dict
+PASS: POP empty list -> Cannot pop from an empty list
+PASS: POP past the end -> List index 1 out of bounds (the list has 1 element)
+PASS: POP before the start -> List index -2 out of bounds (the list has 1 element)
+PASS: POP string index -> List index must be a Number, got String
+PASS: DELETE one argument -> Incorrect argument count for 'DELETE'. Expected 2, got 1
+PASS: DELETE on a list -> First argument to DELETE must be a Dict, got List
+PASS: DELETE list key -> Key must be a Number or String, got List
+PASS: DELETE missing key -> Key 'b' not found
+--- Size limit ---
+PASS: INSERT into a full list -> List size limit (1,000,000 elements) reached. Cannot insert more elements.
+PASS: a list below the limit accepts INSERT again
+1000000

@@ -1,0 +1,4 @@
+peek denied: Cannot access private member 'secret'
+private value intact: 1
+names visible to the outsider: ["reveal", "run_peek", "run_poke", "run_list"]
+names visible to the outsider, called directly: ["reveal", "run_peek", "run_poke", "run_list"]

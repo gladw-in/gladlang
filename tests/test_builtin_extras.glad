@@ -1,0 +1,298 @@
+# ============================================================
+#  Tests for SPRINTF, APPLY, CLASS_NAME, EVAL, ISNAN, ISINFINITY,
+#  the INFINITY and NAN constants, FLUSH and ARGS
+# ============================================================
+
+PRINTLN "--- SPRINTF ---"
+PRINTLN SPRINTF("%s is %d years and %.1f%% done", "Glad", 7, 99.5)
+PRINTLN SPRINTF("no specifiers")
+PRINTLN LEN(SPRINTF("%s", "abc"))
+LET direct = SPRINTF("[%s|%s]", 1, "x")
+PRINTLN direct == "[1|x]"
+
+TRY
+    SPRINTF()
+CATCH e
+    PRINTLN "PASS: SPRINTF without a format -> ", e
+ENDTRY
+
+TRY
+    SPRINTF(5)
+CATCH e
+    PRINTLN "PASS: SPRINTF with a Number format -> ", e
+ENDTRY
+
+TRY
+    SPRINTF("%d")
+CATCH e
+    PRINTLN "PASS: SPRINTF with a missing value -> ", e
+ENDTRY
+
+PRINTLN "--- APPLY ---"
+FUNC add(a, b)
+    RETURN a + b
+ENDFUNC
+
+FUNC pick(a)
+    RETURN "one:" + STR(a)
+ENDFUNC
+
+FUNC pick(a, b)
+    RETURN "two:" + STR(a) + STR(b)
+ENDFUNC
+
+FUNC count_args(a, b, c)
+    RETURN a + b + c
+ENDFUNC
+
+PRINTLN APPLY(add, [2, 3])
+PRINTLN APPLY(pick, [1])
+PRINTLN APPLY(pick, [1, 2])
+PRINTLN APPLY(LEN, ["hello"])
+PRINTLN APPLY(FUNC() RETURN "none" ENDFUNC, [])
+
+LET numbers = [1, 2, 3]
+PRINTLN APPLY(count_args, numbers)
+PRINTLN numbers
+
+LET table = {"f": add}
+PRINTLN APPLY(table["f"], [10, 5])
+
+CLASS Counter
+    FUNC Counter(start)
+        THIS.value = start
+    ENDFUNC
+
+    FUNC bump(by)
+        THIS.value = THIS.value + by
+        RETURN THIS.value
+    ENDFUNC
+ENDCLASS
+
+LET counter = NEW Counter(10)
+PRINTLN APPLY(counter.bump, [5])
+PRINTLN counter.value
+
+TRY
+    APPLY(5, [])
+CATCH e
+    PRINTLN "PASS: APPLY with a Number -> ", e
+ENDTRY
+
+TRY
+    APPLY(add, 5)
+CATCH e
+    PRINTLN "PASS: APPLY without a List -> ", e
+ENDTRY
+
+TRY
+    APPLY(add, [1])
+CATCH e
+    PRINTLN "PASS: APPLY with too few arguments -> ", e
+ENDTRY
+
+TRY
+    APPLY(add)
+CATCH e
+    PRINTLN "PASS: APPLY with one argument -> ", e
+ENDTRY
+
+PRINTLN "--- CLASS_NAME ---"
+CLASS Animal
+    FUNC Animal()
+    ENDFUNC
+ENDCLASS
+
+CLASS Dog INHERITS Animal
+    FUNC Dog()
+        SUPER()
+    ENDFUNC
+ENDCLASS
+
+PRINTLN CLASS_NAME(NEW Animal())
+PRINTLN CLASS_NAME(NEW Dog())
+PRINTLN CLASS_NAME(counter) + "!"
+
+TRY
+    CLASS_NAME(5)
+CATCH e
+    PRINTLN "PASS: CLASS_NAME of a Number -> ", e
+ENDTRY
+
+TRY
+    CLASS_NAME(Dog)
+CATCH e
+    PRINTLN "PASS: CLASS_NAME of a Class -> ", e
+ENDTRY
+
+PRINTLN "--- EVAL ---"
+PRINTLN EVAL("1 + 2 * 3")
+PRINTLN EVAL("\"a\" + \"b\"")
+PRINTLN EVAL("LET inner = 4\ninner * inner")
+
+LET outer = 10
+PRINTLN EVAL("outer * 2")
+EVAL("outer = outer + 1")
+PRINTLN outer
+
+EVAL("LET hidden = 1")
+TRY
+    PRINTLN hidden
+CATCH e
+    PRINTLN "PASS: EVAL declarations stay inside -> ", e
+ENDTRY
+
+FUNC scoped(n)
+    RETURN EVAL("n * 100")
+ENDFUNC
+
+PRINTLN scoped(3)
+PRINTLN EVAL("add(20, 22)")
+PRINTLN EVAL("EVAL(\"1 + 1\")")
+PRINTLN EVAL("FUNC twice(x) RETURN x * 2 ENDFUNC\ntwice(21)")
+PRINTLN EVAL("")
+PRINTLN EVAL("PRINTLN \"printed inside\"")
+
+TRY
+    EVAL("1 +")
+CATCH e
+    PRINTLN "PASS: EVAL syntax error -> ", e
+ENDTRY
+
+TRY
+    EVAL("1 / 0")
+CATCH e
+    PRINTLN "PASS: EVAL runtime error -> ", e
+ENDTRY
+
+TRY
+    EVAL("RETURN 1")
+CATCH e
+    PRINTLN "PASS: EVAL RETURN outside a function -> ", e
+ENDTRY
+
+TRY
+    EVAL("LET INFINITY = 1")
+CATCH e
+    PRINTLN "PASS: EVAL cannot shadow a constant -> ", e
+ENDTRY
+
+TRY
+    EVAL(42)
+CATCH e
+    PRINTLN "PASS: EVAL with a Number -> ", e
+ENDTRY
+
+FUNC forever()
+    RETURN EVAL("forever()")
+ENDFUNC
+
+TRY
+    forever()
+CATCH e
+    PRINTLN "PASS: EVAL recursion is limited -> ", e
+ENDTRY
+
+PRINTLN "--- INFINITY, NAN, ISINFINITY and ISNAN ---"
+PRINTLN INFINITY
+PRINTLN -INFINITY
+PRINTLN NAN
+PRINTLN INFINITY > 1000000
+PRINTLN -INFINITY < -1000000
+PRINTLN INFINITY == INFINITY
+PRINTLN NAN == NAN
+PRINTLN NAN != NAN
+PRINTLN ISINFINITY(INFINITY), ISINFINITY(-INFINITY), ISINFINITY(5), ISINFINITY(2.5)
+PRINTLN ISNAN(NAN), ISNAN(-NAN), ISNAN(5), ISNAN(2.5)
+PRINTLN ISINFINITY(NAN), ISNAN(INFINITY)
+PRINTLN ISINFINITY(10 ** 400)
+PRINTLN ISNAN(10 ** 400)
+PRINTLN SPRINTF("%s %s %f", INFINITY, -INFINITY, NAN)
+
+LET smallest = INFINITY
+FOR value IN [7, 3, 9, 1, 8]
+    IF value < smallest THEN
+        smallest = value
+    ENDIF
+ENDFOR
+PRINTLN "smallest: ", smallest
+
+LET largest = -INFINITY
+FOR value IN [7, 3, 9, 1, 8]
+    IF value > largest THEN
+        largest = value
+    ENDIF
+ENDFOR
+PRINTLN "largest: ", largest
+
+TRY
+    PRINTLN INFINITY + 1
+CATCH e
+    PRINTLN "PASS: INFINITY + 1 -> ", e
+ENDTRY
+
+TRY
+    PRINTLN INFINITY - INFINITY
+CATCH e
+    PRINTLN "PASS: INFINITY - INFINITY -> ", e
+ENDTRY
+
+TRY
+    PRINTLN INFINITY / INFINITY
+CATCH e
+    PRINTLN "PASS: INFINITY / INFINITY -> ", e
+ENDTRY
+
+TRY
+    PRINTLN INT(INFINITY)
+CATCH e
+    PRINTLN "PASS: INT(INFINITY) -> ", e
+ENDTRY
+
+TRY
+    PRINTLN [1, 2, 3][NAN]
+CATCH e
+    PRINTLN "PASS: indexing with NAN -> ", e
+ENDTRY
+
+TRY
+    PRINTLN ISNAN("text")
+CATCH e
+    PRINTLN "PASS: ISNAN of a String -> ", e
+ENDTRY
+
+TRY
+    PRINTLN ISINFINITY(NULL)
+CATCH e
+    PRINTLN "PASS: ISINFINITY of NULL -> ", e
+ENDTRY
+
+TRY
+    INFINITY = 5
+CATCH e
+    PRINTLN "PASS: INFINITY is a constant -> ", e
+ENDTRY
+
+TRY
+    LET NAN = 1
+CATCH e
+    PRINTLN "PASS: NAN cannot be redeclared -> ", e
+ENDTRY
+
+PRINTLN "--- FLUSH and ARGS ---"
+PRINT "before flush"
+PRINTLN FLUSH()
+PRINTLN ARGS()
+PRINTLN LEN(ARGS())
+
+TRY
+    FLUSH(1)
+CATCH e
+    PRINTLN "PASS: FLUSH with an argument -> ", e
+ENDTRY
+
+TRY
+    ARGS(1)
+CATCH e
+    PRINTLN "PASS: ARGS with an argument -> ", e
+ENDTRY

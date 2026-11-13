@@ -1,0 +1,60 @@
+CLASS Vault
+    FUNC Vault()
+        PRIVATE THIS.secret = "TOP-SECRET"
+    ENDFUNC
+
+    PUBLIC FUNC reveal()
+        RETURN THIS.secret
+    ENDFUNC
+
+    PUBLIC FUNC run_peek(helper)
+        LET answer = helper.peek(THIS)
+        RETURN answer
+    ENDFUNC
+
+    PUBLIC FUNC run_poke(helper)
+        LET answer = helper.poke(THIS)
+        RETURN answer
+    ENDFUNC
+
+    PUBLIC FUNC run_list(helper)
+        LET answer = helper.list_names(THIS)
+        RETURN answer
+    ENDFUNC
+ENDCLASS
+
+CLASS Outsider
+    FUNC Outsider()
+    ENDFUNC
+
+    PUBLIC FUNC peek(target)
+        RETURN GETATTR(target, "secret")
+    ENDFUNC
+
+    PUBLIC FUNC poke(target)
+        RETURN SETATTR(target, "secret", "OVERWRITTEN")
+    ENDFUNC
+
+    PUBLIC FUNC list_names(target)
+        RETURN ATTRS(target)
+    ENDFUNC
+ENDCLASS
+
+LET vault = NEW Vault()
+LET outsider = NEW Outsider()
+
+TRY
+    PRINTLN "peek leaked: " + vault.run_peek(outsider)
+CATCH e
+    PRINTLN "peek denied: " + e
+ENDTRY
+
+TRY
+    vault.run_poke(outsider)
+CATCH e
+    PRINTLN "poke rejected"
+ENDTRY
+PRINTLN "private value intact: " + STR(vault.reveal() == "TOP-SECRET")
+
+PRINTLN "names visible to the outsider: " + STR(vault.run_list(outsider))
+PRINTLN "names visible to the outsider, called directly: " + STR(outsider.list_names(vault))

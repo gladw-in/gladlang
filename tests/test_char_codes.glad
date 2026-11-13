@@ -1,0 +1,86 @@
+PRINTLN "--- UNICODE ---"
+PRINTLN UNICODE("A")
+PRINTLN UNICODE("a")
+PRINTLN UNICODE(" ")
+PRINTLN UNICODE("é")
+PRINTLN UNICODE("日")
+PRINTLN UNICODE("😀")
+
+PRINTLN "--- UNICODE ---"
+PRINTLN UNICODE(72) + UNICODE(105)
+PRINTLN LEN(UNICODE(233))
+PRINTLN LEN(UNICODE(128512))
+PRINTLN UNICODE(233) == "é"
+PRINTLN UNICODE(128512) == "😀"
+PRINTLN UNICODE(UNICODE(0))
+PRINTLN UNICODE(UNICODE(55295))
+PRINTLN UNICODE(UNICODE(57344))
+PRINTLN UNICODE(UNICODE(1114111))
+
+PRINTLN "--- Round trips ---"
+LET printable = ""
+FOR (LET code = 32; code < 127; code++)
+    printable = printable + UNICODE(code)
+ENDFOR
+PRINTLN printable
+
+LET mismatches = 0
+FOR (LET code = 0; code <= 1114111; code += 997)
+    IF code < 55296 OR code > 57343 THEN
+        IF UNICODE(UNICODE(code)) != code THEN
+            mismatches += 1
+        ENDIF
+    ENDIF
+ENDFOR
+PRINTLN "mismatches: " + STR(mismatches)
+
+PRINTLN "--- Functions built on UNICODE and UNICODE ---"
+FUNC to_upper(text)
+    LET out = ""
+    FOR ch IN text
+        LET code = UNICODE(ch)
+        IF code >= 97 AND code <= 122 THEN
+            out = out + UNICODE(code - 32)
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+FUNC is_digit(ch)
+    RETURN UNICODE(ch) >= UNICODE("0") AND UNICODE(ch) <= UNICODE("9")
+ENDFUNC
+
+PRINTLN to_upper("Hello, World 42!")
+PRINTLN is_digit("7")
+PRINTLN is_digit("x")
+
+LET clear_screen = UNICODE(27) + "[2J" + UNICODE(27) + "[H"
+PRINTLN LEN(clear_screen)
+PRINTLN UNICODE(clear_screen[0])
+
+PRINTLN "--- Error handling ---"
+FUNC must_raise(label, fn)
+    TRY
+        fn()
+        PRINTLN "FAIL: " + label + " did not raise"
+    CATCH e
+        PRINTLN "PASS: " + label + " -> " + e
+    ENDTRY
+ENDFUNC
+
+must_raise("UNICODE no arguments", FUNC() UNICODE() ENDFUNC)
+must_raise("UNICODE two strings", FUNC() UNICODE("a", "b") ENDFUNC)
+must_raise("UNICODE two numbers", FUNC() UNICODE(1, 2) ENDFUNC)
+must_raise("UNICODE empty string", FUNC() UNICODE("") ENDFUNC)
+must_raise("UNICODE two characters", FUNC() UNICODE("ab") ENDFUNC)
+must_raise("UNICODE numeric string", FUNC() UNICODE("65") ENDFUNC)
+must_raise("UNICODE null", FUNC() UNICODE(NULL) ENDFUNC)
+must_raise("UNICODE list", FUNC() UNICODE([65]) ENDFUNC)
+must_raise("UNICODE fractional", FUNC() UNICODE(65.5) ENDFUNC)
+must_raise("UNICODE negative", FUNC() UNICODE(-1) ENDFUNC)
+must_raise("UNICODE above range", FUNC() UNICODE(1114112) ENDFUNC)
+must_raise("UNICODE huge", FUNC() UNICODE(10 ** 30) ENDFUNC)
+must_raise("UNICODE first surrogate", FUNC() UNICODE(55296) ENDFUNC)
+must_raise("UNICODE last surrogate", FUNC() UNICODE(57343) ENDFUNC)

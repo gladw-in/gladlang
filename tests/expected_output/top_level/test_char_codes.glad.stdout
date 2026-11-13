@@ -1,0 +1,41 @@
+--- UNICODE ---
+65
+97
+32
+233
+26085
+128512
+--- UNICODE ---
+Hi
+1
+1
+1
+1
+0
+55295
+57344
+1114111
+--- Round trips ---
+ !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~
+mismatches: 0
+--- Functions built on UNICODE and UNICODE ---
+HELLO, WORLD 42!
+1
+0
+7
+27
+--- Error handling ---
+PASS: UNICODE no arguments -> Incorrect argument count for 'UNICODE'. Expected 1, got 0
+PASS: UNICODE two strings -> Incorrect argument count for 'UNICODE'. Expected 1, got 2
+PASS: UNICODE two numbers -> Incorrect argument count for 'UNICODE'. Expected 1, got 2
+PASS: UNICODE empty string -> UNICODE expects a String of exactly one character, got 0 characters
+PASS: UNICODE two characters -> UNICODE expects a String of exactly one character, got 2 characters
+PASS: UNICODE numeric string -> UNICODE expects a String of exactly one character, got 2 characters
+PASS: UNICODE null -> Argument to UNICODE must be a String or a Number, got NULL
+PASS: UNICODE list -> Argument to UNICODE must be a String or a Number, got List
+PASS: UNICODE fractional -> Argument to UNICODE must be an integer
+PASS: UNICODE negative -> UNICODE code must be a Unicode code point (0 to 1114111, excluding surrogates 55296 to 57343)
+PASS: UNICODE above range -> UNICODE code must be a Unicode code point (0 to 1114111, excluding surrogates 55296 to 57343)
+PASS: UNICODE huge -> UNICODE code must be a Unicode code point (0 to 1114111, excluding surrogates 55296 to 57343)
+PASS: UNICODE first surrogate -> UNICODE code must be a Unicode code point (0 to 1114111, excluding surrogates 55296 to 57343)
+PASS: UNICODE last surrogate -> UNICODE code must be a Unicode code point (0 to 1114111, excluding surrogates 55296 to 57343)

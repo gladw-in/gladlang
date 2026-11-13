@@ -1,0 +1,81 @@
+--- SPRINTF ---
+Glad is 7 years and 99.5% done
+no specifiers
+3
+1
+PASS: SPRINTF without a format ->  SPRINTF expects at least a format string
+PASS: SPRINTF with a Number format ->  First argument to SPRINTF must be a String, got Number
+PASS: SPRINTF with a missing value ->  Not enough arguments for format specifier '%d'
+--- APPLY ---
+5
+one:1
+two:12
+5
+none
+6
+[1, 2, 3]
+15
+15
+15
+PASS: APPLY with a Number ->  First argument to APPLY must be a function, got Number
+PASS: APPLY without a List ->  Second argument to APPLY must be a List, got Number
+PASS: APPLY with too few arguments ->  Incorrect argument count for 'add'. Expected 2, got 1
+PASS: APPLY with one argument ->  Incorrect argument count for 'APPLY'. Expected 2, got 1
+--- CLASS_NAME ---
+Animal
+Dog
+Counter!
+PASS: CLASS_NAME of a Number ->  Argument to CLASS_NAME must be an Instance, got Number
+PASS: CLASS_NAME of a Class ->  Argument to CLASS_NAME must be an Instance, got Class 'Dog'
+--- EVAL ---
+7
+ab
+16
+20
+11
+PASS: EVAL declarations stay inside ->  'hidden' is not defined
+300
+42
+2
+42
+null
+printed inside
+null
+PASS: EVAL syntax error ->  EVAL: Invalid Syntax: Expected an expression (a number, string, name, call, list, or '('), found end of file (line 1, column 4)
+PASS: EVAL runtime error ->  Division by zero
+PASS: EVAL RETURN outside a function ->  EVAL: Invalid Syntax: 'RETURN' outside of function (line 1, column 1)
+PASS: EVAL cannot shadow a constant ->  Cannot shadow constant 'INFINITY'
+PASS: EVAL with a Number ->  Argument to EVAL must be a String, got Number
+PASS: EVAL recursion is limited ->  EVAL nesting exceeds the maximum depth (100)
+--- INFINITY, NAN, ISINFINITY and ISNAN ---
+inf
+-inf
+nan
+1
+1
+1
+0
+1
+1 1 0 0
+1 1 0 0
+0 0
+0
+0
+inf -inf nan
+smallest:  1
+largest:  9
+PASS: INFINITY + 1 ->  Arithmetic result is infinite (float overflow)
+PASS: INFINITY - INFINITY ->  Arithmetic result is not finite
+PASS: INFINITY / INFINITY ->  Arithmetic result is not finite
+PASS: INT(INFINITY) ->  Cannot convert 'inf' to INT
+PASS: indexing with NAN ->  List index must be finite
+PASS: ISNAN of a String ->  Argument to ISNAN must be a Number, got String
+PASS: ISINFINITY of NULL ->  Argument to ISINFINITY must be a Number, got NULL
+PASS: INFINITY is a constant ->  Cannot reassign constant 'INFINITY'
+PASS: NAN cannot be redeclared ->  Variable 'NAN' is already defined
+--- FLUSH and ARGS ---
+before flushnull
+[]
+0
+PASS: FLUSH with an argument ->  Incorrect argument count for 'FLUSH'. Expected 0, got 1
+PASS: ARGS with an argument ->  Incorrect argument count for 'ARGS'. Expected 0, got 1

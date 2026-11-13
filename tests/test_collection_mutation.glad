@@ -1,0 +1,118 @@
+PRINTLN "--- INSERT: positions ---"
+LET items = [1, 2, 3]
+PRINTLN "returns: " + STR(INSERT(items, 0, "first"))
+INSERT(items, 2, "middle")
+INSERT(items, LEN(items), "last")
+INSERT(items, -1, "before-last")
+INSERT(items, -LEN(items), "very-first")
+PRINTLN items
+
+PRINTLN "--- POP: positions ---"
+LET stack = [10, 20, 30, 40, 50]
+PRINTLN POP(stack)
+PRINTLN POP(stack, 0)
+PRINTLN POP(stack, -2)
+PRINTLN POP(stack, 1)
+PRINTLN stack
+PRINTLN POP(stack)
+PRINTLN LEN(stack)
+
+PRINTLN "--- Mutation is visible through every reference ---"
+FUNC push_twice(target, value)
+    INSERT(target, LEN(target), value)
+    INSERT(target, LEN(target), value)
+ENDFUNC
+
+LET shared = []
+LET alias = shared
+push_twice(shared, "x")
+PRINTLN alias
+PRINTLN alias IS shared
+
+CLASS Queue
+    FUNC Queue()
+        THIS.items = []
+    ENDFUNC
+
+    PUBLIC FUNC enqueue(value)
+        INSERT(THIS.items, LEN(THIS.items), value)
+    ENDFUNC
+
+    PUBLIC FUNC dequeue()
+        RETURN POP(THIS.items, 0)
+    ENDFUNC
+ENDCLASS
+
+LET queue = NEW Queue()
+queue.enqueue("a")
+queue.enqueue("b")
+queue.enqueue("c")
+PRINTLN queue.dequeue() + queue.dequeue()
+PRINTLN queue.items
+
+LET nested = {"rows": [[1], [2]]}
+INSERT(nested["rows"][0], 1, "deep")
+PRINTLN nested
+
+PRINTLN "--- DELETE ---"
+LET ages = {"ann": 31, "bob": 27, 5: "five"}
+PRINTLN DELETE(ages, "ann")
+PRINTLN DELETE(ages, 5)
+PRINTLN ages
+PRINTLN LEN(ages)
+ages["ann"] = 32
+PRINTLN ages
+
+LET holder = {"k": NULL}
+PRINTLN DELETE(holder, "k")
+PRINTLN LEN(holder)
+
+FUNC drop_all(table)
+    FOR key IN [k FOR k IN table]
+        DELETE(table, key)
+    ENDFOR
+ENDFUNC
+
+LET registry = {"a": 1, "b": 2, "c": 3}
+LET registry_alias = registry
+drop_all(registry)
+PRINTLN registry_alias
+
+PRINTLN "--- Error handling ---"
+FUNC must_raise(label, fn)
+    TRY
+        fn()
+        PRINTLN "FAIL: " + label + " did not raise"
+    CATCH e
+        PRINTLN "PASS: " + label + " -> " + e
+    ENDTRY
+ENDFUNC
+
+must_raise("INSERT missing value", FUNC() INSERT([1], 0) ENDFUNC)
+must_raise("INSERT on a string", FUNC() INSERT("abc", 0, "d") ENDFUNC)
+must_raise("INSERT string index", FUNC() INSERT([1], "0", 1) ENDFUNC)
+must_raise("INSERT fractional index", FUNC() INSERT([1], 1.5, 1) ENDFUNC)
+must_raise("INSERT null index", FUNC() INSERT([1], NULL, 1) ENDFUNC)
+must_raise("INSERT past the end", FUNC() INSERT([1], 2, 1) ENDFUNC)
+must_raise("INSERT before the start", FUNC() INSERT([1], -2, 1) ENDFUNC)
+
+must_raise("POP no arguments", FUNC() POP() ENDFUNC)
+must_raise("POP three arguments", FUNC() POP([1], 0, 0) ENDFUNC)
+must_raise("POP on a dict", FUNC() POP({"a": 1}) ENDFUNC)
+must_raise("POP empty list", FUNC() POP([]) ENDFUNC)
+must_raise("POP past the end", FUNC() POP([1], 1) ENDFUNC)
+must_raise("POP before the start", FUNC() POP([1], -2) ENDFUNC)
+must_raise("POP string index", FUNC() POP([1], "0") ENDFUNC)
+
+must_raise("DELETE one argument", FUNC() DELETE({"a": 1}) ENDFUNC)
+must_raise("DELETE on a list", FUNC() DELETE([1], 0) ENDFUNC)
+must_raise("DELETE list key", FUNC() DELETE({"a": 1}, [1]) ENDFUNC)
+must_raise("DELETE missing key", FUNC() DELETE({"a": 1}, "b") ENDFUNC)
+
+PRINTLN "--- Size limit ---"
+LET full = [0] * 1000000
+must_raise("INSERT into a full list", FUNC() INSERT(full, 0, 1) ENDFUNC)
+POP(full)
+INSERT(full, 0, 1)
+PRINTLN "PASS: a list below the limit accepts INSERT again"
+PRINTLN LEN(full)

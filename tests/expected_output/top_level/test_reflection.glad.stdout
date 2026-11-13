@@ -1,0 +1,64 @@
+--- GETATTR ---
+42
+7
+hello world
+3
+100
+Color.GREEN
+6
+value = 42
+id = 7
+--- SETATTR ---
+100
+100
+[1, 2]
+9
+9
+101
+--- ATTRS: outside the class ---
+["value", "id", "fresh", "count", "LIMIT", "greet", "names_tail", "names_plain", "read_tail", "write_tail"]
+["count", "LIMIT"]
+["RED", "GREEN", "BLUE"]
+--- ATTRS: inside the class ---
+["audit", "value", "secret", "id", "fresh", "count", "LIMIT", "stamp", "greet", "hidden", "names_tail", "names_plain", "read_tail", "write_tail"]
+["audit", "value", "secret", "id", "fresh", "count", "LIMIT", "stamp", "greet", "hidden", "names_tail", "names_plain", "read_tail", "write_tail"]
+--- Private and protected access from inside ---
+s3cret
+base-audit
+hidden
+changed
+changed
+--- Generic helpers built on reflection ---
+{"value": 101, "id": 7, "fresh": [1, 2], "count": 9, "LIMIT": 100}
+RED
+GREEN
+BLUE
+null
+--- Error handling ---
+PASS: GETATTR one argument -> Incorrect argument count for 'GETATTR'. Expected 2, got 1
+PASS: SETATTR two arguments -> Incorrect argument count for 'SETATTR'. Expected 3, got 2
+PASS: ATTRS no arguments -> Incorrect argument count for 'ATTRS'. Expected 1, got 0
+PASS: GETATTR on a number -> First argument to GETATTR must be an Instance, Class, or Enum, got Number
+PASS: GETATTR on a list -> First argument to GETATTR must be an Instance, Class, or Enum, got List
+PASS: SETATTR on a dict -> First argument to SETATTR must be an Instance, Class, or Enum, got Dict
+PASS: ATTRS on a string -> First argument to ATTRS must be an Instance, Class, or Enum, got String
+PASS: ATTRS on null -> First argument to ATTRS must be an Instance, Class, or Enum, got NULL
+PASS: GETATTR numeric name -> Attribute name must be a String, got Number
+PASS: GETATTR empty name -> Invalid attribute name ''
+PASS: GETATTR name with space -> Invalid attribute name 'a b'
+PASS: GETATTR name with dot -> Invalid attribute name 'a.b'
+PASS: GETATTR digit first -> Invalid attribute name '1x'
+PASS: GETATTR keyword name -> Invalid attribute name 'IF'
+PASS: SETATTR keyword name -> Invalid attribute name 'WHILE'
+PASS: GETATTR missing on instance -> Instance of 'Box' has no attribute 'nope'
+PASS: GETATTR missing on class -> Class 'Box' has no member 'nope'
+PASS: GETATTR missing on enum -> Enum 'Color' has no case 'PURPLE'
+PASS: GETATTR private field -> Cannot access private member 'secret'
+PASS: GETATTR protected field -> Cannot access protected member 'audit'
+PASS: GETATTR private method -> Cannot access private method 'hidden' declared in 'Box'; only code inside 'Box' can call it
+PASS: GETATTR private static -> Cannot access private static field 'stamp'
+PASS: GETATTR mangled private name -> Cannot access private member '_Box__secret'
+PASS: SETATTR final field -> Cannot reassign constant 'id'
+PASS: SETATTR final static -> Cannot reassign static constant 'LIMIT'
+PASS: SETATTR enum case -> Cannot reassign enum case 'RED'
+PASS: SETATTR final from inside -> Cannot reassign constant 'id'
