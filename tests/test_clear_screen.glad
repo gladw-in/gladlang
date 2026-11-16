@@ -1,0 +1,14 @@
+PRINTLN "before"
+PRINTLN CLEAR()
+PRINTLN "after"
+
+FUNC must_raise(label, fn)
+    TRY
+        fn()
+        PRINTLN "FAIL: " + label + " did not raise"
+    CATCH e
+        PRINTLN "PASS: " + label + " -> " + e
+    ENDTRY
+ENDFUNC
+
+must_raise("CLEAR with an argument", FUNC() CLEAR(1) ENDFUNC)

@@ -21,6 +21,12 @@ from .error_checks import (
     _uncaught_throw,
 )
 from .file_checks import _file_size_limit, _invalid_utf8_file, _symlink_is_denied
+from .process_checks import (
+    _env_reads_variables,
+    _eprint_writes_to_stderr,
+    _exit_codes,
+    _exit_rejects_bad_arguments,
+)
 from .piped_checks import (
     _piped_empty_stdin,
     _piped_invalid_utf8_is_replaced,
@@ -28,6 +34,23 @@ from .piped_checks import (
     _piped_size_limit,
     _piped_stdin_runs_code,
     _piped_syntax_error,
+)
+from .script_io_checks import (
+    _args_and_input_see_the_same_arguments,
+    _args_is_empty_without_arguments,
+    _args_lists_script_arguments,
+    _args_work_for_inline_code,
+    _flush_keeps_output_in_order,
+    _read_stdin_is_empty_at_end_of_input,
+    _read_stdin_reads_piped_input,
+    _read_stdin_reads_the_script_arguments_when_given,
+    _read_stdin_rejects_invalid_utf8,
+)
+from .special_file_checks import _fifo_does_not_hang
+from .terminal_checks import (
+    _clear_emits_sequence_on_a_terminal,
+    _clear_is_silent_when_redirected,
+    _clear_skips_a_dumb_terminal,
 )
 from .support import _help, _version
 
@@ -63,6 +86,26 @@ CLI_CHECKS = [
     ("piped_syntax_error", _piped_syntax_error),
     ("piped_invalid_utf8_is_replaced", _piped_invalid_utf8_is_replaced),
     ("piped_size_limit", _piped_size_limit),
+    ("exit_codes", _exit_codes),
+    ("exit_rejects_bad_arguments", _exit_rejects_bad_arguments),
+    ("eprint_writes_to_stderr", _eprint_writes_to_stderr),
+    ("env_reads_variables", _env_reads_variables),
+    ("fifo_does_not_hang", _fifo_does_not_hang),
+    ("args_lists_script_arguments", _args_lists_script_arguments),
+    ("args_is_empty_without_arguments", _args_is_empty_without_arguments),
+    ("args_work_for_inline_code", _args_work_for_inline_code),
+    ("args_and_input_see_the_same_arguments", _args_and_input_see_the_same_arguments),
+    ("read_stdin_reads_piped_input", _read_stdin_reads_piped_input),
+    ("read_stdin_empty_at_end_of_input", _read_stdin_is_empty_at_end_of_input),
+    ("read_stdin_rejects_invalid_utf8", _read_stdin_rejects_invalid_utf8),
+    (
+        "read_stdin_reads_script_arguments_when_given",
+        _read_stdin_reads_the_script_arguments_when_given,
+    ),
+    ("flush_keeps_output_in_order", _flush_keeps_output_in_order),
+    ("clear_silent_when_redirected", _clear_is_silent_when_redirected),
+    ("clear_emits_sequence_on_a_terminal", _clear_emits_sequence_on_a_terminal),
+    ("clear_skips_a_dumb_terminal", _clear_skips_a_dumb_terminal),
 ]
 
 

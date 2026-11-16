@@ -1,7 +1,11 @@
 """Test runner package – sets up sys.path and exposes the main() entry point."""
 
+import os
 import sys
 from pathlib import Path
+
+os.environ.setdefault("GLADLANG_FILE_ACCESS", "1")
+os.environ.setdefault("GLADLANG_ENV_ACCESS", "1")
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = PACKAGE_DIR.parent

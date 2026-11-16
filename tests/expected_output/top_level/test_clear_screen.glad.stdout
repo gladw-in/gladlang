@@ -1,0 +1,4 @@
+before
+null
+after
+PASS: CLEAR with an argument -> Incorrect argument count for 'CLEAR'. Expected 0, got 1
