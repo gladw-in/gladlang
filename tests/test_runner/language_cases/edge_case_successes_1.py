@@ -1,0 +1,83 @@
+"""Success rows for the edge-case checks, part 1."""
+
+SUCCESSES_1 = [
+    ('PRINTLN STR("")', "\n"),
+    ("PRINTLN STR(-0.0), STR(1.0), STR(100.0)", "-0.0 1.0 100.0\n"),
+    ("PRINTLN STR(1e21), STR(1e-7), STR(1e300)", "1e+21 1e-07 1e+300\n"),
+    ("PRINTLN STR(0.1 + 0.2)", "0.30000000000000004\n"),
+    ("PRINTLN STR(10 ** 30)", "1000000000000000000000000000000\n"),
+    ('PRINTLN STR({1: "x", "k": [1]})', '{1: "x", "k": [1]}\n'),
+    ("PRINTLN STR(NAN), STR(-INFINITY)", "nan -inf\n"),
+    (
+        'PRINTLN INT("-5"), INT("+5"), INT("5.0"), INT("5.5"), INT("1_000")',
+        "-5 5 5 5 1000\n",
+    ),
+    ("PRINTLN INT(-0.5), INT(0.9999999), INT(-3.9)", "0 0 -3\n"),
+    ('PRINTLN INT(1e300) > 10 ** 299, INT("9" * 400) > 10 ** 399', "1 1\n"),
+    (
+        'PRINTLN FLOAT(" 2 "), FLOAT(".5"), FLOAT("5."), FLOAT("-0")',
+        "2.0 0.5 5.0 -0.0\n",
+    ),
+    ("PRINTLN FLOAT(10 ** 308), FLOAT(TRUE)", "1e+308 1.0\n"),
+    (
+        'PRINTLN BOOL("0"), BOOL(" "), BOOL(-1), BOOL(0.0), BOOL(-0.0), BOOL(FALSE)',
+        "1 1 1 0 0 0\n",
+    ),
+    (
+        "PRINTLN BOOL(k), BOOL(Kid), BOOL(one), BOOL(LEN), BOOL([[]]), BOOL({})",
+        "1 1 1 1 1 0\n",
+    ),
+    (
+        'PRINTLN LEN(""), LEN("\U0001f600"), LEN("e\\u0301"), LEN("a" * 1000)',
+        "0 1 2 1000\n",
+    ),
+    ("PRINTLN LEN([[]]), LEN([[], []]), LEN({})", "1 2 0\n"),
+    (
+        "FOR code IN [0, 1, 127, 128, 255, 256, 55295, 57344, 65535, 65536, 1114111]\n"
+        ' IF UNICODE(UNICODE(code)) != code THEN PRINTLN "mismatch ", code ENDIF\n'
+        "ENDFOR\n"
+        'PRINTLN "round trip done"',
+        "round trip done\n",
+    ),
+    (
+        'PRINTLN UNICODE("\\n"), UNICODE("\\t"), UNICODE("\\r"), UNICODE("\U0001f600")',
+        "10 9 13 128512\n",
+    ),
+    ("PRINTLN UNICODE(UNICODE(TRUE)), UNICODE(UNICODE(1e0))", "1 1\n"),
+    ("LET l = []\nINSERT(l, 0, 1)\nPRINTLN l", "[1]\n"),
+    ("LET l = [1]\nINSERT(l, -1, 9)\nPRINTLN l", "[9, 1]\n"),
+    ("LET l = [1]\nINSERT(l, 0, l)\nPRINTLN LEN(l)", "2\n"),
+    ("LET a = [1]\nLET b = a\nINSERT(b, 0, 2)\nPRINTLN a", "[2, 1]\n"),
+    ("LET l = [1, 2, 3]\nPRINTLN POP(l, -1), POP(l, -2)\nPRINTLN l", "3 1\n[2]\n"),
+    ("LET l = [1]\nPOP(l)\nPRINTLN l", "[]\n"),
+    ("LET l = [1, 2]\nPRINTLN POP(l, 1.0)\nPRINTLN l", "2\n[1]\n"),
+    ("LET l = [[1], [2]]\nPRINTLN POP(l)", "[2]\n"),
+    ('LET d = {1: "a"}\nPRINTLN DELETE(d, 1.0)\nPRINTLN d', "a\n{}\n"),
+    ('LET d = {"a": 1}\nDELETE(d, "a")\nd["a"] = 5\nPRINTLN d', '{"a": 5}\n'),
+    ("LET d = {TRUE: 1}\nPRINTLN DELETE(d, 1)", "1\n"),
+    ('PRINTF("%d|%d", 3.9, -7)', "3|-7"),
+    ('PRINTF("%d", 10 ** 30)', "1000000000000000000000000000000"),
+    ('PRINTF("%f|%f", 3, 0.5)', "3.0|0.5"),
+    ('PRINTF("%.0f %.0f %.0f %.0f", 0.5, 1.5, 2.5, 3.5)', "0 2 2 4"),
+    ('PRINTF("%.2f|%.3f", 2.675, 1)', "2.67|1.000"),
+    ('PRINTF("%.100f", 1)', "1." + "0" * 100),
+    ('PRINTF("%%%%|%d%%", 50)', "%%|50%"),
+    ('PRINTF("%d|%d|%s", TRUE, NULL, NULL)', "1|0|null"),
+    ('PRINTF("%s|%s", [1, "a"], {"k": 2})', '[1, "a"]|{"k": 2}'),
+    ('PRINTF("\u00e9%s\U0001f600", "\u00fc")', "\u00e9\u00fc\U0001f600"),
+    ('PRINTF("%s", "a", "extra")', "a"),
+    ('PRINTF("")', ""),
+    ('PRINTF("no specifiers")', "no specifiers"),
+    ('PRINT SPRINTF("%d|%d", 3.9, -7)', "3|-7"),
+    ('PRINT SPRINTF("%.0f %.0f %.0f %.0f", 0.5, 1.5, 2.5, 3.5)', "0 2 2 4"),
+    ('PRINT SPRINTF("%.100f", 1) == "1." + "0" * 100', "1"),
+    ('PRINT SPRINTF("") == ""', "1"),
+    ('PRINT LEN(SPRINTF("%s", "x" * 5000))', "5000"),
+    (
+        'PRINTLN GETATTR(k, "x"), GETATTR(k, "y"), GETATTR(k, "tag"), GETATTR(Kid, "count")',
+        "1 2 t 0\n",
+    ),
+    ('PRINTLN GETATTR(k, "peek")(), GETATTR(k, "who")()', "1 base\n"),
+    ('PRINTLN GETATTR(Dir, "UP"), GETATTR(Dir, "DOWN")', "Dir.UP Dir.DOWN\n"),
+    ('SETATTR(k, "x", 5)\nPRINTLN k.x', "5\n"),
+]
