@@ -22,4 +22,36 @@ OUTPUT_SUBSTRINGS_4 = {
         "PASS: cases-only switch runs a matching case",
         "PASS: string cases",
     ],
+    "test_collection_mutation.glad": [
+        "PASS: INSERT past the end -> List index 2 out of bounds",
+        "PASS: POP empty list -> Cannot pop from an empty list",
+        "PASS: DELETE missing key -> Key 'b' not found",
+        "PASS: a list below the limit accepts INSERT again",
+    ],
+    "test_clear_screen.glad": [
+        "null",
+        "PASS: CLEAR with an argument -> Incorrect argument count for 'CLEAR'. Expected 0, got 1",
+    ],
+    "test_char_codes.glad": [
+        "mismatches: 0",
+        "HELLO, WORLD 42!",
+        "PASS: UNICODE two characters -> UNICODE expects a String of exactly one character, got 2",
+    ],
+    "test_reflection.glad": [
+        "PASS: GETATTR private field -> Cannot access private member 'secret'",
+        "PASS: SETATTR final field -> Cannot reassign constant 'id'",
+        "PASS: SETATTR enum case -> Cannot reassign enum case 'RED'",
+    ],
+    "test_builtin_extras.glad": [
+        "Glad is 7 years and 99.5% done",
+        "two:12",
+        "Counter!",
+        "PASS: EVAL declarations stay inside -> ",
+        "PASS: EVAL recursion is limited -> ",
+        "smallest:  1",
+        "largest:  9",
+        "PASS: INFINITY / INFINITY -> ",
+        "PASS: INFINITY is a constant -> ",
+        "PASS: ARGS with an argument -> ",
+    ],
 }

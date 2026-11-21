@@ -1,0 +1,62 @@
+--- Operators name the operator and both types ---
+string minus number -> Cannot apply '-' to String and Number
+list times list -> Cannot apply '*' to List and List
+compare string and number -> Cannot compare String and Number with '<'
+compare lists -> Cannot compare List and List with '<'
+bitwise on string -> Cannot apply '&' to String and Number
+unary minus on string -> Cannot apply unary '-' to String (only numbers can be negated)
+tilde on string -> Cannot apply '~' to String
+--- Calls, attributes and indexing ---
+call a number -> Cannot call Number (only functions, methods and classes can be called)
+attribute of number -> Cannot read attribute 'foo' of Number (only instances, classes and enums have attributes)
+set attribute on list -> Cannot set attribute 'foo' on List (only instances, classes and enums have attributes)
+index a number -> Cannot index into Number (only strings, lists and dicts support [ ])
+assign by index to number -> Cannot assign by index to Number (only strings, lists and dicts support [ ])
+assign into string -> Cannot assign to a character of a String (strings are immutable; build a new string instead)
+--- Bounds and index types say what was given ---
+list out of bounds -> List index 5 out of bounds (the list has 2 elements)
+empty list -> List index 0 out of bounds (the list is empty)
+string out of bounds -> String index 10 out of bounds (the string has 3 characters)
+string index type -> String index must be a Number, got String
+dict key type -> Key must be a Number or String, got List
+slice end type -> End index must be a Number, got String
+increment a string -> Operand of ++/-- must be a Number, got String
+--- Undefined names suggest a close match ---
+typo -> 'countr' is not defined (did you mean 'counter'?)
+case typo -> 'myvalue' is not defined (did you mean 'myValue'?)
+no close match -> 'completely_unknown_name' is not defined
+--- Argument counts do not include the implicit THIS ---
+constructor -> Incorrect argument count for 'A'. Expected 1, got 0
+method -> Incorrect argument count for 'f'. Expected 0, got 2
+--- Syntax errors say what was found ---
+missing operand -> EVAL: Invalid Syntax: Expected an expression (a number, string, name, call, list, or '('), found end of file (line 1, column 4)
+unexpected token -> EVAL: Invalid Syntax: Expected an expression (a number, string, name, call, list, or '('), found '*' (line 1, column 4)
+unclosed paren -> EVAL: Invalid Syntax: Expected ')', found end of file (line 1, column 1)
+unclosed list -> EVAL: Invalid Syntax: Expected ',' or ']', found end of file (line 1, column 1)
+unclosed IF -> EVAL: Invalid Syntax: Expected 'THEN', found a number (line 2, column 3)
+stray ELSE -> EVAL: Invalid Syntax: Expected an expression (a number, string, name, call, list, or '('), found 'ELSE' (line 1, column 1)
+--- Built-ins say what they received ---
+ISNAN string -> Argument to ISNAN must be a Number, got String
+POP string -> First argument to POP must be a List, got String
+INSERT number -> First argument to INSERT must be a List, got Number
+UNICODE list -> Argument to UNICODE must be a String or a Number, got List
+UNICODE two chars -> UNICODE expects a String of exactly one character, got 2 characters
+APPLY number -> First argument to APPLY must be a function, got Number
+RANDOM_RANGE types -> Both arguments to RANDOM_RANGE must be Numbers, got String and Number
+RANDOM_RANGE order -> start must be less than stop (got start=5, stop=1)
+EXIT range -> EXIT code must be between 0 and 255, got 300
+DELAY type -> Argument to DELAY must be a Number, got String
+GETATTR target -> First argument to GETATTR must be an Instance, Class, or Enum, got List
+SPRINTF format -> First argument to SPRINTF must be a String, got Number
+--- Type operands and empty interpolation ---
+type on the left of INSTANCEOF -> Left operand of INSTANCEOF cannot be a Type (got Type 'Number'); use a value, not a type name, on the left
+bad right operand of INSTANCEOF -> Right operand of INSTANCEOF must be a Class or Type
+empty interpolation -> EVAL: Invalid Syntax: Empty interpolation: put an expression between '${' and '}' (line 1, column 4)
+--- Member typos suggest a close match ---
+attribute typo -> Instance of 'Dog' has no attribute 'nme' (did you mean 'name'?)
+method typo -> Instance of 'Dog' has no attribute 'speek' (did you mean 'speak'?)
+static member typo -> Class 'Dog' has no member 'cont' (did you mean 'count'?)
+no close member -> Instance of 'Dog' has no attribute 'zzzzzz'
+unknown class -> Class 'Dgo' is not defined (did you mean 'Dog'?)
+enum case typo -> Enum 'Color' has no case 'RD' (did you mean 'RED'?)
+GETATTR typo -> Instance of 'Dog' has no attribute 'nme' (did you mean 'name'?)

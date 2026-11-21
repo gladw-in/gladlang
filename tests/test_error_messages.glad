@@ -1,0 +1,82 @@
+# Error message quality: names the operator, the types, and the likely fix
+
+FUNC show(label, source)
+    TRY
+        EVAL(source)
+        PRINTLN "[FAIL] " + label + " raised no error"
+    CATCH e
+        PRINTLN label + " -> " + e
+    ENDTRY
+ENDFUNC
+
+PRINTLN "--- Operators name the operator and both types ---"
+show("string minus number", "\"a\" - 1")
+show("list times list", "[1] * [2]")
+show("compare string and number", "\"a\" < 1")
+show("compare lists", "[1] < [2]")
+show("bitwise on string", "\"a\" & 1")
+show("unary minus on string", "-\"a\"")
+show("tilde on string", "~\"a\"")
+
+PRINTLN "--- Calls, attributes and indexing ---"
+show("call a number", "LET n = 5\nn()")
+show("attribute of number", "LET n = 5\nn.foo")
+show("set attribute on list", "LET l = [1]\nl.foo = 1")
+show("index a number", "LET n = 5\nn[0]")
+show("assign by index to number", "LET n = 5\nn[0] = 1")
+show("assign into string", "LET s = \"abc\"\ns[0] = \"x\"")
+
+PRINTLN "--- Bounds and index types say what was given ---"
+show("list out of bounds", "[1, 2][5]")
+show("empty list", "[][0]")
+show("string out of bounds", "\"abc\"[10]")
+show("string index type", "\"abc\"[\"x\"]")
+show("dict key type", "{\"a\": 1}[[1]]")
+show("slice end type", "[1, 2, 3][1:\"a\"]")
+show("increment a string", "LET s = \"a\"\ns++")
+
+PRINTLN "--- Undefined names suggest a close match ---"
+show("typo", "LET counter = 1\ncountr")
+show("case typo", "LET myValue = 1\nmyvalue")
+show("no close match", "completely_unknown_name")
+
+PRINTLN "--- Argument counts do not include the implicit THIS ---"
+show("constructor", "CLASS A\n  FUNC A(x)\n  ENDFUNC\nENDCLASS\nNEW A()")
+show("method", "CLASS B\n  FUNC f()\n  ENDFUNC\nENDCLASS\nNEW B().f(1, 2)")
+
+PRINTLN "--- Syntax errors say what was found ---"
+show("missing operand", "1 +")
+show("unexpected token", "1 +* 2")
+show("unclosed paren", "(1 + 2")
+show("unclosed list", "[1, 2")
+show("unclosed IF", "IF 1\n  1")
+show("stray ELSE", "ELSE")
+
+PRINTLN "--- Built-ins say what they received ---"
+show("ISNAN string", "ISNAN(\"a\")")
+show("POP string", "POP(\"abc\")")
+show("INSERT number", "INSERT(1, 0, 2)")
+show("UNICODE list", "UNICODE([1])")
+show("UNICODE two chars", "UNICODE(\"ab\")")
+show("APPLY number", "APPLY(1, [])")
+show("RANDOM_RANGE types", "RANDOM_RANGE(\"a\", 2)")
+show("RANDOM_RANGE order", "RANDOM_RANGE(5, 1)")
+show("EXIT range", "EXIT(300)")
+show("DELAY type", "DELAY(\"a\")")
+show("GETATTR target", "GETATTR([], \"x\")")
+show("SPRINTF format", "SPRINTF(5)")
+
+PRINTLN "--- Type operands and empty interpolation ---"
+show("type on the left of INSTANCEOF", "Number INSTANCEOF Number")
+show("bad right operand of INSTANCEOF", "5 INSTANCEOF 5")
+show("empty interpolation", "`a ${} b`")
+
+PRINTLN "--- Member typos suggest a close match ---"
+LET dog_source = "CLASS Dog\n  FUNC Dog(name)\n    THIS.name = name\n  ENDFUNC\n  FUNC speak()\n    RETURN 1\n  ENDFUNC\n  STATIC LET count = 0\nENDCLASS\nLET d = NEW Dog(\"rex\")\n"
+show("attribute typo", dog_source + "d.nme")
+show("method typo", dog_source + "d.speek()")
+show("static member typo", dog_source + "Dog.cont")
+show("no close member", dog_source + "d.zzzzzz")
+show("unknown class", dog_source + "NEW Dgo(\"a\")")
+show("enum case typo", "ENUM Color\n  RED\n  GREEN\nENDENUM\nColor.RD")
+show("GETATTR typo", dog_source + "GETATTR(d, \"nme\")")
