@@ -182,6 +182,27 @@ gladlang "PRINTLN 10 + 5"
 
 ```
 
+#### Passing Arguments to `INPUT()` and `ARGS()`
+Any extra arguments after the script (or code string) are handed to `INPUT()`, one per call, and are also available all at once as a List from `ARGS()`:
+
+```bash
+gladlang "script.glad" arg1 arg2
+
+```
+
+```glad
+PRINTLN ARGS()    # ["arg1", "arg2"]
+PRINTLN INPUT()   # arg1
+```
+
+#### Help & Version
+
+```bash
+gladlang --help
+gladlang --version
+
+```
+
 ---
 
 ### 3. Running Without Installation (Source)
@@ -246,6 +267,10 @@ LET hex_val = 0xFF      # 255
 LET oct_val = 0o77      # 63
 LET bin_val = 0b101     # 5
 
+# Digit Separators and Scientific Notation
+LET big = 1_000_000     # 1000000
+LET sci = 6.022e23      # 6.022e+23
+
 ```
 
 #### Strings
@@ -274,6 +299,9 @@ PRINTLN "Hello"[1]        # "e"
 # Escapes (work in "..." and `...`)
 PRINTLN "Line 1\nLine 2"
 PRINTLN `Column 1\tColumn 2`
+PRINTLN "Quote: \"Hi\" and backslash: \\"
+PRINTLN "Unicode: \u0041"                 # Unicode: A
+PRINTLN `Escaped: \` and \${not_interpolated}`
 
 # Interpolation (Template Strings)
 LET name = "Glad"
@@ -298,6 +326,9 @@ PRINTLN copy         # [0, 100, 2]
 # Slicing [start:end]
 PRINTLN nums[0:3]    # [0, 1, 2]
 PRINTLN nums[3:]     # [3, 4, 5]
+PRINTLN nums[-2:]    # [4, 5] (negative indexes work)
+PRINTLN nums[:-1]    # [0, 1, 2, 3, 4]
+PRINTLN "Hello World"[0:5]  # Hello (strings slice too)
 
 # List Comprehension
 LET squares = [n ** 2 FOR n IN nums]
@@ -344,7 +375,7 @@ PRINTLN NOT t   # 0 (False)
 
 ```
 
-**Truthiness:** `0`, `0.0`, `""`, `NULL`, and `FALSE` are "falsy." All other values (including non-empty strings, non-zero numbers, lists, functions, and classes) are "truthy."
+**Truthiness:** `0`, `0.0`, `""`, `NULL`, `FALSE`, empty lists `[]` and empty dicts `{}` are "falsy." All other values (including non-empty strings, non-zero numbers, non-empty lists and dicts, functions, and classes) are "truthy."
 
 #### Null
 
@@ -470,6 +501,10 @@ LET d = NEW Dog()
 PRINTLN d INSTANCEOF Dog    # 1 (True)
 PRINTLN d INSTANCEOF Animal # 1 (True)
 
+# Built-in types: Number, String, List, Dict, Enum, Function, Object
+PRINTLN 5 INSTANCEOF Number    # 1 (True)
+PRINTLN "hi" INSTANCEOF List   # 0 (False)
+
 # Boolean Operators
 IF a AND b THEN
   PRINTLN "Both exist"
@@ -518,6 +553,8 @@ PRINTLN my_list[1]   # 21
 Uses `IF...THEN...ENDIF` syntax.
 
 ```glad
+LET x = 7
+
 IF x > 10 THEN
     PRINTLN "Large"
 ELSE IF x > 5 THEN
@@ -928,6 +965,8 @@ PRINTLN Config.increment()    # 1
 
 ### 7\. Built-in Functions
 
+Every built-in below, and the constants `INFINITY` and `NAN`, is a global constant, so a script cannot declare a variable, function or class with the same name (`LET ARGS = 1` is a runtime error).
+
   * `PRINTLN(value)`: Prints a value to the console **with** a new line.
   * `PRINT(value)`: Prints a value **without** a new line.
   * `INPUT()`: Reads a line of text from the user as a String.
@@ -936,15 +975,50 @@ PRINTLN Config.increment()    # 1
   * `FLOAT(value)`: Casts a String or Integer to a Float.
   * `BOOL(value)`: Casts a value to its Boolean representation (`TRUE` or `FALSE`).
   * `LEN(value)`: Returns the length of a String, List, or Dict. Alias: `LENGTH()`.
-  * `PRINTF(format, ...)`: Prints formatted text. Supports `%s` (string), `%d` (integer), `%f` (float), and `%%` (literal percent). Extra arguments are ignored.
+  * `PRINTF(format, ...)`: Prints formatted text. Supports `%s` (string), `%d` (integer), `%f` (float, with optional precision such as `%.2f`), and `%%` (literal percent). Width specifiers such as `%5d` are not supported. Extra arguments are ignored.
+  * `SPRINTF(format, ...)`: Works exactly like `PRINTF`, but returns the formatted text as a String instead of printing it.
   * `TIME()`: Returns the current time as a float (seconds since epoch).
   * `TIME_SECONDS()`: Returns the current time as an integer (seconds since epoch).
   * `TIME_MILLIS()`: Returns the current time as an integer (milliseconds since epoch).
   * `TIME_NANOS()`: Returns the current time as an integer (nanoseconds since epoch).
+  * `MONOTONIC_TIME()`: Returns a monotonic clock reading as a float number of seconds. The starting point is undefined, so use it only to measure elapsed time (`MONOTONIC_TIME() - start`); it never goes backwards, even if the system clock is changed.
+  * `LOCAL_TIME(timestamp)`: Converts a timestamp (seconds since epoch, such as `TIME()`) into a Dict of local-time fields: `year`, `month` (`1` to `12`), `day`, `hour`, `minute`, `second`, `weekday` (`0` is Monday), `yearday` (`1` to `366`) and `dst` (`TRUE` while daylight saving time is in effect). The timestamp must be a finite number the platform can convert; negative timestamps are not supported on every platform (Windows rejects them), and out-of-range values are a runtime error.
+  * `STRFTIME(timestamp, format)`: Formats a timestamp as local time with `strftime` directives such as `%Y-%m-%d %H:%M:%S`. The format may be at most 1,000 characters. Only the directives that behave the same on every platform are accepted: `%a %A %b %B %c %d %H %I %j %m %M %p %S %U %w %W %x %X %y %Y %z %Z` and `%%`. Any other directive, including a lone `%`, is a runtime error. Names of days and months and the output of `%c`, `%x` and `%X` follow the default (C) locale.
   * `RANDOM()`: Returns a cryptographically secure random 32‑bit integer.
   * `RANDOM_FLOAT()`: Returns a cryptographically secure float in the range `[0.0, 1.0)`.
   * `RANDOM_RANGE(start, stop)`: Returns a cryptographically secure integer in `[start, stop)` (stop excluded). Requires `start < stop`.
-  * `DELAY(seconds)`: Pauses execution for the given number of seconds (capped at 60 seconds for safety). Only finite, non‑negative numbers are accepted.
+  * `ISNAN(value)`: Returns `TRUE` if `value` is the Number `NAN`, otherwise `FALSE`.
+  * `ISINFINITY(value)`: Returns `TRUE` if `value` is `INFINITY` or `-INFINITY`, otherwise `FALSE`.
+  * `INFINITY` and `NAN`: Constants for positive infinity and not-a-number (`-INFINITY` is negative infinity). They are meant for comparisons and sentinel values, such as `LET lowest = INFINITY`. Comparisons work (`5 < INFINITY` is `TRUE`, `NAN == NAN` is `FALSE`), but every other operation on them is rejected with a runtime error, because GladLang numbers are always finite: `INFINITY + 1`, `INFINITY - INFINITY`, `INT(INFINITY)` and indexing with `NAN` all fail. Unary minus is the one exception.
+  * `DELAY(seconds)`: Pauses execution for the given number of seconds. Only finite, non‑negative numbers up to 60 are accepted; anything larger raises a runtime error.
+  * `INSERT(list, index, value)`: Inserts `value` into a list **in place**, so every reference to the list sees the change. `index` runs from `0` to `LEN(list)` (inserting at `LEN(list)` appends); negative indexes count from the end. Returns `NULL`.
+  * `POP(list, index)`: Removes and returns an element in place. `index` is optional and defaults to `-1` (the last element). Popping from an empty list is an error.
+  * `DELETE(dict, key)`: Removes `key` from a dict in place and returns its value. A missing key is an error.
+  * `UNICODE(value)`: Converts in both directions. `UNICODE("A")` returns the Unicode code point of a one‑character String (`65`), and `UNICODE(65)` returns the one‑character String for a code point (`"A"`; `0` to `1114111`, surrogates excluded). Any other type is a runtime error.
+  * `GETATTR(target, name)`: Reads a member by name from an Instance, Class, or Enum, exactly like `target.name`. `PRIVATE` and `PROTECTED` rules apply to the code that calls `GETATTR`.
+  * `SETATTR(target, name, value)`: Assigns a member by name, exactly like `target.name = value` (`FINAL` and visibility rules apply). Returns the assigned value.
+  * `ATTRS(target)`: Returns a List of the member names the caller can read, in declaration order: instance fields, then static members, then methods (constructors are not listed). For an Enum it lists the cases.
+  * `CLASS_NAME(instance)`: Returns the name of an Instance's class as a String. Anything other than an Instance is an error.
+  * `APPLY(function, args)`: Calls `function` with the elements of the List `args` as its arguments and returns the result. `function` can be a user function, method, anonymous function, or built-in; the usual argument-count rules apply, and errors keep the callee in the traceback.
+  * `EVAL(source)`: Runs GladLang code from a String and returns the value of its last statement (`NULL` if there is none). The code runs in a new child scope of the caller: it can read and assign existing variables and call existing functions, while anything it declares with `LET`, `FUNC`, or `CLASS` stays inside the `EVAL`. Syntax errors become catchable runtime errors starting with `EVAL:` and include the line and column. `RETURN`, `BREAK` and `CONTINUE` are only valid inside the code's own functions and loops. The source may be up to 1 MB and `EVAL` calls may be nested up to 100 deep. `EVAL` has the same permissions as the rest of the script; the file and environment access switches still apply.
+  * `EXIT(code)`: Ends the program immediately with exit code `code` (`0` to `255`, default `0`). It cannot be caught by `TRY`/`CATCH`, and `FINALLY` blocks do not run.
+  * `EPRINT(value)`: Prints a value followed by a new line to standard error.
+  * `ENV(name, default)`: Returns an environment variable as a String. If it is not set, returns `default` when given, otherwise `NULL`.
+  * `CLEAR()`: Clears the terminal screen and scrollback, like `cls` or `clear`. It does nothing when output is redirected to a file or pipe, or when `TERM` is `dumb`. On Windows it needs a console with ANSI support (Windows 10 or later).
+  * `ARGS()`: Returns the command-line arguments that followed the script (or code string) as a List of Strings. The List is empty in the REPL and for code piped through standard input.
+  * `READ_STDIN()`: Reads all remaining standard input as one String, with no newline translation beyond Python's text mode. Returns `""` at end of input. When standard input is a terminal it waits until you send end-of-input (Ctrl+D, or Ctrl+Z then Enter on Windows). Input over 10,000,000 characters or that is not valid UTF‑8 is an error. When script arguments are given they are what `READ_STDIN()` and `INPUT()` read, as described above.
+  * `FLUSH()`: Writes out any buffered standard output immediately. Returns `NULL`.
+  * `READ_FILE(path)`: Reads a UTF‑8 text file as a String, with no newline translation.
+  * `WRITE_FILE(path, text, append)`: Writes `text` as UTF‑8, replacing the file. If the optional `append` is truthy, the text is added to the end instead. The file is created if missing; its folder must already exist.
+  * `DELETE_FILE(path)`: Deletes a file.
+  * `LIST_DIR(path)`: Returns a sorted List of the entry names in a directory.
+  * `FILE_EXISTS(path)`: Returns `TRUE` if a file or a directory exists at `path`.
+  * `IS_DIR(path)`: Returns `TRUE` if `path` is a directory.
+  * `FILE_SIZE(path)`: Returns the size of a regular file in bytes.
+  * `MKDIR(path)`: Creates one new directory. Its parent folder must already exist, and it is an error if `path` already exists.
+  * `RENAME(source, destination)`: Renames or moves a file or directory. It refuses to replace an existing `destination`; the check and the rename are two steps, so another process changing the same folder at the same moment could still win the race.
+  * `READ_BYTES(path)`: Reads a file as a List of integers from `0` to `255`. Files larger than 10 MB, or than the 1,000,000 element list limit, are an error. A List holds one Number per byte, so a 1,000,000 byte file needs roughly 100 MB of memory.
+  * `WRITE_BYTES(path, bytes, append)`: Writes a List of integers from `0` to `255` to a file, replacing it. If the optional `append` is truthy, the bytes are added to the end instead. Every element must be a whole number in range.
 
 -----
 
@@ -1067,6 +1141,7 @@ PRINTLN Status.ACTIVE.value # 0
 
 - Import paths must be **relative** (e.g. `"./..."` or `"../..."`), must end in `.glad`, and are resolved against the directory of the file doing the importing.
 - Paths may not escape the project's module root (the entry script's directory, by default). In the REPL or when running via piped stdin (`gladlang < script.glad`), there is no script file path to anchor against, so the module root falls back to the current working directory instead.
+- `READ_FILE`, `WRITE_FILE`, `DELETE_FILE`, `LIST_DIR`, `FILE_EXISTS`, `IS_DIR`, `FILE_SIZE`, `MKDIR`, `RENAME`, `READ_BYTES` and `WRITE_BYTES` refuse symbolic links anywhere in a path, accept files up to 10 MB, and only touch regular files. Set the environment variable `GLADLANG_FILE_ACCESS=1` to turn them On, and `GLADLANG_ENV_ACCESS=1` to turn On `ENV`.
 - Use **forward slashes** in import paths on every platform, including Windows — a backslash inside a string literal is parsed as an escape sequence, so `"modules\math.glad"` will not resolve as a path separator.
 - `NEW math.Calculator()` (constructing directly off a namespace import) is **not supported**; import the class by name instead (`IMPORT Calculator FROM ...`) and use `NEW Calculator()`.
 
@@ -1110,27 +1185,29 @@ GladLang features detailed error handling and prints full tracebacks for runtime
 **Example: Name Error** (`test_name_error.glad`)
 
 ```
+--- Name Error Tester ---
+a = 10
+Attempting to access 'b'...
 Traceback (most recent call last):
   File test_name_error.glad, line 6, in <program>
+    LET c = a + b # This line should crash, because 'b' is not defined
+                ^
 Runtime Error: 'b' is not defined
-
-```
-
-**Example: Type Error** (`test_type_error.glad` with input "5")
-
-```
-Traceback (most recent call last):
-  File test_type_error.glad, line 6, in <program>
-Runtime Error: Illegal operation
 
 ```
 
 **Example: Argument Error** (`test_arg_error.glad`)
 
 ```
+--- Argument Error Tester ---
+Calling add(10, 5, 20)...
 Traceback (most recent call last):
   File test_arg_error.glad, line 8, in <program>
+    LET c = add(10, 5, 20) # This line should crash
+            ^^^^^^^^^^^^^
   File test_arg_error.glad, line 8, in add
+    LET c = add(10, 5, 20) # This line should crash
+            ^^^^^^^^^^^^^
 Runtime Error: Incorrect argument count for 'add'. Expected 2, got 3
 
 ```

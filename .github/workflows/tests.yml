@@ -11,15 +11,26 @@ permissions:
 
 jobs:
   test:
-    name: Run GladLang Tests
-    runs-on: ubuntu-latest
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
 
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      GLADLANG_FILE_ACCESS: "1"
+      GLADLANG_ENV_ACCESS: "1"
+
     steps:
+      - name: Keep line endings as-is (Windows)
+        run: git config --global core.autocrlf false
+
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -34,15 +45,16 @@ jobs:
           python -m pip install .
 
       - name: Run test suite
+        shell: bash
         run: |
           mkdir -p tests/result
-          python scripts/run_tests.py 2>&1 | tee "tests/result/test-results-${{ matrix.python-version }}.txt"
+          python scripts/run_tests.py 2>&1 | tee "tests/result/test-results-${{ matrix.os }}-${{ matrix.python-version }}.txt"
           exit ${PIPESTATUS[0]}
 
       - name: Upload raw test output
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gladlang-test-results-python-${{ matrix.python-version }}
-          path: tests/result/test-results-${{ matrix.python-version }}.txt
+          name: gladlang-test-results-${{ matrix.os }}-python-${{ matrix.python-version }}
+          path: tests/result/test-results-${{ matrix.os }}-${{ matrix.python-version }}.txt
           retention-days: 14
