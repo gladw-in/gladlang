@@ -1,0 +1,140 @@
+# Counts items and finds the sum, smallest and biggest.
+
+IMPORT ls_fail, ls_eq, ls_kind FROM "./helpers.glad"
+
+# Counts how many times x is in the list.
+EXPORT FUNC list_count(l, x)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("count needs a list")
+    ENDIF
+    LET total = 0
+    IF x INSTANCEOF String THEN
+        FOR y IN l
+            IF (y INSTANCEOF String) AND y == x THEN
+                total = total + 1
+            ENDIF
+        ENDFOR
+        RETURN total
+    ENDIF
+    FOR y IN l
+        IF ls_eq(y, x) THEN
+            total = total + 1
+        ENDIF
+    ENDFOR
+    RETURN total
+ENDFUNC
+
+# Adds all numbers in the list.
+EXPORT FUNC list_sum(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sum needs a list")
+    ENDIF
+    LET total = 0
+    FOR x IN l
+        IF NOT (x INSTANCEOF Number) THEN
+            ls_fail("sum needs numbers")
+        ENDIF
+        total = total + x
+    ENDFOR
+    RETURN total
+ENDFUNC
+
+# Gives the smallest item.
+EXPORT FUNC list_min(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("min needs a list")
+    ENDIF
+    IF LEN(l) == 0 THEN
+        ls_fail("min needs a list that is not empty")
+    ENDIF
+    IF LEN(l) > 1 THEN
+        ls_kind(l)
+    ENDIF
+    LET best = l[0]
+    FOR x IN l
+        IF x < best THEN
+            best = x
+        ENDIF
+    ENDFOR
+    RETURN best
+ENDFUNC
+
+# Gives the biggest item.
+EXPORT FUNC list_max(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("max needs a list")
+    ENDIF
+    IF LEN(l) == 0 THEN
+        ls_fail("max needs a list that is not empty")
+    ENDIF
+    IF LEN(l) > 1 THEN
+        ls_kind(l)
+    ENDIF
+    LET best = l[0]
+    FOR x IN l
+        IF best < x THEN
+            best = x
+        ENDIF
+    ENDFOR
+    RETURN best
+ENDFUNC
+
+# if two are the same, the first one wins
+# Gives the item with the smallest key from the function.
+EXPORT FUNC list_min_by(l, keyfn)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("min_by needs a list")
+    ENDIF
+    IF NOT (keyfn INSTANCEOF Function) THEN
+        ls_fail("min_by needs a function")
+    ENDIF
+    IF LEN(l) == 0 THEN
+        ls_fail("min_by needs a list that is not empty")
+    ENDIF
+    LET keys = []
+    FOR x IN l
+        INSERT(keys, LEN(keys), keyfn(x))
+    ENDFOR
+    IF LEN(l) > 1 THEN
+        ls_kind(keys)
+    ENDIF
+    LET best = 0
+    LET i = 0
+    FOR k IN keys
+        IF k < keys[best] THEN
+            best = i
+        ENDIF
+        i = i + 1
+    ENDFOR
+    RETURN l[best]
+ENDFUNC
+
+# if two are the same, the first one wins
+# Gives the item with the biggest key from the function.
+EXPORT FUNC list_max_by(l, keyfn)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("max_by needs a list")
+    ENDIF
+    IF NOT (keyfn INSTANCEOF Function) THEN
+        ls_fail("max_by needs a function")
+    ENDIF
+    IF LEN(l) == 0 THEN
+        ls_fail("max_by needs a list that is not empty")
+    ENDIF
+    LET keys = []
+    FOR x IN l
+        INSERT(keys, LEN(keys), keyfn(x))
+    ENDFOR
+    IF LEN(l) > 1 THEN
+        ls_kind(keys)
+    ENDIF
+    LET best = 0
+    LET i = 0
+    FOR k IN keys
+        IF keys[best] < k THEN
+            best = i
+        ENDIF
+        i = i + 1
+    ENDFOR
+    RETURN l[best]
+ENDFUNC

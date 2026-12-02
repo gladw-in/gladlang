@@ -4,6 +4,7 @@ import os
 from threading import RLock
 from gladlang.core.util.locking import NoLock
 from gladlang.core.util.settings import Settings
+from gladlang.runtime.modules import global_modules
 from gladlang.runtime.modules.cache import ModuleCache
 from gladlang.runtime.modules.thread_state import ModuleThreadState
 
@@ -16,6 +17,8 @@ class InterpreterCore:
         self.module_root = os.path.normpath(
             os.path.abspath(module_root) if module_root else os.getcwd()
         )
+
+        self.global_modules_root = global_modules.global_modules_root()
 
         self.modules = ModuleCache(threading_enabled=Settings.THREADING_ENABLED)
         self._module_thread_state = ModuleThreadState(self.module_root)

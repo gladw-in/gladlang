@@ -87,7 +87,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .nuitka-cache
-          key: nuitka-windows-x64-py312-msvc-v1-${{ hashFiles('run.py', 'src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
+          key: nuitka-windows-x64-py312-msvc-v1-${{ hashFiles('src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
           restore-keys: |
             nuitka-windows-x64-py312-msvc-v1-
 
@@ -98,22 +98,32 @@ jobs:
           NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
         run: |
           python -m nuitka `
-            --mode=onefile `
+            --mode=standalone `
             --output-dir=dist `
             --output-filename=gladlang.exe `
             --include-package=gladlang `
             --windows-icon-from-ico=favicon.ico `
             --msvc=latest `
+            --lto=yes `
+            --python-flag=no_asserts `
+            --python-flag=no_docstrings `
             --assume-yes-for-downloads `
-            run.py
+            src/gladlang/__main__.py
 
       - name: Verify executable
         shell: pwsh
         run: |
-          if (!(Test-Path "dist\gladlang.exe")) {
-            throw "Nuitka did not produce dist\gladlang.exe"
+          $built = Get-ChildItem dist -Directory -Filter "*.dist" | Select-Object -First 1
+          if (-not $built) {
+            throw "Nuitka did not produce a standalone .dist folder"
           }
-          & "dist\gladlang.exe" --version
+          if ($built.Name -ne "gladlang.dist") {
+            Rename-Item -Path $built.FullName -NewName "gladlang.dist"
+          }
+          if (!(Test-Path "dist\gladlang.dist\gladlang.exe")) {
+            throw "Nuitka did not produce dist\gladlang.dist\gladlang.exe"
+          }
+          & "dist\gladlang.dist\gladlang.exe" --version
 
       - name: Build installer
         shell: pwsh
@@ -131,17 +141,66 @@ jobs:
           New-Item -ItemType Directory -Force package\Windows | Out-Null
 
           Copy-Item `
-            "dist\gladlang.exe" `
-            "package\Windows\gladlang.exe"
+            -Path "dist\gladlang.dist\*" `
+            -Destination "package\Windows" `
+            -Recurse
+
+          Copy-Item `
+            -Path "modules" `
+            -Destination "package\Windows\modules" `
+            -Recurse
+
+          Copy-Item `
+            -Path "package\Windows" `
+            -Destination "package\GladLang-$env:GLADLANG_VERSION-Windows-x64" `
+            -Recurse
 
           Compress-Archive `
-            -Path "package\Windows\gladlang.exe" `
+            -Path "package\GladLang-$env:GLADLANG_VERSION-Windows-x64" `
             -DestinationPath "release\GladLang-$env:GLADLANG_VERSION-Windows-x64.zip" `
             -Force
 
           Copy-Item `
             "installer-output\GladLang-$env:GLADLANG_VERSION-Setup.exe" `
             "release\GladLang-$env:GLADLANG_VERSION-Setup.exe"
+
+      - name: Verify global modules in package
+        shell: pwsh
+        run: |
+          $repository = (Get-Location).Path
+          $executable = Join-Path $repository "package\Windows\gladlang.exe"
+          $root = (Resolve-Path "modules").Path
+          $files = Get-ChildItem -Path "modules" -Filter "*.glad" -File -Recurse
+          if ($files.Count -eq 0) {
+            throw "No global modules were found in the modules folder"
+          }
+          if (-not (Test-Path "package\Windows\modules")) {
+            throw "The package has no modules folder"
+          }
+
+          $smoke = Join-Path $env:RUNNER_TEMP "global-modules-smoke"
+          New-Item -ItemType Directory -Force -Path $smoke | Out-Null
+          Set-Location $smoke
+          foreach ($file in $files) {
+            $relative = $file.FullName.Substring($root.Length + 1).Replace("\", "/")
+            Set-Content -Path smoke.glad -Encoding ascii -Value "IMPORT * AS loaded FROM `"$relative`"", 'PRINTLN "ok"'
+            $output = @(& $executable smoke.glad)
+            if ($output.Count -eq 0 -or $output[-1].Trim() -ne "ok") {
+              throw "Global module '$relative' failed to load from the package: $($output -join ' ')"
+            }
+          }
+
+          $alone = Join-Path $smoke "alone"
+          Copy-Item -Path (Join-Path $repository "package\Windows") -Destination $alone -Recurse
+          Remove-Item -Recurse -Force (Join-Path $alone "modules")
+          Set-Location $alone
+          Set-Content -Path smoke.glad -Encoding ascii -Value 'IMPORT * AS loaded FROM "math.glad"'
+          & ".\gladlang.exe" smoke.glad *> $null
+          if ($LASTEXITCODE -eq 0) {
+            throw "The executable found global modules without a modules folder"
+          }
+          $global:LASTEXITCODE = 0
+          Set-Location $repository
 
       - name: Upload
         uses: actions/upload-artifact@v7
@@ -189,7 +248,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .nuitka-cache
-          key: nuitka-linux-x64-py312-gcc-v1-${{ hashFiles('run.py', 'src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
+          key: nuitka-linux-x64-py312-gcc-v1-${{ hashFiles('src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
           restore-keys: |
             nuitka-linux-x64-py312-gcc-v1-
 
@@ -199,17 +258,23 @@ jobs:
           NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
         run: |
           python -m nuitka \
-            --mode=onefile \
+            --mode=standalone \
             --output-dir=dist \
             --output-filename=gladlang \
             --include-package=gladlang \
+            --lto=yes \
+            --python-flag=no_asserts \
+            --python-flag=no_docstrings \
             --assume-yes-for-downloads \
-            run.py
+            src/gladlang/__main__.py
 
       - name: Verify executable
         run: |
-          test -x dist/gladlang
-          ./dist/gladlang --version
+          built="$(find dist -maxdepth 1 -type d -name '*.dist' | head -n 1)"
+          test -n "$built"
+          [ "$built" = "dist/gladlang.dist" ] || mv "$built" dist/gladlang.dist
+          test -x dist/gladlang.dist/gladlang
+          ./dist/gladlang.dist/gladlang --version
 
       - name: Package
         env:
@@ -217,14 +282,46 @@ jobs:
         run: |
           mkdir -p release package/Linux
 
-          cp dist/gladlang package/Linux/gladlang
+          cp -R dist/gladlang.dist/. package/Linux/
           chmod +x package/Linux/gladlang
 
-          cd package/Linux
+          cp -R modules package/Linux/modules
 
-          zip \
-            "../../release/GladLang-${GLADLANG_VERSION}-Linux-x64.zip" \
-            gladlang
+          cd package
+
+          cp -R Linux "GladLang-${GLADLANG_VERSION}-Linux-x64"
+
+          zip -r \
+            "../release/GladLang-${GLADLANG_VERSION}-Linux-x64.zip" \
+            "GladLang-${GLADLANG_VERSION}-Linux-x64"
+
+      - name: Verify global modules in package
+        run: |
+          repository="$PWD"
+          executable="$repository/package/Linux/gladlang"
+          smoke_dir="$(mktemp -d)"
+
+          test -d "$repository/package/Linux/modules"
+          (cd "$repository" && find modules -type f -name '*.glad' | sed 's|^modules/||' | sort) > "$smoke_dir/list.txt"
+          test -s "$smoke_dir/list.txt"
+
+          cd "$smoke_dir"
+          while read -r module; do
+            printf 'IMPORT * AS loaded FROM "%s"\nPRINTLN "ok"\n' "$module" > smoke.glad
+            if [ "$("$executable" smoke.glad | tail -n 1)" != "ok" ]; then
+              echo "Global module failed to load from the package: $module"
+              exit 1
+            fi
+          done < list.txt
+
+          cp -R "$(dirname "$executable")" alone
+          rm -rf alone/modules
+          printf 'IMPORT * AS loaded FROM "math.glad"\n' > alone/smoke.glad
+          cd alone
+          if ./gladlang smoke.glad > /dev/null 2>&1; then
+            echo "The executable found global modules without a modules folder"
+            exit 1
+          fi
 
       - name: Upload
         uses: actions/upload-artifact@v7
@@ -271,7 +368,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .nuitka-cache
-          key: nuitka-macos-arm64-py312-clang-v1-${{ hashFiles('run.py', 'src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
+          key: nuitka-macos-arm64-py312-clang-v1-${{ hashFiles('src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
           restore-keys: |
             nuitka-macos-arm64-py312-clang-v1-
 
@@ -281,17 +378,23 @@ jobs:
           NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
         run: |
           python -m nuitka \
-            --mode=onefile \
+            --mode=standalone \
             --output-dir=dist \
             --output-filename=gladlang \
             --include-package=gladlang \
+            --lto=yes \
+            --python-flag=no_asserts \
+            --python-flag=no_docstrings \
             --assume-yes-for-downloads \
-            run.py
+            src/gladlang/__main__.py
 
       - name: Verify executable
         run: |
-          test -x dist/gladlang
-          ./dist/gladlang --version
+          built="$(find dist -maxdepth 1 -type d -name '*.dist' | head -n 1)"
+          test -n "$built"
+          [ "$built" = "dist/gladlang.dist" ] || mv "$built" dist/gladlang.dist
+          test -x dist/gladlang.dist/gladlang
+          ./dist/gladlang.dist/gladlang --version
 
       - name: Package
         env:
@@ -299,95 +402,51 @@ jobs:
         run: |
           mkdir -p release package/macOS-arm64
 
-          cp dist/gladlang package/macOS-arm64/gladlang
+          cp -R dist/gladlang.dist/. package/macOS-arm64/
           chmod +x package/macOS-arm64/gladlang
 
-          cd package/macOS-arm64
+          cp -R modules package/macOS-arm64/modules
 
-          zip \
-            "../../release/GladLang-${GLADLANG_VERSION}-macOS-arm64.zip" \
-            gladlang
+          cd package
+
+          cp -R macOS-arm64 "GladLang-${GLADLANG_VERSION}-macOS-arm64"
+
+          zip -r \
+            "../release/GladLang-${GLADLANG_VERSION}-macOS-arm64.zip" \
+            "GladLang-${GLADLANG_VERSION}-macOS-arm64"
+
+      - name: Verify global modules in package
+        run: |
+          repository="$PWD"
+          executable="$repository/package/macOS-arm64/gladlang"
+          smoke_dir="$(mktemp -d)"
+
+          test -d "$repository/package/macOS-arm64/modules"
+          (cd "$repository" && find modules -type f -name '*.glad' | sed 's|^modules/||' | sort) > "$smoke_dir/list.txt"
+          test -s "$smoke_dir/list.txt"
+
+          cd "$smoke_dir"
+          while read -r module; do
+            printf 'IMPORT * AS loaded FROM "%s"\nPRINTLN "ok"\n' "$module" > smoke.glad
+            if [ "$("$executable" smoke.glad | tail -n 1)" != "ok" ]; then
+              echo "Global module failed to load from the package: $module"
+              exit 1
+            fi
+          done < list.txt
+
+          cp -R "$(dirname "$executable")" alone
+          rm -rf alone/modules
+          printf 'IMPORT * AS loaded FROM "math.glad"\n' > alone/smoke.glad
+          cd alone
+          if ./gladlang smoke.glad > /dev/null 2>&1; then
+            echo "The executable found global modules without a modules folder"
+            exit 1
+          fi
 
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
           name: GladLang-macOS-arm64
-          path: release/
-
-  macos-x64:
-    name: macOS Intel x64
-    needs: version
-    runs-on: macos-15-intel
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          architecture: x64
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install .
-          python -m pip install nuitka
-
-      - name: Run full test suite
-        run: |
-          python scripts/run_tests.py
-
-      - name: Compile source and tests
-        run: |
-          python -m compileall -q src tests scripts
-
-      - name: Cache Nuitka compiler artifacts (macOS Intel x64)
-        uses: actions/cache@v6
-        with:
-          path: .nuitka-cache
-          key: nuitka-macos-intel-x64-py312-clang-v1-${{ hashFiles('run.py', 'src/**/*.py', 'pyproject.toml', 'setup.py', 'setup.cfg', '.github/workflows/release.yml') }}
-          restore-keys: |
-            nuitka-macos-intel-x64-py312-clang-v1-
-
-      - name: Build standalone
-        env:
-          PYTHONPATH: src
-          NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache
-        run: |
-          python -m nuitka \
-            --mode=onefile \
-            --output-dir=dist \
-            --output-filename=gladlang \
-            --include-package=gladlang \
-            --assume-yes-for-downloads \
-            run.py
-
-      - name: Verify executable
-        run: |
-          test -x dist/gladlang
-          ./dist/gladlang --version
-
-      - name: Package
-        env:
-          GLADLANG_VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          mkdir -p release package/macOS-x64
-
-          cp dist/gladlang package/macOS-x64/gladlang
-          chmod +x package/macOS-x64/gladlang
-
-          cd package/macOS-x64
-
-          zip \
-            "../../release/GladLang-${GLADLANG_VERSION}-macOS-x64.zip" \
-            gladlang
-
-      - name: Upload
-        uses: actions/upload-artifact@v7
-        with:
-          name: GladLang-macOS-x64
           path: release/
 
   release:
@@ -397,7 +456,6 @@ jobs:
       - windows
       - linux
       - macos-arm64
-      - macos-x64
     runs-on: ubuntu-latest
 
     steps:
@@ -419,48 +477,21 @@ jobs:
           name: GladLang-macOS-arm64
           path: release
 
-      - name: Download macOS x64
-        uses: actions/download-artifact@v8
-        with:
-          name: GladLang-macOS-x64
-          path: release
-
       - name: Prepare All Platforms
         env:
           GLADLANG_VERSION: ${{ needs.version.outputs.version }}
         run: |
-          mkdir -p "all-platforms/GladLang-${GLADLANG_VERSION}-Windows-x64"
-          mkdir -p "all-platforms/GladLang-${GLADLANG_VERSION}-Linux-x64"
-          mkdir -p "all-platforms/GladLang-${GLADLANG_VERSION}-macOS-arm64"
-          mkdir -p "all-platforms/GladLang-${GLADLANG_VERSION}-macOS-x64"
-
           unzip -q \
             "release/GladLang-${GLADLANG_VERSION}-Windows-x64.zip" \
-            -d windows-temp
+            -d all-platforms
 
           unzip -q \
             "release/GladLang-${GLADLANG_VERSION}-Linux-x64.zip" \
-            -d linux-temp
+            -d all-platforms
 
           unzip -q \
             "release/GladLang-${GLADLANG_VERSION}-macOS-arm64.zip" \
-            -d macos-arm64-temp
-
-          unzip -q \
-            "release/GladLang-${GLADLANG_VERSION}-macOS-x64.zip" \
-            -d macos-x64-temp
-
-          cp windows-temp/gladlang.exe \
-            "all-platforms/GladLang-${GLADLANG_VERSION}-Windows-x64/gladlang.exe"
-
-          cp linux-temp/gladlang \
-            "all-platforms/GladLang-${GLADLANG_VERSION}-Linux-x64/gladlang"
-
-          cp macos-arm64-temp/gladlang \
-            "all-platforms/GladLang-${GLADLANG_VERSION}-macOS-arm64/gladlang"
-
-          cp macos-x64-temp/gladlang \
-            "all-platforms/GladLang-${GLADLANG_VERSION}-macOS-x64/gladlang"
+            -d all-platforms
 
           cd all-platforms
 
@@ -468,8 +499,7 @@ jobs:
             "../release/GladLang-${GLADLANG_VERSION}-All-Platforms.zip" \
             "GladLang-${GLADLANG_VERSION}-Windows-x64" \
             "GladLang-${GLADLANG_VERSION}-Linux-x64" \
-            "GladLang-${GLADLANG_VERSION}-macOS-arm64" \
-            "GladLang-${GLADLANG_VERSION}-macOS-x64"
+            "GladLang-${GLADLANG_VERSION}-macOS-arm64"
 
       - name: Generate checksums
         env:
@@ -482,7 +512,6 @@ jobs:
             "GladLang-${GLADLANG_VERSION}-Setup.exe" \
             "GladLang-${GLADLANG_VERSION}-Linux-x64.zip" \
             "GladLang-${GLADLANG_VERSION}-macOS-arm64.zip" \
-            "GladLang-${GLADLANG_VERSION}-macOS-x64.zip" \
             "GladLang-${GLADLANG_VERSION}-All-Platforms.zip" \
             > SHA256SUMS.txt
 
@@ -498,7 +527,6 @@ jobs:
             release/GladLang-${{ needs.version.outputs.version }}-Setup.exe
             release/GladLang-${{ needs.version.outputs.version }}-Linux-x64.zip
             release/GladLang-${{ needs.version.outputs.version }}-macOS-arm64.zip
-            release/GladLang-${{ needs.version.outputs.version }}-macOS-x64.zip
             release/GladLang-${{ needs.version.outputs.version }}-All-Platforms.zip
             release/SHA256SUMS.txt
           generate_release_notes: true

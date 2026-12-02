@@ -1,0 +1,49 @@
+# Set tools for lists (union, intersection, difference).
+
+IMPORT ls_fail FROM "./helpers.glad"
+IMPORT list_unique, list_contains FROM "./reshaping.glad"
+
+# Gives the items that are in a or b, without repeats.
+EXPORT FUNC list_union(a, b)
+    IF NOT (a INSTANCEOF List) THEN
+        ls_fail("union needs a list")
+    ENDIF
+    IF NOT (b INSTANCEOF List) THEN
+        ls_fail("union needs a list")
+    ENDIF
+    RETURN list_unique(a + b)
+ENDFUNC
+
+# Gives the items that are in both a and b.
+EXPORT FUNC list_intersection(a, b)
+    IF NOT (a INSTANCEOF List) THEN
+        ls_fail("intersection needs a list")
+    ENDIF
+    IF NOT (b INSTANCEOF List) THEN
+        ls_fail("intersection needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN list_unique(a)
+        IF list_contains(b, x) THEN
+            INSERT(out, LEN(out), x)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the items that are in a but not in b.
+EXPORT FUNC list_difference(a, b)
+    IF NOT (a INSTANCEOF List) THEN
+        ls_fail("difference needs a list")
+    ENDIF
+    IF NOT (b INSTANCEOF List) THEN
+        ls_fail("difference needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN list_unique(a)
+        IF NOT list_contains(b, x) THEN
+            INSERT(out, LEN(out), x)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC

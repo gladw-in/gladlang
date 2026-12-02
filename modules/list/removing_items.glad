@@ -1,0 +1,65 @@
+# Removes items from a list (drop, remove at a place, remove a value).
+
+IMPORT ls_fail, ls_need_int, ls_eq, list_copy FROM "./helpers.glad"
+
+# Gives the list without the first n items.
+EXPORT FUNC list_drop(l, n)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("drop needs a list")
+    ENDIF
+    ls_need_int(n, "drop")
+    IF n <= 0 THEN
+        RETURN list_copy(l)
+    ENDIF
+    RETURN l[n:]
+ENDFUNC
+
+# Gives a new list without the item at that place.
+EXPORT FUNC list_remove_at(l, index)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("remove_at needs a list")
+    ENDIF
+    ls_need_int(index, "remove_at")
+    LET i = index
+    IF i < 0 THEN
+        i = i + LEN(l)
+    ENDIF
+    IF i < 0 OR i >= LEN(l) THEN
+        ls_fail("remove_at index " + STR(index) + " is out of range")
+    ENDIF
+    RETURN l[0:i] + l[i + 1:]
+ENDFUNC
+
+# Gives a new list without the items equal to x.
+EXPORT FUNC list_without(l, x)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("without needs a list")
+    ENDIF
+    LET out = []
+    FOR y IN l
+        IF NOT ls_eq(y, x) THEN
+            INSERT(out, LEN(out), y)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the running totals of a list.
+EXPORT FUNC list_accumulate(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("accumulate needs a list")
+    ENDIF
+    LET out = []
+    LET total = 0
+    LET first = TRUE
+    FOR x IN l
+        IF first THEN
+            total = x
+            first = FALSE
+        ELSE
+            total = total + x
+        ENDIF
+        INSERT(out, LEN(out), total)
+    ENDFOR
+    RETURN out
+ENDFUNC

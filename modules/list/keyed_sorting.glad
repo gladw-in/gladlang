@@ -1,0 +1,35 @@
+# Sorts items by a separate list of keys.
+
+
+# stable sort of items by the list of keys that goes with them (keys are all numbers or all text)
+EXPORT FUNC ls_sort_keyed(keys, items)
+    LET ok = [keys[0]]
+    LET ov = [items[0]]
+    LET first = TRUE
+    LET idx = 0
+    FOR k IN keys
+        IF first THEN
+            first = FALSE
+        ELSE
+            LET m = LEN(ok)
+            LET lo = 0
+            IF NOT (k < ok[m - 1]) THEN
+                lo = m
+            ELSE
+                LET hi = m
+                WHILE lo < hi
+                    LET mid = (lo + hi) // 2
+                    IF k < ok[mid] THEN
+                        hi = mid
+                    ELSE
+                        lo = mid + 1
+                    ENDIF
+                ENDWHILE
+            ENDIF
+            INSERT(ok, lo, k)
+            INSERT(ov, lo, items[idx])
+        ENDIF
+        idx = idx + 1
+    ENDFOR
+    RETURN ov
+ENDFUNC

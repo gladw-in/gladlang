@@ -1,0 +1,185 @@
+# Runs a function over a list (map, filter, reduce, find, group).
+
+IMPORT ls_fail FROM "./helpers.glad"
+
+# Makes a new list by running the function on every item.
+EXPORT FUNC list_map(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("map needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("map needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        INSERT(out, LEN(out), fn(x))
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Keeps only the items where the function says TRUE.
+EXPORT FUNC list_filter(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("filter needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("filter needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        IF fn(x) THEN
+            INSERT(out, LEN(out), x)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# runs fn(total, item) for every item, starting from start
+EXPORT FUNC list_reduce(fn, l, start)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("reduce needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("reduce needs a list")
+    ENDIF
+    LET total = start
+    FOR x IN l
+        total = fn(total, x)
+    ENDFOR
+    RETURN total
+ENDFUNC
+
+# Says TRUE if the function is TRUE for every item.
+EXPORT FUNC list_for_all(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("for_all needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("for_all needs a list")
+    ENDIF
+    FOR x IN l
+        IF NOT fn(x) THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Says TRUE if the function is TRUE for at least one item.
+EXPORT FUNC list_for_any(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("for_any needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("for_any needs a list")
+    ENDIF
+    FOR x IN l
+        IF fn(x) THEN
+            RETURN TRUE
+        ENDIF
+    ENDFOR
+    RETURN FALSE
+ENDFUNC
+
+# Gives the place of the first item where the function says TRUE, or -1.
+EXPORT FUNC list_find_index(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("find_index needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("find_index needs a list")
+    ENDIF
+    LET i = 0
+    WHILE i < LEN(l)
+        IF fn(l[i]) THEN
+            RETURN i
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    RETURN -1
+ENDFUNC
+
+# Gives the first item where the function says TRUE, or NULL.
+EXPORT FUNC list_find(fn, l)
+    LET i = list_find_index(fn, l)
+    IF i < 0 THEN
+        RETURN NULL
+    ENDIF
+    RETURN l[i]
+ENDFUNC
+
+# Splits the list in two: items where the function is TRUE and items where it is FALSE.
+EXPORT FUNC list_partition(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("partition needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("partition needs a list")
+    ENDIF
+    LET yes = []
+    LET no = []
+    FOR x IN l
+        IF fn(x) THEN
+            INSERT(yes, LEN(yes), x)
+        ELSE
+            INSERT(no, LEN(no), x)
+        ENDIF
+    ENDFOR
+    RETURN [yes, no]
+ENDFUNC
+
+# Groups the items into a dictionary by the key the function gives.
+EXPORT FUNC list_group_by(l, keyfn)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("group_by needs a list")
+    ENDIF
+    IF NOT (keyfn INSTANCEOF Function) THEN
+        ls_fail("group_by needs a function")
+    ENDIF
+    LET groups = {}
+    FOR x IN l
+        LET k = keyfn(x)
+        IF NOT (k INSTANCEOF String) AND NOT (k INSTANCEOF Number) THEN
+            ls_fail("group_by keys must be text or numbers")
+        ENDIF
+        TRY
+            INSERT(groups[k], LEN(groups[k]), x)
+        CATCH err
+            groups[k] = [x]
+        ENDTRY
+    ENDFOR
+    RETURN groups
+ENDFUNC
+
+# Takes items from the start as long as the function says TRUE.
+EXPORT FUNC list_take_while(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("take_while needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("take_while needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        IF NOT fn(x) THEN
+            RETURN out
+        ENDIF
+        INSERT(out, LEN(out), x)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Skips items from the start as long as the function says TRUE, then gives the rest.
+EXPORT FUNC list_drop_while(fn, l)
+    IF NOT (fn INSTANCEOF Function) THEN
+        ls_fail("drop_while needs a function")
+    ENDIF
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("drop_while needs a list")
+    ENDIF
+    LET i = 0
+    WHILE i < LEN(l) AND fn(l[i])
+        i = i + 1
+    ENDWHILE
+    RETURN l[i:]
+ENDFUNC

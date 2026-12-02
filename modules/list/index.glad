@@ -1,0 +1,56 @@
+#  list.glad - list helpers, written in GladLang
+#
+#  Uses      Only the existing language features, plus INSERT (fast add to the end of
+#            a list) and APPLY (so any function, unnamed function or built-in can be
+#            passed in).
+#  Notes     Every function gives back a NEW list and does not change the list you
+#            pass in.
+#
+#  Changing items
+#    list_map(fn, l)             list_filter(fn, l)          list_reduce(fn, l, start)
+#    list_for_all(fn, l)         list_for_any(fn, l)         (TRUE or FALSE)
+#    list_find(fn, l)            -> the first item where fn is true, or NULL
+#    list_find_index(fn, l)      -> its place, or -1
+#    list_partition(fn, l)       -> [matching, not matching]
+#    list_group_by(l, keyfn)     -> dict of key -> list (keys must be text or numbers)
+#    list_take_while(fn, l)      list_drop_while(fn, l)
+#  Sorting (stable merge sort; numbers or text, never both in one list)
+#    list_sort(l)  list_sort_desc(l)  list_sort_by(l, keyfn)  list_sort_with(l, cmp)
+#    list_is_sorted(l)           list_binary_search(sorted_l, x)  -> place or -1
+#    (cmp(a, b) gives a negative number, 0 or a positive number)
+#  Making and changing the shape
+#    list_copy(l)  list_reverse(l)  list_unique(l)  list_compact(l)  (removes NULL)
+#    list_flatten(l)  list_flatten_depth(l, depth)
+#    list_chunk(l, size)  list_sliding(l, size)  list_rotate(l, k)
+#    list_zip(a, b)  list_unzip(pairs)  list_enumerate(l)  list_transpose(rows)
+#    list_range(start, stop, step)  list_repeat(x, n)
+#    list_take(l, n)  list_drop(l, n)  list_remove_at(l, index)  list_without(l, x)
+#    list_accumulate(l)          -> running totals
+#  Searching and measuring
+#    list_index_of(l, x)  list_count(l, x)  list_contains(l, x)
+#    list_sum(l)  list_min(l)  list_max(l)  list_min_by(l, keyfn)  list_max_by(l, keyfn)
+#  Sets (the order is kept, no repeats)
+#    list_union(a, b)  list_intersection(a, b)  list_difference(a, b)
+
+
+
+IMPORT list_copy FROM "./helpers.glad"
+EXPORT list_copy
+
+IMPORT list_map, list_filter, list_reduce, list_for_all, list_for_any, list_find_index, list_find, list_partition, list_group_by, list_take_while, list_drop_while FROM "./transforming.glad"
+EXPORT list_map, list_filter, list_reduce, list_for_all, list_for_any, list_find_index, list_find, list_partition, list_group_by, list_take_while, list_drop_while
+
+IMPORT list_sort, list_sort_desc, list_sort_by, list_sort_with, list_is_sorted, list_binary_search FROM "./sorting.glad"
+EXPORT list_sort, list_sort_desc, list_sort_by, list_sort_with, list_is_sorted, list_binary_search
+
+IMPORT list_reverse, list_unique, list_compact, list_flatten, list_flatten_depth, list_chunk, list_sliding, list_rotate, list_zip, list_unzip, list_enumerate, list_transpose, list_range, list_repeat, list_take, list_index_of, list_contains FROM "./reshaping.glad"
+EXPORT list_reverse, list_unique, list_compact, list_flatten, list_flatten_depth, list_chunk, list_sliding, list_rotate, list_zip, list_unzip, list_enumerate, list_transpose, list_range, list_repeat, list_take, list_index_of, list_contains
+
+IMPORT list_drop, list_remove_at, list_without, list_accumulate FROM "./removing_items.glad"
+EXPORT list_drop, list_remove_at, list_without, list_accumulate
+
+IMPORT list_count, list_sum, list_min, list_max, list_min_by, list_max_by FROM "./searching.glad"
+EXPORT list_count, list_sum, list_min, list_max, list_min_by, list_max_by
+
+IMPORT list_union, list_intersection, list_difference FROM "./sets.glad"
+EXPORT list_union, list_intersection, list_difference

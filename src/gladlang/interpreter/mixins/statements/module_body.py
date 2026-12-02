@@ -3,6 +3,7 @@
 import os
 
 from gladlang.core.errors import RuntimeError
+from gladlang.runtime.modules.global_modules import is_global_module_key
 from gladlang.runtime.runtime_result import RuntimeResult
 
 
@@ -12,7 +13,13 @@ class InterpreterModuleBody:
     ):
         result = RuntimeResult()
         module = self.modules.get(cache_key)
-        state.push(module, os.path.dirname(absolute_path))
+        module_root = (
+            self.global_modules_root
+            if is_global_module_key(cache_key)
+            else state.current_root
+        )
+        state.push(module, os.path.dirname(absolute_path), module_root)
+
         try:
             error = self._execute_module(
                 absolute_path, cache_key, context, position_start

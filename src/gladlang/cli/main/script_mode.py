@@ -4,10 +4,6 @@ import io
 import sys
 
 from gladlang.core.util.settings import Settings
-from gladlang.core.util.runner import run
-from gladlang.core.util.script_arguments import set_script_arguments
-
-from .script_source import resolve_script_source
 
 
 def run_script_mode():
@@ -24,6 +20,11 @@ def run_script_mode():
     if first_argument == "--version" or first_argument == "-v":
         sys.stdout.write(f"GladLang v{Settings.VERSION}\n")
         return
+
+    from gladlang.core.util.runner import run
+    from gladlang.core.util.script_arguments import set_script_arguments
+
+    from .script_source import resolve_script_source
 
     source_argument = first_argument
     script_arguments = sys.argv[2:]

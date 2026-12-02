@@ -74,6 +74,11 @@ class Settings:
     BITWISE_COMPLEMENT = 0x100000000
     BITWISE_MAX_SHIFT = 32
 
+    GLOBAL_MODULES_DIRNAME = "modules"
+    GLOBAL_MODULES_ENV = "GLADLANG_MODULES"
+    GLOBAL_MODULES_DATA_PARTS = ("share", "gladlang", "modules")
+    GLOBAL_MODULE_KEY_PREFIX = "@modules/"
+
     MAX_IMPORT_DEPTH = 100
     MAX_MODULE_CACHE = 1000
     MAX_MODULE_WAIT_SECONDS = 30
@@ -86,6 +91,7 @@ class Settings:
     REPL_CONTINUATION_PROMPT = "...        > "
 
     SOURCE_EXTENSION = ".glad"
+    INDEX_FILENAME = "index.glad"
     SOURCE_ENCODING = "utf-8"
 
     HELP = """

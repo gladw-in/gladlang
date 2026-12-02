@@ -1,0 +1,112 @@
+# Sorts lists, checks if sorted, and does binary search.
+
+IMPORT ls_fail, ls_eq, ls_lt, ls_kind, ls_sort_plain, list_copy FROM "./helpers.glad"
+IMPORT ls_sort_keyed FROM "./keyed_sorting.glad"
+
+# Gives a new list sorted from small to big.
+EXPORT FUNC list_sort(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sort needs a list")
+    ENDIF
+    RETURN ls_sort_plain(l, FALSE)
+ENDFUNC
+
+# Gives a new list sorted from big to small.
+EXPORT FUNC list_sort_desc(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sort_desc needs a list")
+    ENDIF
+    RETURN ls_sort_plain(l, TRUE)
+ENDFUNC
+
+# Gives a new list sorted by the key that the function gives for each item.
+EXPORT FUNC list_sort_by(l, keyfn)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sort_by needs a list")
+    ENDIF
+    IF NOT (keyfn INSTANCEOF Function) THEN
+        ls_fail("sort_by needs a function")
+    ENDIF
+    LET keys = []
+    FOR x IN l
+        INSERT(keys, LEN(keys), keyfn(x))
+    ENDFOR
+    IF LEN(l) < 2 THEN
+        RETURN list_copy(l)
+    ENDIF
+    ls_kind(keys)
+    RETURN ls_sort_keyed(keys, l)
+ENDFUNC
+
+# Gives a new list sorted using your own compare function.
+EXPORT FUNC list_sort_with(l, cmp)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sort_with needs a list")
+    ENDIF
+    IF NOT (cmp INSTANCEOF Function) THEN
+        ls_fail("sort_with needs a function")
+    ENDIF
+    IF LEN(l) < 2 THEN
+        RETURN list_copy(l)
+    ENDIF
+    LET out = [l[0]]
+    LET first = TRUE
+    FOR x IN l
+        IF first THEN
+            first = FALSE
+        ELSE
+            LET lo = 0
+            LET hi = LEN(out)
+            WHILE lo < hi
+                LET mid = (lo + hi) // 2
+                IF cmp(x, out[mid]) < 0 THEN
+                    hi = mid
+                ELSE
+                    lo = mid + 1
+                ENDIF
+            ENDWHILE
+            INSERT(out, lo, x)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Says TRUE if the list is already sorted from small to big.
+EXPORT FUNC list_is_sorted(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("is_sorted needs a list")
+    ENDIF
+    IF LEN(l) < 2 THEN
+        RETURN TRUE
+    ENDIF
+    ls_kind(l)
+    LET prev = l[0]
+    FOR x IN l[1:]
+        IF x < prev THEN
+            RETURN FALSE
+        ENDIF
+        prev = x
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# the first place of x in a list sorted from small to big, or -1
+EXPORT FUNC list_binary_search(sorted_l, x)
+    IF NOT (sorted_l INSTANCEOF List) THEN
+        ls_fail("binary_search needs a list")
+    ENDIF
+    LET lo = 0
+    LET hi = LEN(sorted_l)
+    WHILE lo < hi
+        LET mid = (lo + hi) // 2
+        IF ls_lt(sorted_l[mid], x) THEN
+            lo = mid + 1
+        ELSE
+            hi = mid
+        ENDIF
+    ENDWHILE
+    IF lo < LEN(sorted_l) AND ls_eq(sorted_l[lo], x) THEN
+        RETURN lo
+    ENDIF
+    RETURN -1
+ENDFUNC

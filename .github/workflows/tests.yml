@@ -44,6 +44,42 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install .
 
+      - name: Check the installed package contains every global module
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import sysconfig
+
+          def listing(root):
+              return sorted(
+                  os.path.relpath(os.path.join(directory, name), root).replace(os.sep, "/")
+                  for directory, _, names in os.walk(root)
+                  for name in names
+                  if name.endswith(".glad")
+              )
+
+          installed = os.path.join(sysconfig.get_path("data"), "share", "gladlang", "modules")
+          expected = listing("modules")
+          assert expected, "the modules folder is empty"
+          assert listing(installed) == expected, "installed modules differ from the modules folder"
+          print(len(expected), "global modules installed")
+          PY
+
+      - name: Import every global module from the installed package
+        shell: bash
+        run: |
+          repository="$PWD"
+          smoke_dir="$(mktemp -d)"
+          cd "$smoke_dir"
+          (cd "$repository" && find modules -type f -name '*.glad' | sed 's|^modules/||' | sort) | while read -r module; do
+            printf 'IMPORT * AS loaded FROM "%s"\nPRINTLN "ok"\n' "$module" > smoke.glad
+            if [ "$(gladlang smoke.glad | tr -d '\r' | tail -n 1)" != "ok" ]; then
+              echo "Global module failed to load: $module"
+              exit 1
+            fi
+          done
+
       - name: Run test suite
         shell: bash
         run: |

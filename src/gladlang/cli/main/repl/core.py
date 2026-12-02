@@ -1,21 +1,39 @@
 """The interactive GladLang shell loop."""
 
 import sys
+import threading
+from importlib import import_module
 
 from gladlang.core.util.settings import Settings
 from gladlang.core.util.repl_helpers import is_complete
 
 from .welcome import print_repl_welcome
-from .setup_context import make_repl_context
-from .evaluate import evaluate_complete_buffer
-from ..repl_dropfile import try_handle_dropped_file
 from ..repl_tokenize import tokenize_repl_line
+
+_PRELOAD_MODULES = (
+    "gladlang.core.util.global_scope",
+    "gladlang.core.util.runner",
+    "gladlang.cli.main.repl.setup_context",
+    "gladlang.cli.main.repl.evaluate",
+    "gladlang.cli.main.repl_dropfile",
+)
+
+
+def _preload_interpreter():
+    try:
+        for module_name in _PRELOAD_MODULES:
+            import_module(module_name)
+    except Exception:
+        pass
 
 
 def run_repl():
     print_repl_welcome()
 
-    repl_context = make_repl_context()
+    preload = threading.Thread(target=_preload_interpreter, daemon=True)
+    preload.start()
+
+    repl_context = None
 
     buffer = ""
 
@@ -44,6 +62,16 @@ def run_repl():
                 auto_confirm,
                 auto_deny,
             ) = tokenize_repl_line(input_line.strip())
+
+            if repl_context is None:
+                preload.join()
+
+                from .setup_context import make_repl_context
+
+                repl_context = make_repl_context()
+
+            from ..repl_dropfile import try_handle_dropped_file
+            from .evaluate import evaluate_complete_buffer
 
             if try_handle_dropped_file(
                 first_token,

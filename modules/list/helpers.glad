@@ -1,0 +1,277 @@
+# Checks, copy and basic sort helpers shared by the other list files.
+
+
+# Stops the program and shows an error message that starts with "list:".
+EXPORT FUNC ls_fail(msg)
+    THROW "list: " + msg
+ENDFUNC
+
+# Checks that the value is a list. Gives an error if not.
+FUNC ls_need(l, name)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail(name + " needs a list")
+    ENDIF
+ENDFUNC
+
+# Checks that the value is a function. Gives an error if not.
+FUNC ls_need_fn(f, name)
+    IF NOT (f INSTANCEOF Function) THEN
+        ls_fail(name + " needs a function")
+    ENDIF
+ENDFUNC
+
+# Checks that the value is a whole number. Gives an error if not.
+EXPORT FUNC ls_need_int(n, name)
+    IF NOT (n INSTANCEOF Number) THEN
+        ls_fail(name + " needs a whole number")
+    ENDIF
+    LET ok = TRUE
+    TRY
+        ok = (n == INT(n))
+    CATCH err
+        ok = FALSE
+    ENDTRY
+    IF NOT ok THEN
+        ls_fail(name + " needs a whole number")
+    ENDIF
+ENDFUNC
+
+# Adds one item to the end of a list.
+FUNC ls_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# Says TRUE if the dictionary has the key.
+FUNC ls_has_key(d, k)
+    LET found = TRUE
+    TRY
+        LET probe = d[k]
+    CATCH err
+        found = FALSE
+    ENDTRY
+    RETURN found
+ENDFUNC
+
+# checks if two values are equal all the way down and never throws (different types are just not equal)
+EXPORT FUNC ls_eq(a, b)
+    IF a INSTANCEOF String THEN
+        RETURN (b INSTANCEOF String) AND a == b
+    ENDIF
+    IF b INSTANCEOF String THEN
+        RETURN FALSE
+    ENDIF
+    IF a INSTANCEOF List THEN
+        IF NOT (b INSTANCEOF List) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        LET i = 0
+        WHILE i < LEN(a)
+            IF NOT ls_eq(a[i], b[i]) THEN
+                RETURN FALSE
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        RETURN TRUE
+    ENDIF
+    IF a INSTANCEOF Dict THEN
+        IF NOT (b INSTANCEOF Dict) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        FOR k IN a
+            IF NOT ls_has_key(b, k) THEN
+                RETURN FALSE
+            ENDIF
+            IF NOT ls_eq(a[k], b[k]) THEN
+                RETURN FALSE
+            ENDIF
+        ENDFOR
+        RETURN TRUE
+    ENDIF
+    IF (b INSTANCEOF List) OR (b INSTANCEOF Dict) THEN
+        RETURN FALSE
+    ENDIF
+    LET same = FALSE
+    TRY
+        same = (a == b)
+    CATCH err
+        same = FALSE
+    ENDTRY
+    RETURN same
+ENDFUNC
+
+# Says TRUE if the value is NULL.
+EXPORT FUNC ls_is_null(x)
+    RETURN (x INSTANCEOF Number) AND x == NULL
+ENDFUNC
+
+# normal order: numbers with numbers, text with text
+EXPORT FUNC ls_lt(a, b)
+    IF (a INSTANCEOF String) AND (b INSTANCEOF String) THEN
+        RETURN a < b
+    ENDIF
+    IF (a INSTANCEOF Number) AND (b INSTANCEOF Number) THEN
+        RETURN a < b
+    ENDIF
+    ls_fail("cannot order these values (use numbers only or text only)")
+ENDFUNC
+
+# "n" when every item is a number, "s" when every item is text; anything else
+# throws an error (the list must have at least 2 items)
+EXPORT FUNC ls_kind(items)
+    IF items[0] INSTANCEOF Number THEN
+        FOR x IN items
+            IF NOT (x INSTANCEOF Number) THEN
+                ls_fail("cannot order these values (use numbers only or text only)")
+            ENDIF
+        ENDFOR
+        RETURN "n"
+    ENDIF
+    IF items[0] INSTANCEOF String THEN
+        FOR x IN items
+            IF NOT (x INSTANCEOF String) THEN
+                ls_fail("cannot order these values (use numbers only or text only)")
+            ENDIF
+        ENDFOR
+        RETURN "s"
+    ENDIF
+    ls_fail("cannot order these values (use numbers only or text only)")
+ENDFUNC
+
+# stable counting sort for whole numbers in a small range; gives FALSE when it cannot be used
+FUNC ls_counting_sort(items, desc)
+    LET mn = items[0]
+    LET mx = items[0]
+    LET whole = TRUE
+    TRY
+        FOR x IN items
+            IF x < mn THEN
+                mn = x
+            ENDIF
+            IF x > mx THEN
+                mx = x
+            ENDIF
+            IF x != INT(x) THEN
+                whole = FALSE
+            ENDIF
+        ENDFOR
+    CATCH err
+        RETURN FALSE
+    ENDTRY
+    IF NOT whole THEN
+        RETURN FALSE
+    ENDIF
+    LET lo = INT(mn)
+    LET span = INT(mx) - lo
+    LET n = LEN(items)
+    IF span > 4 * n + 64 THEN
+        RETURN FALSE
+    ENDIF
+    LET first = [-1] * (span + 1)
+    LET last = [-1] * (span + 1)
+    LET nxt = [-1] * n
+    LET i = 0
+    FOR x IN items
+        LET v = INT(x) - lo
+        IF first[v] < 0 THEN
+            first[v] = i
+        ELSE
+            nxt[last[v]] = i
+        ENDIF
+        last[v] = i
+        i = i + 1
+    ENDFOR
+    LET out = []
+    IF desc THEN
+        LET v = span
+        WHILE v >= 0
+            LET j = first[v]
+            WHILE j >= 0
+                INSERT(out, LEN(out), items[j])
+                j = nxt[j]
+            ENDWHILE
+            v = v - 1
+        ENDWHILE
+    ELSE
+        FOR f IN first
+            LET j = f
+            WHILE j >= 0
+                INSERT(out, LEN(out), items[j])
+                j = nxt[j]
+            ENDWHILE
+        ENDFOR
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# stable insertion sort of numbers or text (plain compares, no function calls)
+FUNC ls_insertion_sort(items, desc)
+    LET out = [items[0]]
+    LET first = TRUE
+    FOR x IN items
+        IF first THEN
+            first = FALSE
+        ELSE
+            LET m = LEN(out)
+            IF desc THEN
+                IF NOT (out[m - 1] < x) THEN
+                    INSERT(out, m, x)
+                ELSE
+                    LET lo = 0
+                    LET hi = m
+                    WHILE lo < hi
+                        LET mid = (lo + hi) // 2
+                        IF out[mid] < x THEN
+                            hi = mid
+                        ELSE
+                            lo = mid + 1
+                        ENDIF
+                    ENDWHILE
+                    INSERT(out, lo, x)
+                ENDIF
+            ELSE
+                IF NOT (x < out[m - 1]) THEN
+                    INSERT(out, m, x)
+                ELSE
+                    LET lo = 0
+                    LET hi = m
+                    WHILE lo < hi
+                        LET mid = (lo + hi) // 2
+                        IF x < out[mid] THEN
+                            hi = mid
+                        ELSE
+                            lo = mid + 1
+                        ENDIF
+                    ENDWHILE
+                    INSERT(out, lo, x)
+                ENDIF
+            ENDIF
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a copy of the list.
+EXPORT FUNC list_copy(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("copy needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        INSERT(out, LEN(out), x)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Sorts a list of numbers or text. Use desc to sort from big to small.
+EXPORT FUNC ls_sort_plain(items, desc)
+    IF LEN(items) < 2 THEN
+        RETURN list_copy(items)
+    ENDIF
+    IF ls_kind(items) == "n" THEN
+        LET fast = ls_counting_sort(items, desc)
+        IF fast INSTANCEOF List THEN
+            RETURN fast
+        ENDIF
+    ENDIF
+    RETURN ls_insertion_sort(items, desc)
+ENDFUNC

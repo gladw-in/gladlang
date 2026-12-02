@@ -17,10 +17,11 @@ class InterpreterModuleClaim:
             resolve_module_path(
                 source,
                 state.current_directory,
-                self.module_root,
+                state.current_root,
                 position_start,
                 position_end,
                 context,
+                global_root=self.global_modules_root,
             )
         )
 

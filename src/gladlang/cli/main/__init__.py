@@ -14,10 +14,6 @@ if hasattr(sys, "setrecursionlimit"):
 from gladlang.core.util.memory import set_memory_limit
 from gladlang.core.util.terminal import set_terminal_title
 
-from .piped_stdin import run_piped_stdin
-from .repl import run_repl
-from .script_mode import run_script_mode
-
 
 def main():
     set_memory_limit(Settings.MAX_MEMORY_MB)
@@ -27,12 +23,18 @@ def main():
     ).start()
 
     if len(sys.argv) == 1 and not sys.stdin.isatty():
+        from .piped_stdin import run_piped_stdin
+
         run_piped_stdin()
         return
 
     if len(sys.argv) == 1:
+        from .repl import run_repl
+
         run_repl()
     elif len(sys.argv) >= 2:
+        from .script_mode import run_script_mode
+
         run_script_mode()
     else:
         sys.stdout.write("Error: Invalid arguments.\n")

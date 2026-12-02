@@ -1,0 +1,298 @@
+# Changes the shape of a list (reverse, unique, flatten, chunk, zip, range).
+
+IMPORT ls_fail, ls_need_int, ls_eq, ls_is_null FROM "./helpers.glad"
+
+# Gives a new list in the opposite order.
+EXPORT FUNC list_reverse(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("reverse needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        INSERT(out, 0, x)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the place of the first item equal to x, or -1.
+EXPORT FUNC list_index_of(l, x)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("index_of needs a list")
+    ENDIF
+    LET i = 0
+    IF x INSTANCEOF String THEN
+        FOR y IN l
+            IF (y INSTANCEOF String) AND y == x THEN
+                RETURN i
+            ENDIF
+            i = i + 1
+        ENDFOR
+        RETURN -1
+    ENDIF
+    FOR y IN l
+        IF ls_eq(y, x) THEN
+            RETURN i
+        ENDIF
+        i = i + 1
+    ENDFOR
+    RETURN -1
+ENDFUNC
+
+# Says TRUE if the list has the item x.
+EXPORT FUNC list_contains(l, x)
+    RETURN list_index_of(l, x) >= 0
+ENDFUNC
+
+# Gives a new list without repeated items.
+EXPORT FUNC list_unique(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("unique needs a list")
+    ENDIF
+    LET out = []
+    LET seen = {}
+    LET count = 0
+    LET hashable = TRUE
+    FOR x IN l
+        hashable = TRUE
+        TRY
+            IF x INSTANCEOF Number THEN
+                seen[x + 0] = TRUE
+            ELSE
+                seen[x] = TRUE
+            ENDIF
+        CATCH err
+            hashable = FALSE
+        ENDTRY
+        IF hashable THEN
+            IF LEN(seen) != count THEN
+                count = count + 1
+                INSERT(out, LEN(out), x)
+            ENDIF
+        ELSE
+            IF NOT list_contains(out, x) THEN
+                INSERT(out, LEN(out), x)
+            ENDIF
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives a new list without NULL items.
+EXPORT FUNC list_compact(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("compact needs a list")
+    ENDIF
+    LET out = []
+    FOR x IN l
+        IF NOT ls_is_null(x) THEN
+            INSERT(out, LEN(out), x)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Helper for flatten. Adds items to out and goes into inner lists up to the depth.
+FUNC ls_flat(l, depth, out)
+    FOR x IN l
+        IF (x INSTANCEOF List) AND depth != 0 THEN
+            ls_flat(x, depth - 1, out)
+        ELSE
+            INSERT(out, LEN(out), x)
+        ENDIF
+    ENDFOR
+ENDFUNC
+
+# Turns a list of lists into one flat list (all levels).
+EXPORT FUNC list_flatten(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("flatten needs a list")
+    ENDIF
+    LET out = []
+    ls_flat(l, -1, out)
+    RETURN out
+ENDFUNC
+
+# Turns a list of lists into a flatter list, but only goes down the given number of levels.
+EXPORT FUNC list_flatten_depth(l, depth)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("flatten_depth needs a list")
+    ENDIF
+    ls_need_int(depth, "flatten_depth")
+    IF depth < 0 THEN
+        ls_fail("flatten_depth needs a depth of 0 or more")
+    ENDIF
+    LET out = []
+    ls_flat(l, depth, out)
+    RETURN out
+ENDFUNC
+
+# Cuts the list into smaller lists of the given size.
+EXPORT FUNC list_chunk(l, size)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("chunk needs a list")
+    ENDIF
+    ls_need_int(size, "chunk")
+    IF size < 1 THEN
+        ls_fail("chunk needs a size of at least 1")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i < LEN(l)
+        INSERT(out, LEN(out), l[i:i + size])
+        i = i + size
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# every group of `size` items that are next to each other
+EXPORT FUNC list_sliding(l, size)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("sliding needs a list")
+    ENDIF
+    ls_need_int(size, "sliding")
+    IF size < 1 THEN
+        ls_fail("sliding needs a size of at least 1")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i + size <= LEN(l)
+        INSERT(out, LEN(out), l[i:i + size])
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# moves k items from the front to the back (a negative k goes the other way)
+EXPORT FUNC list_rotate(l, k)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("rotate needs a list")
+    ENDIF
+    ls_need_int(k, "rotate")
+    IF LEN(l) == 0 THEN
+        RETURN []
+    ENDIF
+    LET r = k % LEN(l)
+    RETURN l[r:] + l[0:r]
+ENDFUNC
+
+# pairs of items; stops at the shorter list
+EXPORT FUNC list_zip(a, b)
+    IF NOT (a INSTANCEOF List) THEN
+        ls_fail("zip needs a list")
+    ENDIF
+    IF NOT (b INSTANCEOF List) THEN
+        ls_fail("zip needs a list")
+    ENDIF
+    LET out = []
+    LET n = LEN(a)
+    IF LEN(b) < n THEN
+        n = LEN(b)
+    ENDIF
+    LET i = 0
+    WHILE i < n
+        INSERT(out, LEN(out), [a[i], b[i]])
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# turns [[a, b], [c, d]] into [[a, c], [b, d]]
+EXPORT FUNC list_unzip(pairs)
+    IF NOT (pairs INSTANCEOF List) THEN
+        ls_fail("unzip needs a list")
+    ENDIF
+    LET firsts = []
+    LET seconds = []
+    FOR p IN pairs
+        IF NOT (p INSTANCEOF List) OR LEN(p) != 2 THEN
+            ls_fail("unzip needs a list of pairs")
+        ENDIF
+        INSERT(firsts, LEN(firsts), p[0])
+        INSERT(seconds, LEN(seconds), p[1])
+    ENDFOR
+    RETURN [firsts, seconds]
+ENDFUNC
+
+# [[0, first], [1, second], ...]
+EXPORT FUNC list_enumerate(l)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("enumerate needs a list")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i < LEN(l)
+        INSERT(out, LEN(out), [i, l[i]])
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# swaps rows and columns of a list of lists where all rows have the same length
+EXPORT FUNC list_transpose(rows)
+    IF NOT (rows INSTANCEOF List) THEN
+        ls_fail("transpose needs a list")
+    ENDIF
+    IF LEN(rows) == 0 THEN
+        RETURN []
+    ENDIF
+    FOR r IN rows
+        IF NOT (r INSTANCEOF List) OR LEN(r) != LEN(rows[0]) THEN
+            ls_fail("transpose needs rows of the same length")
+        ENDIF
+    ENDFOR
+    LET out = []
+    LET c = 0
+    WHILE c < LEN(rows[0])
+        LET col = []
+        FOR r IN rows
+            INSERT(col, LEN(col), r[c])
+        ENDFOR
+        INSERT(out, LEN(out), col)
+        c = c + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a list of numbers from start up to (not including) stop.
+EXPORT FUNC list_range(start, stop, step)
+    ls_need_int(start, "range")
+    ls_need_int(stop, "range")
+    ls_need_int(step, "range")
+    IF step == 0 THEN
+        ls_fail("range needs a step that is not 0")
+    ENDIF
+    LET out = []
+    LET i = start
+    WHILE (step > 0 AND i < stop) OR (step < 0 AND i > stop)
+        INSERT(out, LEN(out), i)
+        i = i + step
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a list with the item x repeated n times.
+EXPORT FUNC list_repeat(x, n)
+    ls_need_int(n, "repeat")
+    IF n < 0 THEN
+        ls_fail("repeat needs a count of 0 or more")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i < n
+        INSERT(out, LEN(out), x)
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Gives the first n items.
+EXPORT FUNC list_take(l, n)
+    IF NOT (l INSTANCEOF List) THEN
+        ls_fail("take needs a list")
+    ENDIF
+    ls_need_int(n, "take")
+    IF n <= 0 THEN
+        RETURN []
+    ENDIF
+    RETURN l[0:n]
+ENDFUNC
