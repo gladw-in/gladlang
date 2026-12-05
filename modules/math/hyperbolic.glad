@@ -1,0 +1,153 @@
+# Hyperbolic functions (sinh, cosh, tanh) and their inverses.
+
+IMPORT mp_domain, mp_range, mp_ln, math_sqrt, mp_check FROM "./internal_helpers.glad"
+IMPORT math_exp FROM "./powers_and_roots.glad"
+IMPORT math_expm1, math_log1p FROM "./exp_and_log.glad"
+IMPORT math_abs FROM "./general.glad"
+IMPORT MATH_LN2 FROM "./constants.glad"
+
+# Works out the hyperbolic sin.
+EXPORT FUNC math_sinh(x)
+    mp_check(x, "sinh")
+    LET v = FLOAT(x)
+    LET ax = math_abs(v)
+    IF ax < 0.0000000037252902984619140625 THEN
+        RETURN v
+    ENDIF
+    LET h = 0.5
+    IF v < 0 THEN
+        h = -0.5
+    ENDIF
+    IF ax < 22.0 THEN
+        LET t = math_expm1(ax)
+        IF ax < 1.0 THEN
+            RETURN h * (2.0 * t - t * t / (t + 1.0))
+        ENDIF
+        RETURN h * (t + t / (t + 1.0))
+    ENDIF
+    IF ax < 709.782712893384 THEN
+        RETURN h * math_exp(ax)
+    ENDIF
+    IF ax <= 710.4758600739439 THEN
+        LET w = math_exp(0.5 * ax)
+        RETURN (h * w) * w
+    ENDIF
+    mp_range("sinh")
+ENDFUNC
+
+# Works out the hyperbolic cos.
+EXPORT FUNC math_cosh(x)
+    mp_check(x, "cosh")
+    LET ax = math_abs(FLOAT(x))
+    IF ax < 0.34657359027997264 THEN
+        IF ax < 0.0000000000000000277555756156289135 THEN
+            RETURN 1.0
+        ENDIF
+        LET t = math_expm1(ax)
+        LET w = 1.0 + t
+        RETURN 1.0 + (t * t) / (w + w)
+    ENDIF
+    IF ax < 22.0 THEN
+        LET t = math_exp(ax)
+        RETURN 0.5 * t + 0.5 / t
+    ENDIF
+    IF ax < 709.782712893384 THEN
+        RETURN 0.5 * math_exp(ax)
+    ENDIF
+    IF ax <= 710.4758600739439 THEN
+        LET w = math_exp(0.5 * ax)
+        RETURN (0.5 * w) * w
+    ENDIF
+    mp_range("cosh")
+ENDFUNC
+
+# Works out the hyperbolic tan.
+EXPORT FUNC math_tanh(x)
+    mp_check(x, "tanh")
+    LET v = FLOAT(x)
+    LET ax = math_abs(v)
+    LET z = 1.0
+    IF ax < 22.0 THEN
+        IF ax < 0.00000000000000002 THEN
+            RETURN v
+        ENDIF
+        IF ax >= 1.0 THEN
+            LET t = math_expm1(2.0 * ax)
+            z = 1.0 - 2.0 / (t + 2.0)
+        ELSE
+            LET t = math_expm1(-2.0 * ax)
+            z = -t / (t + 2.0)
+        ENDIF
+    ENDIF
+    IF v < 0 THEN
+        RETURN -z
+    ENDIF
+    RETURN z
+ENDFUNC
+
+# Works out the inverse hyperbolic sin.
+EXPORT FUNC math_asinh(x)
+    mp_check(x, "asinh")
+    LET v = FLOAT(x)
+    LET ax = math_abs(v)
+    IF ax < 0.0000000037252902984619140625 THEN
+        RETURN v
+    ENDIF
+    LET w = 0.0
+    IF ax > 268435456.0 THEN
+        w = mp_ln(ax) + MATH_LN2
+    ELSE IF ax > 2.0 THEN
+        w = mp_ln(2.0 * ax + 1.0 / (math_sqrt(v * v + 1.0) + ax))
+    ELSE
+        LET t = v * v
+        w = math_log1p(ax + t / (1.0 + math_sqrt(1.0 + t)))
+    ENDIF
+    IF v < 0 THEN
+        RETURN -w
+    ENDIF
+    RETURN w
+ENDFUNC
+
+# Works out the inverse hyperbolic cos.
+EXPORT FUNC math_acosh(x)
+    mp_check(x, "acosh")
+    LET v = FLOAT(x)
+    IF v < 1.0 THEN
+        mp_domain("acosh")
+    ENDIF
+    IF v == 1.0 THEN
+        RETURN 0.0
+    ENDIF
+    IF v >= 268435456.0 THEN
+        RETURN mp_ln(v) + MATH_LN2
+    ENDIF
+    IF v > 2.0 THEN
+        RETURN mp_ln(2.0 * v - 1.0 / (v + math_sqrt(v * v - 1.0)))
+    ENDIF
+    LET t = v - 1.0
+    RETURN math_log1p(t + math_sqrt(2.0 * t + t * t))
+ENDFUNC
+
+# Works out the inverse hyperbolic tan.
+EXPORT FUNC math_atanh(x)
+    mp_check(x, "atanh")
+    LET v = FLOAT(x)
+    LET ax = math_abs(v)
+    IF ax >= 1.0 THEN
+        mp_domain("atanh")
+    ENDIF
+    IF ax < 0.0000000037252902984619140625 THEN
+        RETURN v
+    ENDIF
+    LET t = 0.0
+    IF ax < 0.5 THEN
+        t = ax + ax
+        t = 0.5 * math_log1p(t + t * ax / (1.0 - ax))
+    ELSE
+        t = 0.5 * math_log1p((ax + ax) / (1.0 - ax))
+    ENDIF
+    IF v < 0 THEN
+        RETURN -t
+    ENDIF
+    RETURN t
+ENDFUNC

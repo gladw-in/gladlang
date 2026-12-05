@@ -1,0 +1,150 @@
+# Maths on a list of numbers (sum, product, mean, median, variance).
+
+IMPORT math_abs FROM "./general.glad"
+IMPORT math_sqrt FROM "./internal_helpers.glad"
+
+# Adds a list of numbers, rounding only once (exact sum, then one rounding).
+EXPORT FUNC math_fsum(values)
+    LET partials = []
+    FOR v IN values
+        LET x = FLOAT(v)
+        LET kept = []
+        FOR y IN partials
+            LET a = x
+            LET b = y
+            IF math_abs(a) < math_abs(b) THEN
+                a = y
+                b = x
+            ENDIF
+            LET hi = a + b
+            LET lo = b - (hi - a)
+            IF lo != 0 THEN
+                kept = kept + [lo]
+            ENDIF
+            x = hi
+        ENDFOR
+        partials = kept + [x]
+    ENDFOR
+    LET n = LEN(partials)
+    IF n == 0 THEN
+        RETURN 0.0
+    ENDIF
+    n = n - 1
+    LET hi = partials[n]
+    LET lo = 0.0
+    WHILE n > 0
+        LET x = hi
+        n = n - 1
+        LET y = partials[n]
+        hi = x + y
+        LET yr = hi - x
+        lo = y - yr
+        IF lo != 0 THEN
+            BREAK
+        ENDIF
+    ENDWHILE
+    IF n > 0 AND ((lo < 0 AND partials[n - 1] < 0) OR (lo > 0 AND partials[n - 1] > 0)) THEN
+        LET y = lo * 2.0
+        LET x = hi + y
+        LET yr = x - hi
+        IF y == yr THEN
+            hi = x
+        ENDIF
+    ENDIF
+    RETURN hi
+ENDFUNC
+
+# Multiplies all numbers in a list.
+EXPORT FUNC math_product(values)
+    LET p = 1
+    FOR v IN values
+        p = p * v
+    ENDFOR
+    RETURN p
+ENDFUNC
+
+# Gives the smallest number in a list.
+EXPORT FUNC math_list_min(values)
+    IF LEN(values) == 0 THEN
+        THROW "math: list_min needs at least one value"
+    ENDIF
+    LET best = values[0]
+    FOR v IN values
+        IF v < best THEN
+            best = v
+        ENDIF
+    ENDFOR
+    RETURN best
+ENDFUNC
+
+# Gives the biggest number in a list.
+EXPORT FUNC math_list_max(values)
+    IF LEN(values) == 0 THEN
+        THROW "math: list_max needs at least one value"
+    ENDIF
+    LET best = values[0]
+    FOR v IN values
+        IF v > best THEN
+            best = v
+        ENDIF
+    ENDFOR
+    RETURN best
+ENDFUNC
+
+# Gives the average of a list of numbers.
+EXPORT FUNC math_mean(values)
+    IF LEN(values) == 0 THEN
+        THROW "math: mean needs at least one value"
+    ENDIF
+    RETURN math_fsum(values) / LEN(values)
+ENDFUNC
+
+# Gives the median: the middle number when sorted, or the average of the two middle ones.
+EXPORT FUNC math_median(values)
+    LET n = LEN(values)
+    IF n == 0 THEN
+        THROW "math: median needs at least one value"
+    ENDIF
+    LET sorted = []
+    FOR v IN values
+        LET lo = 0
+        LET hi = LEN(sorted)
+        WHILE lo < hi
+            LET mid = (lo + hi) // 2
+            IF sorted[mid] < v THEN
+                lo = mid + 1
+            ELSE
+                hi = mid
+            ENDIF
+        ENDWHILE
+        INSERT(sorted, lo, v)
+    ENDFOR
+    IF n % 2 == 1 THEN
+        RETURN sorted[n // 2]
+    ENDIF
+    RETURN (sorted[n // 2 - 1] + sorted[n // 2]) / 2
+ENDFUNC
+
+# sample = TRUE divides by n-1 (needs 2 or more values), FALSE divides by n
+# Gives the variance (how spread out the numbers are).
+EXPORT FUNC math_variance(values, sample)
+    LET n = LEN(values)
+    IF n == 0 OR (sample AND n < 2) THEN
+        THROW "math: variance needs more data points"
+    ENDIF
+    LET m = math_mean(values)
+    LET devs = []
+    FOR v IN values
+        devs = devs + [(v - m) * (v - m)]
+    ENDFOR
+    LET denom = n
+    IF sample THEN
+        denom = n - 1
+    ENDIF
+    RETURN math_fsum(devs) / denom
+ENDFUNC
+
+# Gives the standard deviation (the square root of the variance).
+EXPORT FUNC math_stdev(values, sample)
+    RETURN math_sqrt(math_variance(values, sample))
+ENDFUNC

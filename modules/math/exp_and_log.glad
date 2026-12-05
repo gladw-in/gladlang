@@ -1,0 +1,94 @@
+# Logarithms (ln, log, log2, log10) and expm1.
+
+IMPORT mp_domain, mp_rint, mp_ln, mp_log2, mp_check FROM "./internal_helpers.glad"
+IMPORT math_exp FROM "./powers_and_roots.glad"
+IMPORT math_abs FROM "./general.glad"
+IMPORT MP_INV_LN2, MP_LOG10_2, MP_HUGE_INT FROM "./internal_constants.glad"
+IMPORT MATH_LN10 FROM "./constants.glad"
+
+# Works out e to the power x minus 1. It stays accurate for small x.
+EXPORT FUNC math_expm1(x)
+    mp_check(x, "expm1")
+    LET v = FLOAT(x)
+    IF math_abs(v) < 0.00001 THEN
+        RETURN v + v * v * 0.5 + v * v * v / 6.0 + v * v * v * v / 24.0
+    ENDIF
+    LET u = math_exp(v)
+    IF u == 1.0 THEN
+        RETURN v
+    ENDIF
+    LET um1 = u - 1.0
+    IF um1 == -1.0 THEN
+        RETURN -1.0
+    ENDIF
+    RETURN um1 * (v / mp_ln(u))
+ENDFUNC
+
+# Works out the natural log.
+EXPORT FUNC math_ln(x)
+    mp_check(x, "ln")
+    IF x <= 0 THEN
+        mp_domain("log")
+    ENDIF
+    RETURN mp_ln(x)
+ENDFUNC
+
+# Works out the log of x with the base you give.
+EXPORT FUNC math_log(x, base)
+    IF x <= 0 OR base <= 0 THEN
+        mp_domain("log")
+    ENDIF
+    IF base == 1 THEN
+        THROW "math: division by zero in log (base 1)"
+    ENDIF
+    RETURN mp_ln(x) / mp_ln(base)
+ENDFUNC
+
+# Works out the log base 2.
+EXPORT FUNC math_log2(x)
+    mp_check(x, "log2")
+    IF x <= 0 THEN
+        mp_domain("log2")
+    ENDIF
+    IF x > MP_HUGE_INT THEN
+        RETURN mp_ln(x) * MP_INV_LN2
+    ENDIF
+    RETURN mp_log2(x)
+ENDFUNC
+
+# Works out the log base 10.
+EXPORT FUNC math_log10(x)
+    mp_check(x, "log10")
+    IF x <= 0 THEN
+        mp_domain("log10")
+    ENDIF
+    IF x > MP_HUGE_INT THEN
+        RETURN mp_ln(x) / MATH_LN10
+    ENDIF
+    LET v = FLOAT(x)
+    LET result = mp_log2(v) * MP_LOG10_2
+    LET n = mp_rint(result)
+    IF math_abs(result - n) < 0.000000001 AND n >= -300 AND n <= 300 THEN
+        IF v == 10.0 ** n THEN
+            RETURN FLOAT(n)
+        ENDIF
+    ENDIF
+    RETURN result
+ENDFUNC
+
+# Works out ln(1 + x). It stays accurate for small x.
+EXPORT FUNC math_log1p(x)
+    mp_check(x, "log1p")
+    LET v = FLOAT(x)
+    IF v <= -1.0 THEN
+        mp_domain("log1p")
+    ENDIF
+    IF math_abs(v) < 0.0001 THEN
+        RETURN v - v * v * 0.5 + v * v * v / 3.0 - v * v * v * v * 0.25 + v * v * v * v * v * 0.2
+    ENDIF
+    LET u = 1.0 + v
+    IF u == 1.0 THEN
+        RETURN v
+    ENDIF
+    RETURN mp_ln(u) * v / (u - 1.0)
+ENDFUNC

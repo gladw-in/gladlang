@@ -1,0 +1,132 @@
+# Trig functions (sin, cos, tan, asin, acos, atan) and degree/radian changes.
+
+IMPORT mp_domain, mp_sin_k, mp_cos_k, mp_reduce, mp_atan_unit, math_sqrt, mp_check FROM "./internal_helpers.glad"
+IMPORT MP_PIO2_D, MP_PIO2_LO, MP_DEG, MP_RAD FROM "./internal_constants.glad"
+IMPORT math_abs FROM "./general.glad"
+IMPORT MATH_PI FROM "./constants.glad"
+
+# Works out sin of an angle in radians.
+EXPORT FUNC math_sin(x)
+    mp_check(x, "sin")
+    LET pr = mp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q == 0 THEN
+        RETURN mp_sin_k(r)
+    ELSE IF q == 1 THEN
+        RETURN mp_cos_k(r)
+    ELSE IF q == 2 THEN
+        RETURN -mp_sin_k(r)
+    ENDIF
+    RETURN -mp_cos_k(r)
+ENDFUNC
+
+# Works out cos of an angle in radians.
+EXPORT FUNC math_cos(x)
+    mp_check(x, "cos")
+    LET pr = mp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q == 0 THEN
+        RETURN mp_cos_k(r)
+    ELSE IF q == 1 THEN
+        RETURN -mp_sin_k(r)
+    ELSE IF q == 2 THEN
+        RETURN -mp_cos_k(r)
+    ENDIF
+    RETURN mp_sin_k(r)
+ENDFUNC
+
+# Works out tan of an angle in radians.
+EXPORT FUNC math_tan(x)
+    mp_check(x, "tan")
+    LET pr = mp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q % 2 == 0 THEN
+        RETURN mp_sin_k(r) / mp_cos_k(r)
+    ENDIF
+    RETURN -mp_cos_k(r) / mp_sin_k(r)
+ENDFUNC
+
+# Works out atan (the angle whose tan is x).
+EXPORT FUNC math_atan(x)
+    mp_check(x, "atan")
+    LET v = FLOAT(x)
+    LET ax = math_abs(v)
+    LET res = 0.0
+    IF ax > 1.0 THEN
+        res = (MP_PIO2_D - mp_atan_unit(1.0 / ax)) + MP_PIO2_LO
+    ELSE
+        res = mp_atan_unit(ax)
+    ENDIF
+    IF v < 0 THEN
+        RETURN -res
+    ENDIF
+    RETURN res
+ENDFUNC
+
+# Gives the angle of the point (x, y), from -pi to pi.
+EXPORT FUNC math_atan2(y, x)
+    LET fy = FLOAT(y)
+    LET fx = FLOAT(x)
+    IF fy == 0 THEN
+        IF fx < 0 THEN
+            RETURN MATH_PI
+        ENDIF
+        RETURN 0.0
+    ENDIF
+    IF fx == 0 THEN
+        IF fy > 0 THEN
+            RETURN MP_PIO2_D
+        ENDIF
+        RETURN -MP_PIO2_D
+    ENDIF
+    LET ay = math_abs(fy)
+    LET ax = math_abs(fx)
+    LET t = 0.0
+    IF ay <= ax THEN
+        t = mp_atan_unit(ay / ax)
+    ELSE
+        t = (MP_PIO2_D - mp_atan_unit(ax / ay)) + MP_PIO2_LO
+    ENDIF
+    IF fx < 0 THEN
+        t = (MATH_PI - t) + 2.0 * MP_PIO2_LO
+    ENDIF
+    IF fy < 0 THEN
+        RETURN -t
+    ENDIF
+    RETURN t
+ENDFUNC
+
+# Works out asin (the angle whose sin is x).
+EXPORT FUNC math_asin(x)
+    mp_check(x, "asin")
+    LET v = FLOAT(x)
+    IF v > 1.0 OR v < -1.0 THEN
+        mp_domain("asin")
+    ENDIF
+    RETURN math_atan2(v, math_sqrt((1.0 - v) * (1.0 + v)))
+ENDFUNC
+
+# Works out acos (the angle whose cos is x).
+EXPORT FUNC math_acos(x)
+    mp_check(x, "acos")
+    LET v = FLOAT(x)
+    IF v > 1.0 OR v < -1.0 THEN
+        mp_domain("acos")
+    ENDIF
+    RETURN math_atan2(math_sqrt((1.0 - v) * (1.0 + v)), v)
+ENDFUNC
+
+# Changes radians to degrees.
+EXPORT FUNC math_degrees(x)
+    mp_check(x, "degrees")
+    RETURN x * MP_DEG
+ENDFUNC
+
+# Changes degrees to radians.
+EXPORT FUNC math_radians(x)
+    mp_check(x, "radians")
+    RETURN x * MP_RAD
+ENDFUNC

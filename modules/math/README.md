@@ -1,0 +1,79 @@
+# math
+
+A maths library: rounding, powers, logs, trig, whole-number maths and simple statistics. It also has the constants `MATH_PI`, `MATH_TAU`, `MATH_E`, `MATH_PHI`, `MATH_SQRT2`, `MATH_LN2` and `MATH_LN10`.
+
+## functions
+
+- `math_sqrt(x)`: Works out the square root.
+- `math_abs(x)`: Gives the number without its minus sign.
+- `math_sign(x)`: Gives -1, 0 or 1 for a negative, zero or positive number.
+- `math_min(a, b)`: Gives the smaller of two numbers.
+- `math_max(a, b)`: Gives the bigger of two numbers.
+- `math_clamp(x, lo, hi)`: Keeps x between lo and hi.
+- `math_lerp(a, b, t)`: Gives a number between a and b. t = 0 gives a and t = 1 gives b.
+- `math_is_close(a, b, rel_tol, abs_tol)`: Says TRUE if a and b are almost equal: `|a-b| <= max(rel_tol * max(|a|,|b|), abs_tol)`.
+- `math_is_integer(x)`: Says TRUE if the number has no fraction part.
+- `math_floor(x)`: Rounds down to a whole number.
+- `math_trunc(x)`: Cuts off the fraction part (rounds toward zero).
+- `math_ceil(x)`: Rounds up to a whole number.
+- `math_round(x, digits)`: Rounds x to `digits` places. Halves round to even. digits = 0 gives a whole number.
+- `math_mod(a, b)`: Gives the rest after division. The answer has the same sign as b.
+- `math_fmod(a, b)`: Gives the rest after division. The answer has the same sign as a.
+- `math_divmod(a, b)`: Gives [quotient, rest] of a divided by b.
+- `math_cbrt(x)`: Works out the cube root.
+- `math_hypot(x, y)`: Works out the square root of `x*x + y*y` (the length of the long side).
+- `math_pow(x, y)`: Works out x to the power y.
+- `math_exp(x)`: Works out e to the power x.
+- `math_expm1(x)`: Works out e to the power x minus 1. It stays accurate for small x.
+- `math_ln(x)`: Works out the natural log.
+- `math_log(x, base)`: Works out the log of x with the base you give.
+- `math_log2(x)`: Works out the log base 2.
+- `math_log10(x)`: Works out the log base 10.
+- `math_log1p(x)`: Works out ln(1 + x). It stays accurate for small x.
+- `math_sin(x)`: Works out sin of an angle in radians.
+- `math_cos(x)`: Works out cos of an angle in radians.
+- `math_tan(x)`: Works out tan of an angle in radians.
+- `math_atan(x)`: Works out atan (the angle whose tan is x).
+- `math_atan2(y, x)`: Gives the angle of the point (x, y), from -pi to pi.
+- `math_asin(x)`: Works out asin (the angle whose sin is x).
+- `math_acos(x)`: Works out acos (the angle whose cos is x).
+- `math_degrees(x)`: Changes radians to degrees.
+- `math_radians(x)`: Changes degrees to radians.
+- `math_sinh(x)`: Works out the hyperbolic sin.
+- `math_cosh(x)`: Works out the hyperbolic cos.
+- `math_tanh(x)`: Works out the hyperbolic tan.
+- `math_asinh(x)`: Works out the inverse hyperbolic sin.
+- `math_acosh(x)`: Works out the inverse hyperbolic cos.
+- `math_atanh(x)`: Works out the inverse hyperbolic tan.
+- `math_gcd(a, b)`: Gives the biggest whole number that divides both a and b.
+- `math_lcm(a, b)`: Gives the smallest whole number that both a and b divide.
+- `math_isqrt(n)`: Gives the square root of a whole number, rounded down.
+- `math_factorial(n)`: Gives `n!` (`1 * 2 * 3 * ... * n`).
+- `math_comb(n, k)`: Gives how many ways to choose k items from n (order does not matter).
+- `math_perm(n, k)`: Gives how many ways to pick k items from n (order matters).
+- `math_fib(n)`: Gives the n-th Fibonacci number.
+- `math_modinv(a, m)`: Gives the number x where `a * x` leaves 1 when divided by m.
+- `math_modpow(base, exp, m)`: Works out base to the power exp, then the rest after dividing by m. It is fast.
+- `math_is_prime(n)`: Says TRUE if n is a prime number.
+- `math_next_prime(n)`: Gives the smallest prime that is bigger than n.
+- `math_prime_factors(n)`: Gives the list of prime numbers that multiply to n.
+- `math_primes_up_to(n)`: Gives all prime numbers up to n.
+- `math_fsum(values)`: Adds a list of numbers, rounding only once (exact sum, then one rounding).
+- `math_product(values)`: Multiplies all numbers in a list.
+- `math_list_min(values)`: Gives the smallest number in a list.
+- `math_list_max(values)`: Gives the biggest number in a list.
+- `math_mean(values)`: Gives the average of a list of numbers.
+- `math_median(values)`: Gives the median: the middle number when sorted, or the average of the two middle ones.
+- `math_variance(values, sample)`: Gives the variance (how spread out the numbers are). sample = TRUE divides by `n-1` (needs 2 or more values) and FALSE divides by `n`, where n is how many values there are.
+- `math_stdev(values, sample)`: Gives the standard deviation (the square root of the variance). `sample` works like in `math_variance`.
+- `math_isnan(x)`: Says TRUE if the number is NaN (not a number).
+- `math_isinf(x)`: Says TRUE if the number is infinity.
+- `math_isfinite(x)`: Says TRUE if the number is not NaN and not infinity.
+- `math_copysign(x, y)`: Gives `|x|` with the sign of y.
+- `math_modf(x)`: Gives [fraction part, whole part] as floats, both with the sign of x.
+- `math_frexp(x)`: Splits x into [m, e] so that `x = m * 2^e` and `0.5 <= |m| < 1`.
+- `math_ldexp(m, e)`: Gives `m * 2^e`.
+- `math_exp2(x)`: Works out 2 to the power x.
+- `math_remainder(x, y)`: Gives `x - n*y`, where n is x/y rounded to the nearest whole number (ties go to even).
+- `math_dist(p, q)`: Gives the straight-line distance between two points (lists of the same length).
+- `math_sumprod(p, q)`: Gives the sum of `p[i] * q[i]`. It is exact for whole numbers.

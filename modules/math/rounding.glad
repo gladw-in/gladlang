@@ -1,0 +1,91 @@
+# Rounding and remainders (trunc, ceil, round, mod, divmod).
+
+IMPORT mp_domain, mp_div_half_even, mp_check FROM "./internal_helpers.glad"
+IMPORT MP_2P500, MP_P2_1074 FROM "./internal_constants.glad"
+IMPORT math_abs FROM "./general.glad"
+
+# Cuts off the fraction part (rounds toward zero).
+EXPORT FUNC math_trunc(x)
+    mp_check(x, "trunc")
+    RETURN INT(x)
+ENDFUNC
+
+# Rounds up to a whole number.
+EXPORT FUNC math_ceil(x)
+    mp_check(x, "ceil")
+    LET t = INT(x)
+    IF x > t THEN
+        RETURN t + 1
+    ENDIF
+    RETURN t
+ENDFUNC
+
+# Rounds half to even; exact (it works on the binary value).
+# digits = 0 gives a whole number; for a float x, other digits give a float.
+EXPORT FUNC math_round(x, digits)
+    LET is_float = x != INT(x) OR LEN(STR(x)) != LEN(STR(INT(x)))
+    LET sgn = 1
+    LET ax = x
+    IF x < 0 THEN
+        sgn = -1
+        ax = -x
+    ENDIF
+    IF NOT is_float THEN
+        IF digits >= 0 THEN
+            RETURN x
+        ENDIF
+        LET unit = 10 ** (-digits)
+        RETURN sgn * mp_div_half_even(ax, unit) * unit
+    ENDIF
+    IF ax >= 4503599627370496.0 THEN
+        IF digits == 0 THEN
+            RETURN INT(x)
+        ENDIF
+        IF digits > 0 THEN
+            RETURN x
+        ENDIF
+        LET step = 10 ** (-digits)
+        RETURN sgn * FLOAT(mp_div_half_even(INT(ax), step) * step)
+    ENDIF
+    LET big_m = INT(ax * MP_2P500) * (2 ** 574)
+    LET q = 0
+    IF digits >= 0 THEN
+        q = mp_div_half_even(big_m * (10 ** digits), MP_P2_1074)
+    ELSE
+        q = mp_div_half_even(big_m, MP_P2_1074 * (10 ** (-digits)))
+    ENDIF
+    IF digits == 0 THEN
+        RETURN sgn * q
+    ELSE IF digits > 0 THEN
+        RETURN sgn * (q / (10 ** digits))
+    ENDIF
+    RETURN sgn * FLOAT(q * (10 ** (-digits)))
+ENDFUNC
+
+# Gives the rest after division. The answer has the same sign as b.
+EXPORT FUNC math_mod(a, b)
+    IF b == 0 THEN
+        THROW "math: division by zero in mod"
+    ENDIF
+    RETURN a % b
+ENDFUNC
+
+# Gives the rest after division. The answer has the same sign as a.
+EXPORT FUNC math_fmod(a, b)
+    IF b == 0 THEN
+        mp_domain("fmod")
+    ENDIF
+    LET m = math_abs(a) % math_abs(b)
+    IF a < 0 THEN
+        RETURN FLOAT(-m)
+    ENDIF
+    RETURN FLOAT(m)
+ENDFUNC
+
+# Gives [quotient, rest] of a divided by b.
+EXPORT FUNC math_divmod(a, b)
+    IF b == 0 THEN
+        THROW "math: division by zero in divmod"
+    ENDIF
+    RETURN [a // b, a % b]
+ENDFUNC

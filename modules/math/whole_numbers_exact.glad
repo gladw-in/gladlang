@@ -1,0 +1,290 @@
+# Whole-number maths (gcd, factorial, primes, modular power).
+
+IMPORT math_abs, math_floor FROM "./general.glad"
+IMPORT mp_domain, mp_whole FROM "./internal_helpers.glad"
+
+# Gives the biggest whole number that divides both a and b.
+EXPORT FUNC math_gcd(a, b)
+    mp_whole("gcd", a, b)
+    a = math_abs(a)
+    b = math_abs(b)
+    WHILE b != 0
+        LET t = a % b
+        a = b
+        b = t
+    ENDWHILE
+    RETURN a
+ENDFUNC
+
+# Gives the smallest whole number that both a and b divide.
+EXPORT FUNC math_lcm(a, b)
+    mp_whole("lcm", a, b)
+    IF a == 0 OR b == 0 THEN
+        RETURN 0
+    ENDIF
+    RETURN math_abs(a * b) // math_gcd(a, b)
+ENDFUNC
+
+# Gives the square root of a whole number, rounded down.
+EXPORT FUNC math_isqrt(n)
+    mp_whole("isqrt", n, 0)
+    IF n < 0 THEN
+        mp_domain("isqrt")
+    ENDIF
+    IF n < 2 THEN
+        RETURN n
+    ENDIF
+    LET x = n
+    IF n < 10 ** 300 THEN
+        x = INT(FLOAT(n) ** 0.5 * 1.0000000000000009) + 2
+    ENDIF
+    LET y = (x + n // x) // 2
+    WHILE y < x
+        x = y
+        y = (x + n // x) // 2
+    ENDWHILE
+    RETURN x
+ENDFUNC
+
+# Gives n! (1 * 2 * 3 * ... * n).
+EXPORT FUNC math_factorial(n)
+    mp_whole("factorial", n, 0)
+    IF n < 0 THEN
+        mp_domain("factorial")
+    ENDIF
+    LET result = 1
+    LET i = 2
+    WHILE i <= n
+        result = result * i
+        i = i + 1
+    ENDWHILE
+    RETURN result
+ENDFUNC
+
+# Gives how many ways to choose k items from n (order does not matter).
+EXPORT FUNC math_comb(n, k)
+    mp_whole("comb", n, k)
+    IF n < 0 OR k < 0 THEN
+        mp_domain("comb")
+    ENDIF
+    IF k > n THEN
+        RETURN 0
+    ENDIF
+    IF k > n - k THEN
+        k = n - k
+    ENDIF
+    LET result = 1
+    LET i = 1
+    WHILE i <= k
+        result = result * (n - k + i) // i
+        i = i + 1
+    ENDWHILE
+    RETURN result
+ENDFUNC
+
+# Gives how many ways to pick k items from n (order matters).
+EXPORT FUNC math_perm(n, k)
+    mp_whole("perm", n, k)
+    IF n < 0 OR k < 0 THEN
+        mp_domain("perm")
+    ENDIF
+    IF k > n THEN
+        RETURN 0
+    ENDIF
+    LET result = 1
+    LET i = n - k + 1
+    WHILE i <= n
+        result = result * i
+        i = i + 1
+    ENDWHILE
+    RETURN result
+ENDFUNC
+
+# Gives the n-th Fibonacci number.
+EXPORT FUNC math_fib(n)
+    mp_whole("fib", n, 0)
+    IF n < 0 THEN
+        mp_domain("fib")
+    ENDIF
+    LET a = 0
+    LET b = 1
+    LET i = 0
+    WHILE i < n
+        LET t = a + b
+        a = b
+        b = t
+        i = i + 1
+    ENDWHILE
+    RETURN a
+ENDFUNC
+
+# Gives the number x where a * x leaves 1 when divided by m.
+EXPORT FUNC math_modinv(a, m)
+    mp_whole("modinv", a, m)
+    IF m <= 0 THEN
+        mp_domain("modinv")
+    ENDIF
+    LET r0 = m
+    LET r1 = a % m
+    LET t0 = 0
+    LET t1 = 1
+    WHILE r1 != 0
+        LET q = r0 // r1
+        LET r2 = r0 - q * r1
+        r0 = r1
+        r1 = r2
+        LET t2 = t0 - q * t1
+        t0 = t1
+        t1 = t2
+    ENDWHILE
+    IF r0 != 1 THEN
+        THROW "math: base is not invertible for the given modulus"
+    ENDIF
+    RETURN t0 % m
+ENDFUNC
+
+# Works out base to the power exp, then the rest after dividing by m. It is fast.
+EXPORT FUNC math_modpow(base, exp, m)
+    mp_whole("modpow", base, exp)
+    mp_whole("modpow", m, 0)
+    IF m <= 0 THEN
+        mp_domain("modpow")
+    ENDIF
+    IF exp < 0 THEN
+        RETURN math_modpow(math_modinv(base, m), -exp, m)
+    ENDIF
+    LET result = 1 % m
+    LET b = base % m
+    LET e = exp
+    WHILE e > 0
+        IF e % 2 == 1 THEN
+            result = result * b % m
+        ENDIF
+        e = e // 2
+        b = b * b % m
+    ENDWHILE
+    RETURN result
+ENDFUNC
+
+# A short list of small prime numbers used to test if a number is prime.
+LET MP_SMALL_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
+
+# Says TRUE if n is a prime number.
+EXPORT FUNC math_is_prime(n)
+    IF n < 2 THEN
+        RETURN FALSE
+    ENDIF
+    FOR p IN MP_SMALL_PRIMES
+        IF n == p THEN
+            RETURN TRUE
+        ENDIF
+        IF n % p == 0 THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    LET d = n - 1
+    LET s = 0
+    WHILE d % 2 == 0
+        d = d // 2
+        s = s + 1
+    ENDWHILE
+    FOR a IN MP_SMALL_PRIMES
+        LET x = math_modpow(a, d, n)
+        IF x != 1 AND x != n - 1 THEN
+            LET composite = TRUE
+            LET i = 1
+            WHILE i < s AND composite
+                x = x * x % n
+                IF x == n - 1 THEN
+                    composite = FALSE
+                ENDIF
+                i = i + 1
+            ENDWHILE
+            IF composite THEN
+                RETURN FALSE
+            ENDIF
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Gives the smallest prime that is bigger than n.
+EXPORT FUNC math_next_prime(n)
+    mp_whole("next_prime", math_floor(n), 0)
+    LET c = math_floor(n) + 1
+    IF c < 2 THEN
+        c = 2
+    ENDIF
+    WHILE NOT math_is_prime(c)
+        c = c + 1
+    ENDWHILE
+    RETURN c
+ENDFUNC
+
+# Gives the list of prime numbers that multiply to n.
+EXPORT FUNC math_prime_factors(n)
+    mp_whole("prime_factors", n, 0)
+    IF n < 1 THEN
+        mp_domain("prime_factors")
+    ENDIF
+    LET out = []
+    LET rest = n
+    FOR p IN [2, 3, 5]
+        WHILE rest % p == 0
+            out = out + [p]
+            rest = rest // p
+        ENDWHILE
+    ENDFOR
+    LET f = 7
+    LET step = 4
+    WHILE f <= 200000 AND f * f <= rest
+        IF rest % f == 0 THEN
+            WHILE rest % f == 0
+                out = out + [f]
+                rest = rest // f
+            ENDWHILE
+        ENDIF
+        f = f + step
+        step = 6 - step
+        IF rest > 1 AND f % 1024 == 5 AND math_is_prime(rest) THEN
+            out = out + [rest]
+            rest = 1
+        ENDIF
+    ENDWHILE
+    IF rest > 1 THEN
+        IF f * f > rest OR math_is_prime(rest) THEN
+            out = out + [rest]
+        ELSE
+            THROW "math: number is too hard to factor by trial division"
+        ENDIF
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# Gives all prime numbers up to n.
+EXPORT FUNC math_primes_up_to(n)
+    IF n < 2 THEN
+        RETURN []
+    ENDIF
+    IF ISNAN(n) THEN
+        RETURN []
+    ENDIF
+    IF ISINFINITY(n) THEN
+        THROW "math: primes_up_to cannot take NAN or INFINITY (GladLang numbers are finite)"
+    ENDIF
+    LET flags = [1] * (INT(n) + 1)
+    LET out = []
+    LET i = 2
+    WHILE i <= n
+        IF flags[i] == 1 THEN
+            INSERT(out, LEN(out), i)
+            LET j = i * i
+            WHILE j <= n
+                flags[j] = 0
+                j = j + i
+            ENDWHILE
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC

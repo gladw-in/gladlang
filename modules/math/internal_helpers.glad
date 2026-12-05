@@ -1,0 +1,308 @@
+# Private helper maths (ln, exp, sin and cos steps, sqrt, number checks) used by the other math files.
+
+IMPORT MP_LN2_HI, MP_LN2_LO, MP_INV_LN2, MP_PIO2_1, MP_PIO2_2, MP_PIO2_3, MP_INV_PIO2, MP_PIO2_D, MP_PIO2_LO, MP_PIO4_D, MP_B, MP_TWO_OVER_PI, MP_SIN_C, MP_COS_D, MP_EXP_C, MP_LOG_C, MP_ATAN_C, MP_2P500, MP_2M500, MP_2P60, MP_2P53, MP_2P106, MP_SHIFTS, MP_SHIFT_POW, MP_HUGE_INT FROM "./internal_constants.glad"
+
+# Stops with an error that says the input is outside what the function can use.
+EXPORT FUNC mp_domain(name)
+    THROW "math: domain error in " + name
+ENDFUNC
+
+# Stops with an error unless every value is a whole number (3.0 is fine, 1.5 is not).
+EXPORT FUNC mp_whole(name, a, b)
+    FOR v IN [a, b]
+        IF ISNAN(v) OR ISINFINITY(v) THEN
+            THROW "math: " + name + " cannot take NAN or INFINITY (GladLang numbers are finite)"
+        ENDIF
+        IF v != INT(v) THEN
+            THROW "math: " + name + " needs whole numbers"
+        ENDIF
+    ENDFOR
+ENDFUNC
+
+# Stops with an error that says the result is too big to fit.
+EXPORT FUNC mp_range(name)
+    THROW "math: range error in " + name
+ENDFUNC
+
+# nearest whole number, halves go away from zero (as a whole number)
+EXPORT FUNC mp_rint(y)
+    IF y >= 0 THEN
+        RETURN INT(y + 0.5)
+    ENDIF
+    RETURN INT(y - 0.5)
+ENDFUNC
+
+# m * 2^k for any k (the ** operator only accepts small exponents)
+EXPORT FUNC mp_ldexp(m, k)
+    WHILE k > 500
+        m = m * MP_2P500
+        k = k - 500
+    ENDWHILE
+    WHILE k < -500
+        m = m * MP_2M500
+        k = k + 500
+    ENDWHILE
+    RETURN m * (2.0 ** k)
+ENDFUNC
+
+# exact 2^k as a whole number, k up to 2000
+FUNC mp_pow2_int(k)
+    IF k <= 1000 THEN
+        RETURN 2 ** k
+    ENDIF
+    RETURN (2 ** 1000) * (2 ** (k - 1000))
+ENDFUNC
+
+# x = m * 2^e with m in about [0.707, 1.414); x must be > 0
+EXPORT FUNC mp_decompose(x)
+    LET e = 0
+    LET m = x
+    WHILE m >= MP_2P500
+        m = m / MP_2P500
+        e = e + 500
+    ENDWHILE
+    WHILE m < MP_2M500
+        m = m * MP_2P500
+        e = e - 500
+    ENDWHILE
+    LET i = 0
+    IF m >= 1.0 THEN
+        WHILE i < 9
+            IF m >= MP_SHIFT_POW[i] THEN
+                m = m / MP_SHIFT_POW[i]
+                e = e + MP_SHIFTS[i]
+            ENDIF
+            i = i + 1
+        ENDWHILE
+    ELSE
+        WHILE i < 9
+            IF m * MP_SHIFT_POW[i] < 2.0 THEN
+                m = m * MP_SHIFT_POW[i]
+                e = e - MP_SHIFTS[i]
+            ENDIF
+            i = i + 1
+        ENDWHILE
+    ENDIF
+    IF m > 1.4142135623730951 THEN
+        m = m * 0.5
+        e = e + 1
+    ENDIF
+    RETURN [m, e]
+ENDFUNC
+
+# ln(m) for m in about [0.707, 1.414)
+FUNC mp_ln_m(m)
+    LET s = (m - 1.0) / (m + 1.0)
+    LET z = s * s
+    LET p = 0.0
+    LET i = 12
+    WHILE i >= 0
+        p = p * z + MP_LOG_C[i]
+        i = i - 1
+    ENDWHILE
+    RETURN 2.0 * s + 2.0 * s * z * p
+ENDFUNC
+
+# natural log of a positive number (floats, and whole numbers too big for a float)
+EXPORT FUNC mp_ln(x)
+    IF x > MP_HUGE_INT THEN
+        LET digits = LEN(STR(x)) - 17
+        LET lead = x
+        LET d = digits
+        WHILE d > 900
+            lead = lead // (10 ** 900)
+            d = d - 900
+        ENDWHILE
+        lead = lead // (10 ** d)
+        RETURN mp_ln(FLOAT(lead)) + digits * 2.302585092994046
+    ENDIF
+    LET parts = mp_decompose(FLOAT(x))
+    LET e = parts[1]
+    IF e == 0 THEN
+        RETURN mp_ln_m(parts[0])
+    ENDIF
+    RETURN e * MP_LN2_HI + (mp_ln_m(parts[0]) + e * MP_LN2_LO)
+ENDFUNC
+
+# log2 of a positive float: exact for powers of two
+EXPORT FUNC mp_log2(x)
+    LET parts = mp_decompose(FLOAT(x))
+    RETURN parts[1] + mp_ln_m(parts[0]) * MP_INV_LN2
+ENDFUNC
+
+# exp(r) for |r| <= 0.35
+EXPORT FUNC mp_exp_r(r)
+    LET p = 0.0
+    LET i = 12
+    WHILE i >= 0
+        p = p * r + MP_EXP_C[i]
+        i = i - 1
+    ENDWHILE
+    RETURN 1.0 + r + r * r * p
+ENDFUNC
+
+# sin and cos on [-pi/4, pi/4]
+EXPORT FUNC mp_sin_k(r)
+    LET z = r * r
+    LET p = 0.0
+    LET i = 8
+    WHILE i >= 0
+        p = p * z + MP_SIN_C[i]
+        i = i - 1
+    ENDWHILE
+    RETURN r + r * z * p
+ENDFUNC
+
+# Works out cos for a small angle.
+EXPORT FUNC mp_cos_k(r)
+    LET z = r * r
+    LET q = 0.0
+    LET i = 8
+    WHILE i >= 0
+        q = q * z + MP_COS_D[i]
+        i = i - 1
+    ENDWHILE
+    LET hz = 0.5 * z
+    LET w = 1.0 - hz
+    RETURN w + (((1.0 - w) - hz) + z * z * q)
+ENDFUNC
+
+# x = q * (pi/2) + r with q mod 4 in 0..3 and |r| at most about pi/4
+EXPORT FUNC mp_reduce(x)
+    LET ax = x
+    IF x < 0 THEN
+        ax = -x
+    ENDIF
+    IF ax <= MP_PIO4_D THEN
+        RETURN [0, x]
+    ENDIF
+    IF ax < 1600000.0 THEN
+        LET n = mp_rint(x * MP_INV_PIO2)
+        LET fn = FLOAT(n)
+        LET r = x - fn * MP_PIO2_1
+        r = r - fn * MP_PIO2_2
+        r = r - fn * MP_PIO2_3
+        RETURN [n % 4, r]
+    ENDIF
+    LET big_m = 0
+    LET sh = 0
+    IF ax >= MP_2P53 THEN
+        big_m = INT(ax)
+    ELSE
+        big_m = INT(ax * MP_2P60)
+        sh = 60
+    ENDIF
+    LET denom = mp_pow2_int(MP_B + sh)
+    LET prod = big_m * MP_TWO_OVER_PI
+    LET q = prod // denom
+    LET rem = prod - q * denom
+    IF rem * 2 >= denom THEN
+        q = q + 1
+        rem = rem - denom
+    ENDIF
+    LET sgn = 1.0
+    IF rem < 0 THEN
+        sgn = -1.0
+        rem = -rem
+    ENDIF
+    LET scaled = rem * 9007199254740992
+    LET t1 = scaled // denom
+    LET t2 = (scaled - t1 * denom) * 9007199254740992 // denom
+    LET f_hi = FLOAT(t1) / MP_2P53
+    LET f_lo = FLOAT(t2) / MP_2P106
+    LET rr = sgn * (f_hi * MP_PIO2_D + (f_lo * MP_PIO2_D + f_hi * MP_PIO2_LO))
+    IF x < 0 THEN
+        RETURN [(-q) % 4, -rr]
+    ENDIF
+    RETURN [q % 4, rr]
+ENDFUNC
+
+# NULL counts as a Number in GladLang, but ISNAN rejects it, so test it here
+EXPORT FUNC mp_num(x, name)
+    IF NOT (x INSTANCEOF Number) THEN
+        THROW "math: " + name + " needs a number"
+    ENDIF
+    TRY
+        ISNAN(x)
+    CATCH err
+        THROW "math: " + name + " needs a number, got NULL"
+    ENDTRY
+ENDFUNC
+
+# the detailed checks; only used to make the error message when the quick test fails
+FUNC mp_check_slow(x, name)
+    mp_num(x, name)
+    IF ISNAN(x) OR ISINFINITY(x) THEN
+        THROW "math: " + name + " cannot take NAN or INFINITY (GladLang numbers are finite)"
+    ENDIF
+ENDFUNC
+
+# quick test: x - x works for every normal number and is rejected for text, NULL, NAN and INFINITY
+# A normal number is changed to a float.
+EXPORT FUNC mp_check(x, name)
+    LET fine = TRUE
+    TRY
+        LET probe = x - x
+    CATCH err
+        fine = FALSE
+    ENDTRY
+    IF NOT fine THEN
+        mp_check_slow(x, name)
+    ENDIF
+ENDFUNC
+
+# Works out the square root.
+EXPORT FUNC math_sqrt(x)
+    mp_check(x, "sqrt")
+    IF x < 0 THEN
+        mp_domain("sqrt")
+    ENDIF
+    IF x == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET v = FLOAT(x)
+    IF v > 1.0e300 THEN
+        RETURN 2.0 * math_sqrt(v * 0.25)
+    ENDIF
+    LET r = v ** 0.5
+    LET c = 134217729.0 * r
+    LET rh = c - (c - r)
+    LET rl = r - rh
+    LET p = r * r
+    LET perr = ((rh * rh - p) + 2.0 * rh * rl) + rl * rl
+    LET resid = (v - p) - perr
+    RETURN r + resid / (2.0 * r)
+ENDFUNC
+
+# atan on [0, 1]
+EXPORT FUNC mp_atan_unit(t)
+    LET off = 0.0
+    LET offlo = 0.0
+    IF t > 0.4142135623730950 THEN
+        t = (t - 1.0) / (t + 1.0)
+        off = MP_PIO4_D
+        offlo = MP_PIO2_LO * 0.5
+    ENDIF
+    LET u = t / (1.0 + math_sqrt(1.0 + t * t))
+    LET z = u * u
+    LET p = 0.0
+    LET i = 12
+    WHILE i >= 0
+        p = p * z + MP_ATAN_C[i]
+        i = i - 1
+    ENDWHILE
+    LET a = u + u * z * p
+    RETURN off + (offlo + 2.0 * a)
+ENDFUNC
+
+# round-half-even of num/den for whole numbers that are not negative
+EXPORT FUNC mp_div_half_even(num, den)
+    LET q = num // den
+    LET twice = (num - q * den) * 2
+    IF twice > den THEN
+        RETURN q + 1
+    ELSE IF twice == den THEN
+        RETURN q + q % 2
+    ENDIF
+    RETURN q
+ENDFUNC

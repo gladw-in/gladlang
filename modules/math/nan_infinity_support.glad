@@ -1,0 +1,170 @@
+# Checks for NaN and infinity, plus copysign, modf, frexp, ldexp, exp2, remainder and distance.
+
+IMPORT mp_bool FROM "./boolean_helper.glad"
+IMPORT mp_domain, mp_range, mp_ldexp, mp_decompose, math_sqrt, mp_num, mp_check FROM "./internal_helpers.glad"
+IMPORT math_abs FROM "./general.glad"
+IMPORT math_trunc FROM "./rounding.glad"
+IMPORT math_pow FROM "./powers_and_roots.glad"
+IMPORT math_fsum FROM "./lists.glad"
+
+# Says TRUE if the number is NaN (not a number).
+EXPORT FUNC math_isnan(x)
+    mp_num(x, "isnan")
+    RETURN mp_bool(ISNAN(x))
+ENDFUNC
+
+# Says TRUE if the number is infinity.
+EXPORT FUNC math_isinf(x)
+    mp_num(x, "isinf")
+    RETURN mp_bool(ISINFINITY(x))
+ENDFUNC
+
+# Says TRUE if the number is not NaN and not infinity.
+EXPORT FUNC math_isfinite(x)
+    mp_num(x, "isfinite")
+    RETURN mp_bool(NOT ISNAN(x) AND NOT ISINFINITY(x))
+ENDFUNC
+
+# |x| with the sign of y (the sign of -0.0 cannot be seen)
+EXPORT FUNC math_copysign(x, y)
+    mp_num(y, "copysign")
+    mp_check(x, "copysign")
+    LET ax = FLOAT(math_abs(x))
+    IF y < 0 THEN
+        RETURN -ax
+    ENDIF
+    RETURN ax
+ENDFUNC
+
+# [fraction part, whole part] as floats, both with the sign of x
+EXPORT FUNC math_modf(x)
+    mp_check(x, "modf")
+    LET ip = FLOAT(math_trunc(x))
+    RETURN [FLOAT(x) - ip, ip]
+ENDFUNC
+
+# Splits x into [m, e] so that x = m * 2^e and 0.5 <= |m| < 1.
+EXPORT FUNC math_frexp(x)
+    mp_check(x, "frexp")
+    IF FLOAT(x) == 0.0 THEN
+        RETURN [0.0, 0]
+    ENDIF
+    LET d = mp_decompose(FLOAT(math_abs(x)))
+    LET m = d[0]
+    LET e = d[1]
+    IF m >= 1.0 THEN
+        m = m * 0.5
+        e = e + 1
+    ENDIF
+    IF x < 0 THEN
+        m = -m
+    ENDIF
+    RETURN [m, e]
+ENDFUNC
+
+# m * 2^e
+EXPORT FUNC math_ldexp(m, e)
+    mp_check(m, "ldexp")
+    IF NOT (e INSTANCEOF Number) OR e != INT(e) THEN
+        THROW "math: ldexp needs an integer exponent"
+    ENDIF
+    IF m == 0 OR e < -2300 THEN
+        RETURN 0.0
+    ENDIF
+    IF e > 2300 THEN
+        mp_range("ldexp")
+    ENDIF
+    LET r = 0.0
+    LET failed = FALSE
+    TRY
+        r = mp_ldexp(FLOAT(m), INT(e))
+    CATCH err
+        failed = TRUE
+    ENDTRY
+    IF failed THEN
+        mp_range("ldexp")
+    ENDIF
+    RETURN r
+ENDFUNC
+
+# 2 ** x
+EXPORT FUNC math_exp2(x)
+    mp_check(x, "exp2")
+    RETURN math_pow(2.0, x)
+ENDFUNC
+
+# Gives x - n*y, where n is x/y rounded to the nearest whole number (ties go to even).
+EXPORT FUNC math_remainder(x, y)
+    mp_check(x, "remainder")
+    mp_check(y, "remainder")
+    IF y == 0 THEN
+        mp_domain("remainder")
+    ENDIF
+    LET ay = FLOAT(math_abs(y))
+    LET ax = FLOAT(math_abs(x))
+    LET r = ax % ay
+    LET n = INT((ax - r) / ay + 0.5)
+    LET twice = r * 2.0
+    IF twice > ay OR (twice == ay AND n % 2 == 1) THEN
+        r = r - ay
+    ENDIF
+    IF x < 0 THEN
+        RETURN -r
+    ENDIF
+    RETURN r
+ENDFUNC
+
+# straight-line distance between two points (lists of equal length)
+EXPORT FUNC math_dist(p, q)
+    IF LEN(p) != LEN(q) THEN
+        THROW "math: dist needs two points with the same number of coordinates"
+    ENDIF
+    LET diffs = []
+    LET big = 0.0
+    LET i = 0
+    WHILE i < LEN(p)
+        LET d = FLOAT(math_abs(p[i] - q[i]))
+        diffs = diffs + [d]
+        IF d > big THEN
+            big = d
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    IF big == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET squares = []
+    FOR d IN diffs
+        LET t = d / big
+        squares = squares + [t * t]
+    ENDFOR
+    RETURN big * math_sqrt(math_fsum(squares))
+ENDFUNC
+
+# sum of p[i] * q[i]; exact for whole numbers, correctly summed for floats
+EXPORT FUNC math_sumprod(p, q)
+    IF LEN(p) != LEN(q) THEN
+        THROW "math: sumprod needs two lists of the same length"
+    ENDIF
+    LET all_int = TRUE
+    LET prods = []
+    LET i = 0
+    WHILE i < LEN(p)
+        IF NOT (p[i] INSTANCEOF Number) OR NOT (q[i] INSTANCEOF Number) THEN
+            THROW "math: sumprod needs numbers"
+        ENDIF
+        IF p[i] != INT(p[i]) OR q[i] != INT(q[i]) THEN
+            all_int = FALSE
+        ENDIF
+        prods = prods + [p[i] * q[i]]
+        i = i + 1
+    ENDWHILE
+    IF all_int THEN
+        LET total = 0
+        FOR t IN prods
+            total = total + t
+        ENDFOR
+        RETURN total
+    ENDIF
+    RETURN math_fsum(prods)
+ENDFUNC

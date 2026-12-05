@@ -1,0 +1,10 @@
+# Changes any condition to a clean TRUE or FALSE.
+
+
+# Changes a condition to the number 1 (TRUE) or 0 (FALSE).
+EXPORT FUNC mp_bool(c)
+    IF c THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC

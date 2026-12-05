@@ -1,0 +1,89 @@
+# Everyday maths (abs, sign, min, max, clamp, lerp, floor).
+
+IMPORT mp_bool FROM "./boolean_helper.glad"
+IMPORT mp_num, mp_check FROM "./internal_helpers.glad"
+
+# Gives the number without its minus sign.
+EXPORT FUNC math_abs(x)
+    IF x < 0 THEN
+        RETURN -x
+    ENDIF
+    RETURN x + 0
+ENDFUNC
+
+# Gives -1, 0 or 1 for a negative, zero or positive number.
+EXPORT FUNC math_sign(x)
+    IF x > 0 THEN
+        RETURN 1
+    ELSE IF x < 0 THEN
+        RETURN -1
+    ENDIF
+    RETURN 0
+ENDFUNC
+
+# Gives the smaller of two numbers.
+EXPORT FUNC math_min(a, b)
+    IF b < a THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Gives the bigger of two numbers.
+EXPORT FUNC math_max(a, b)
+    IF b > a THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Keeps x between lo and hi.
+EXPORT FUNC math_clamp(x, lo, hi)
+    IF lo > hi THEN
+        THROW "math: clamp needs lo <= hi"
+    ENDIF
+    IF x < lo THEN
+        RETURN lo
+    ELSE IF x > hi THEN
+        RETURN hi
+    ENDIF
+    RETURN x
+ENDFUNC
+
+# Gives a number between a and b. t = 0 gives a and t = 1 gives b.
+EXPORT FUNC math_lerp(a, b, t)
+    RETURN a + (b - a) * t
+ENDFUNC
+
+# the usual rule: |a-b| <= max(rel_tol * max(|a|,|b|), abs_tol)
+EXPORT FUNC math_is_close(a, b, rel_tol, abs_tol)
+    mp_num(a, "is_close")
+    mp_num(b, "is_close")
+    IF ISNAN(a) OR ISNAN(b) THEN
+        RETURN FALSE
+    ENDIF
+    IF a == b THEN
+        RETURN TRUE
+    ENDIF
+    IF ISINFINITY(a) OR ISINFINITY(b) THEN
+        RETURN FALSE
+    ENDIF
+    LET d = math_abs(a - b)
+    LET big = math_max(math_abs(a), math_abs(b))
+    RETURN mp_bool(d <= math_max(rel_tol * big, abs_tol))
+ENDFUNC
+
+# Rounds down to a whole number.
+EXPORT FUNC math_floor(x)
+    mp_check(x, "floor")
+    LET t = INT(x)
+    IF x < t THEN
+        RETURN t - 1
+    ENDIF
+    RETURN t
+ENDFUNC
+
+# Says TRUE if the number has no fraction part.
+EXPORT FUNC math_is_integer(x)
+    RETURN mp_bool(x == math_floor(x))
+ENDFUNC

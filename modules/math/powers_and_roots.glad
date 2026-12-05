@@ -1,0 +1,111 @@
+# Powers and roots (cbrt, hypot, exp, pow).
+
+IMPORT MP_LN2_HI, MP_LN2_LO, MP_INV_LN2, MP_2P300, MP_2P100, MP_2M100 FROM "./internal_constants.glad"
+IMPORT math_abs FROM "./general.glad"
+IMPORT mp_domain, mp_range, mp_rint, mp_ldexp, mp_ln, mp_exp_r, math_sqrt, mp_check FROM "./internal_helpers.glad"
+
+# Works out the cube root.
+EXPORT FUNC math_cbrt(x)
+    mp_check(x, "cbrt")
+    IF x == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET ax = FLOAT(math_abs(x))
+    LET unscale = 1.0
+    IF ax < 1.0e-290 THEN
+        ax = ax * MP_2P300
+        unscale = MP_2M100
+    ELSE IF ax > 1.0e300 THEN
+        ax = ax / MP_2P300
+        unscale = MP_2P100
+    ENDIF
+    LET r = ax ** (1.0 / 3.0)
+    r = r - (r * r * r - ax) / (3.0 * r * r)
+    r = r - (r * r * r - ax) / (3.0 * r * r)
+    r = r * unscale
+    IF x < 0 THEN
+        RETURN -r
+    ENDIF
+    RETURN r
+ENDFUNC
+
+# Works out the square root of x*x + y*y (the length of the long side).
+EXPORT FUNC math_hypot(x, y)
+    LET ax = FLOAT(math_abs(x))
+    LET ay = FLOAT(math_abs(y))
+    IF ax < ay THEN
+        LET t = ax
+        ax = ay
+        ay = t
+    ENDIF
+    IF ay == 0 THEN
+        RETURN ax
+    ENDIF
+    LET q = ay / ax
+    RETURN ax * math_sqrt(1.0 + q * q)
+ENDFUNC
+
+# Works out e to the power x.
+EXPORT FUNC math_exp(x)
+    mp_check(x, "exp")
+    LET v = FLOAT(x)
+    IF v > 709.782712893384 THEN
+        mp_range("exp")
+    ENDIF
+    IF v < -745.1332191019412 THEN
+        RETURN 0.0
+    ENDIF
+    LET k = mp_rint(v * MP_INV_LN2)
+    LET r = (v - k * MP_LN2_HI) - k * MP_LN2_LO
+    RETURN mp_ldexp(mp_exp_r(r), k)
+ENDFUNC
+
+# Works out x to the power y.
+EXPORT FUNC math_pow(x, y)
+    IF y == 0 THEN
+        RETURN 1.0
+    ENDIF
+    LET fx = FLOAT(x)
+    IF fx == 0 THEN
+        IF y < 0 THEN
+            mp_domain("pow")
+        ENDIF
+        RETURN 0.0
+    ENDIF
+    LET integral = y == INT(y)
+    IF fx < 0 AND NOT integral THEN
+        mp_domain("pow")
+    ENDIF
+    LET result = 1.0
+    LET failed = FALSE
+    TRY
+        IF integral AND (y > 1000 OR y < -1000) THEN
+            LET n = INT(y)
+            LET base = fx
+            IF n < 0 THEN
+                n = -n
+                base = 1.0 / fx
+            ENDIF
+            WHILE n > 0
+                LET digit = n % 1000
+                IF digit > 0 THEN
+                    result = result * (base ** digit)
+                ENDIF
+                n = n // 1000
+                IF n > 0 THEN
+                    base = base ** 1000
+                ENDIF
+            ENDWHILE
+        ELSE IF y > 1000 OR y < -1000 THEN
+            result = math_exp(y * mp_ln(fx))
+        ELSE
+            result = fx ** y
+        ENDIF
+    CATCH err
+        failed = TRUE
+    ENDTRY
+    IF failed THEN
+        mp_range("pow")
+    ENDIF
+    RETURN result
+ENDFUNC

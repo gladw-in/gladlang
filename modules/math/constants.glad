@@ -1,0 +1,23 @@
+# Well-known numbers like pi, tau and e.
+
+
+# The number pi (3.14159...).
+EXPORT LET MATH_PI = 3.141592653589793
+
+# The number tau, which is 2 times pi.
+EXPORT LET MATH_TAU = 6.283185307179586
+
+# The number e (2.71828...).
+EXPORT LET MATH_E = 2.718281828459045
+
+# The golden ratio (1.61803...).
+EXPORT LET MATH_PHI = 1.618033988749895
+
+# The square root of 2.
+EXPORT LET MATH_SQRT2 = 1.4142135623730951
+
+# The natural log of 2.
+EXPORT LET MATH_LN2 = 0.6931471805599453
+
+# The natural log of 10.
+EXPORT LET MATH_LN10 = 2.302585092994046
