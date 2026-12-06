@@ -1,0 +1,44 @@
+# Replaces parts of text.
+
+IMPORT st_positions FROM "./searching.glad"
+IMPORT st_fail FROM "./case_mapping.glad"
+
+# replaces the first count matches (count < 0 means all of them)
+EXPORT FUNC string_replace_max(s, old, new, count)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("replace needs a string")
+    ENDIF
+    IF NOT (old INSTANCEOF String) THEN
+        st_fail("replace needs a string")
+    ENDIF
+    IF NOT (new INSTANCEOF String) THEN
+        st_fail("replace needs a string")
+    ENDIF
+    LET out = ""
+    LET made = 0
+    IF LEN(old) == 0 THEN
+        FOR ch IN s
+            IF count < 0 OR made < count THEN
+                out = out + new
+                made = made + 1
+            ENDIF
+            out = out + ch
+        ENDFOR
+        IF count < 0 OR made < count THEN
+            out = out + new
+        ENDIF
+        RETURN out
+    ENDIF
+    LET m = LEN(old)
+    LET pos = 0
+    FOR p IN st_positions(s, old, 0, count)
+        out = out + s[pos:p] + new
+        pos = p + m
+    ENDFOR
+    RETURN out + s[pos:]
+ENDFUNC
+
+# Replaces every old with new.
+EXPORT FUNC string_replace(s, old, new)
+    RETURN string_replace_max(s, old, new, -1)
+ENDFUNC

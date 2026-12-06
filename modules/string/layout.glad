@@ -1,0 +1,77 @@
+# Pads, centers, zero-fills and reverses text.
+
+IMPORT st_fail FROM "./case_mapping.glad"
+
+# Checks that the fill is one character. Gives an error if not.
+FUNC st_fill(fill, name)
+    IF NOT (fill INSTANCEOF String) OR LEN(fill) != 1 THEN
+        st_fail(name + " needs a fill of exactly one character")
+    ENDIF
+ENDFUNC
+
+# puts s on the right side of a field of the given width
+EXPORT FUNC string_pad_left(s, width, fill)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("pad_left needs a string")
+    ENDIF
+    st_fill(fill, "pad_left")
+    IF LEN(s) >= width THEN
+        RETURN s
+    ENDIF
+    RETURN fill * (width - LEN(s)) + s
+ENDFUNC
+
+# puts s on the left side of a field of the given width
+EXPORT FUNC string_pad_right(s, width, fill)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("pad_right needs a string")
+    ENDIF
+    st_fill(fill, "pad_right")
+    IF LEN(s) >= width THEN
+        RETURN s
+    ENDIF
+    RETURN s + fill * (width - LEN(s))
+ENDFUNC
+
+# Adds fill characters on both sides to put the text in the middle.
+EXPORT FUNC string_center(s, width, fill)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("center needs a string")
+    ENDIF
+    st_fill(fill, "center")
+    IF LEN(s) >= width THEN
+        RETURN s
+    ENDIF
+    LET pad = width - LEN(s)
+    LET left = pad // 2 + (pad % 2) * (width % 2)
+    RETURN fill * left + s + fill * (pad - left)
+ENDFUNC
+
+# adds zeros on the left, after a + or - sign at the start
+EXPORT FUNC string_zfill(s, width)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("zfill needs a string")
+    ENDIF
+    IF LEN(s) >= width THEN
+        RETURN s
+    ENDIF
+    LET zeros = "0" * (width - LEN(s))
+    IF LEN(s) > 0 AND (s[0] == "+" OR s[0] == "-") THEN
+        RETURN s[0] + zeros + s[1:]
+    ENDIF
+    RETURN zeros + s
+ENDFUNC
+
+# Gives the text in the opposite order.
+EXPORT FUNC string_reverse(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("reverse needs a string")
+    ENDIF
+    LET out = ""
+    LET i = LEN(s) - 1
+    WHILE i >= 0
+        out = out + s[i]
+        i = i - 1
+    ENDWHILE
+    RETURN out
+ENDFUNC

@@ -1,0 +1,206 @@
+# Splits text into pieces, and joins pieces into text.
+
+IMPORT st_positions, string_find_from, string_rfind FROM "./searching.glad"
+IMPORT st_fail, st_ws FROM "./case_mapping.glad"
+
+# Splits the text at the separator, at most maxsplit times.
+EXPORT FUNC string_split_max(s, sep, maxsplit)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("split needs a string")
+    ENDIF
+    IF NOT (sep INSTANCEOF String) THEN
+        st_fail("split needs a string")
+    ENDIF
+    IF LEN(sep) == 0 THEN
+        st_fail("split needs a separator that is not empty")
+    ENDIF
+    LET out = []
+    IF LEN(s) < LEN(sep) THEN
+        RETURN [s]
+    ENDIF
+    LET unlimited = maxsplit < 0
+    IF unlimited AND LEN(sep) == 1 THEN
+        LET cur = ""
+        FOR ch IN s
+            IF ch == sep THEN
+                INSERT(out, LEN(out), cur)
+                cur = ""
+            ELSE
+                cur = cur + ch
+            ENDIF
+        ENDFOR
+        INSERT(out, LEN(out), cur)
+        RETURN out
+    ENDIF
+    IF maxsplit == 0 THEN
+        RETURN [s]
+    ENDIF
+    LET start = 0
+    FOR p IN st_positions(s, sep, 0, maxsplit)
+        INSERT(out, LEN(out), s[start:p])
+        start = p + LEN(sep)
+    ENDFOR
+    INSERT(out, LEN(out), s[start:])
+    RETURN out
+ENDFUNC
+
+# Splits the text at every separator and gives a list.
+EXPORT FUNC string_split(s, sep)
+    RETURN string_split_max(s, sep, -1)
+ENDFUNC
+
+# Splits the text at the separator from the right side, at most maxsplit times.
+EXPORT FUNC string_rsplit_max(s, sep, maxsplit)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("rsplit needs a string")
+    ENDIF
+    IF NOT (sep INSTANCEOF String) THEN
+        st_fail("rsplit needs a string")
+    ENDIF
+    IF LEN(sep) == 0 THEN
+        st_fail("rsplit needs a separator that is not empty")
+    ENDIF
+    LET out = []
+    LET m = LEN(sep)
+    LET end = LEN(s)
+    LET i = end - m
+    LET made = 0
+    WHILE i >= 0 AND (maxsplit < 0 OR made < maxsplit)
+        IF s[i:i + m] == sep THEN
+            INSERT(out, 0, s[i + m:end])
+            end = i
+            i = i - m
+            made = made + 1
+        ELSE
+            i = i - 1
+        ENDIF
+    ENDWHILE
+    INSERT(out, 0, s[0:end])
+    RETURN out
+ENDFUNC
+
+# words split at runs of spaces (no empty texts)
+EXPORT FUNC string_split_ws(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("split_ws needs a string")
+    ENDIF
+    LET out = []
+    LET cur = ""
+    LET inword = FALSE
+    FOR ch IN s
+        IF ch > " " AND ch < "\u0080" THEN
+            cur = cur + ch
+            inword = TRUE
+        ELSE IF ch == " " OR ch == "\n" OR ch == "\t" OR ch == "\r" OR st_ws(UNICODE(ch)) THEN
+            IF inword THEN
+                INSERT(out, LEN(out), cur)
+                cur = ""
+                inword = FALSE
+            ENDIF
+        ELSE
+            cur = cur + ch
+            inword = TRUE
+        ENDIF
+    ENDFOR
+    IF inword THEN
+        INSERT(out, LEN(out), cur)
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# lines without their line breaks; a break at the very end does not add an empty line
+EXPORT FUNC string_lines(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("lines needs a string")
+    ENDIF
+    LET out = []
+    LET cur = ""
+    LET pending = FALSE
+    LET prev_cr = FALSE
+    FOR ch IN s
+        IF ch >= " " AND ch < "\u0085" THEN
+            cur = cur + ch
+            pending = TRUE
+            prev_cr = FALSE
+        ELSE
+            LET c = UNICODE(ch)
+            IF (c >= 10 AND c <= 13) OR (c >= 28 AND c <= 30) OR c == 133 OR c == 8232 OR c == 8233 THEN
+                IF c == 10 AND prev_cr THEN
+                    prev_cr = FALSE
+                ELSE
+                    INSERT(out, LEN(out), cur)
+                    cur = ""
+                    pending = FALSE
+                    prev_cr = c == 13
+                ENDIF
+            ELSE
+                cur = cur + ch
+                pending = TRUE
+                prev_cr = FALSE
+            ENDIF
+        ENDIF
+    ENDFOR
+    IF pending THEN
+        INSERT(out, LEN(out), cur)
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# Joins the items of a list into one text with sep between them.
+EXPORT FUNC string_join(sep, items)
+    IF NOT (sep INSTANCEOF String) THEN
+        st_fail("join needs a string")
+    ENDIF
+    IF NOT (items INSTANCEOF List) THEN
+        st_fail("join needs a list")
+    ENDIF
+    LET out = ""
+    LET i = 0
+    FOR item IN items
+        IF NOT (item INSTANCEOF String) THEN
+            st_fail("join needs a list of strings (item " + STR(i) + " is not text)")
+        ENDIF
+        IF i > 0 THEN
+            out = out + sep
+        ENDIF
+        out = out + item
+        i = i + 1
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Splits the text at the first separator into [before, separator, after].
+EXPORT FUNC string_partition(s, sep)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("partition needs a string")
+    ENDIF
+    IF NOT (sep INSTANCEOF String) THEN
+        st_fail("partition needs a string")
+    ENDIF
+    IF LEN(sep) == 0 THEN
+        st_fail("partition needs a separator that is not empty")
+    ENDIF
+    LET i = string_find_from(s, sep, 0)
+    IF i < 0 THEN
+        RETURN [s, "", ""]
+    ENDIF
+    RETURN [s[0:i], sep, s[i + LEN(sep):]]
+ENDFUNC
+
+# Splits the text at the last separator into [before, separator, after].
+EXPORT FUNC string_rpartition(s, sep)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("rpartition needs a string")
+    ENDIF
+    IF NOT (sep INSTANCEOF String) THEN
+        st_fail("rpartition needs a string")
+    ENDIF
+    IF LEN(sep) == 0 THEN
+        st_fail("rpartition needs a separator that is not empty")
+    ENDIF
+    LET i = string_rfind(s, sep)
+    IF i < 0 THEN
+        RETURN ["", "", s]
+    ENDIF
+    RETURN [s[0:i], sep, s[i + LEN(sep):]]
+ENDFUNC

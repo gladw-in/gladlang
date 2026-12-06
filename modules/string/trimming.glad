@@ -1,0 +1,94 @@
+# Removes spaces, chosen characters, prefixes and suffixes from text.
+
+IMPORT st_fail, st_ws FROM "./case_mapping.glad"
+IMPORT string_starts_with, string_ends_with FROM "./searching.glad"
+
+# Removes spaces from the left side.
+EXPORT FUNC string_lstrip(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("lstrip needs a string")
+    ENDIF
+    LET i = 0
+    WHILE i < LEN(s) AND st_ws(UNICODE(s[i]))
+        i = i + 1
+    ENDWHILE
+    RETURN s[i:]
+ENDFUNC
+
+# Removes spaces from the right side.
+EXPORT FUNC string_rstrip(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("rstrip needs a string")
+    ENDIF
+    LET j = LEN(s)
+    WHILE j > 0 AND st_ws(UNICODE(s[j - 1]))
+        j = j - 1
+    ENDWHILE
+    RETURN s[0:j]
+ENDFUNC
+
+# Removes spaces from both sides.
+EXPORT FUNC string_strip(s)
+    RETURN string_rstrip(string_lstrip(s))
+ENDFUNC
+
+# Says TRUE if the character is one of the characters in chars.
+FUNC st_in_chars(ch, chars)
+    FOR c IN chars
+        IF c == ch THEN
+            RETURN TRUE
+        ENDIF
+    ENDFOR
+    RETURN FALSE
+ENDFUNC
+
+# Removes the listed characters from the left side.
+EXPORT FUNC string_lstrip_chars(s, chars)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("lstrip_chars needs a string")
+    ENDIF
+    IF NOT (chars INSTANCEOF String) THEN
+        st_fail("lstrip_chars needs a string")
+    ENDIF
+    LET i = 0
+    WHILE i < LEN(s) AND st_in_chars(s[i], chars)
+        i = i + 1
+    ENDWHILE
+    RETURN s[i:]
+ENDFUNC
+
+# Removes the listed characters from the right side.
+EXPORT FUNC string_rstrip_chars(s, chars)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("rstrip_chars needs a string")
+    ENDIF
+    IF NOT (chars INSTANCEOF String) THEN
+        st_fail("rstrip_chars needs a string")
+    ENDIF
+    LET j = LEN(s)
+    WHILE j > 0 AND st_in_chars(s[j - 1], chars)
+        j = j - 1
+    ENDWHILE
+    RETURN s[0:j]
+ENDFUNC
+
+# Removes the listed characters from both sides.
+EXPORT FUNC string_strip_chars(s, chars)
+    RETURN string_rstrip_chars(string_lstrip_chars(s, chars), chars)
+ENDFUNC
+
+# Removes the prefix if the text starts with it.
+EXPORT FUNC string_remove_prefix(s, prefix)
+    IF string_starts_with(s, prefix) THEN
+        RETURN s[LEN(prefix):]
+    ENDIF
+    RETURN s
+ENDFUNC
+
+# Removes the suffix if the text ends with it.
+EXPORT FUNC string_remove_suffix(s, suffix)
+    IF LEN(suffix) > 0 AND string_ends_with(s, suffix) THEN
+        RETURN s[0:LEN(s) - LEN(suffix)]
+    ENDIF
+    RETURN s
+ENDFUNC

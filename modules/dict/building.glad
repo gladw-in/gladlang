@@ -1,0 +1,93 @@
+# Makes and copies dictionaries.
+
+IMPORT dc_fail, dc_need_key FROM "./helpers.glad"
+
+# Makes a dictionary from a list of [key, value] pairs.
+EXPORT FUNC dict_from_items(items)
+    IF NOT (items INSTANCEOF List) THEN
+        dc_fail("from_items needs a list")
+    ENDIF
+    LET out = {}
+    FOR p IN items
+        IF NOT (p INSTANCEOF List) OR LEN(p) != 2 THEN
+            dc_fail("from_items needs a list of [key, value] pairs")
+        ENDIF
+        dc_need_key(p[0], "from_items")
+        out[p[0]] = p[1]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a dictionary where every key gets the same value.
+EXPORT FUNC dict_from_keys(keys, value)
+    IF NOT (keys INSTANCEOF List) THEN
+        dc_fail("from_keys needs a list")
+    ENDIF
+    LET out = {}
+    FOR k IN keys
+        dc_need_key(k, "from_keys")
+        out[k] = value
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a dictionary from a list of keys and a list of values.
+EXPORT FUNC dict_zip(keys, values)
+    IF NOT (keys INSTANCEOF List) THEN
+        dc_fail("zip needs a list")
+    ENDIF
+    IF NOT (values INSTANCEOF List) THEN
+        dc_fail("zip needs a list")
+    ENDIF
+    LET out = {}
+    LET n = LEN(keys)
+    IF LEN(values) < n THEN
+        n = LEN(values)
+    ENDIF
+    LET i = 0
+    WHILE i < n
+        dc_need_key(keys[i], "zip")
+        out[keys[i]] = values[i]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a shallow copy of a dictionary.
+EXPORT FUNC dict_copy(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("copy needs a dict")
+    ENDIF
+    LET out = {}
+    FOR k IN d
+        out[k] = d[k]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Helper for dict_deep_copy. Copies lists and dictionaries all the way down.
+FUNC dc_deep(v, depth)
+    IF depth > 200 THEN
+        dc_fail("deep_copy: value is nested too deeply (circular?)")
+    ENDIF
+    IF v INSTANCEOF List THEN
+        LET out = []
+        FOR x IN v
+            INSERT(out, LEN(out), dc_deep(x, depth + 1))
+        ENDFOR
+        RETURN out
+    ENDIF
+    IF v INSTANCEOF Dict THEN
+        LET out = {}
+        FOR k IN v
+            out[k] = dc_deep(v[k], depth + 1)
+        ENDFOR
+        RETURN out
+    ENDIF
+    RETURN v
+ENDFUNC
+
+# Makes a full copy. Lists and dictionaries inside are copied too.
+EXPORT FUNC dict_deep_copy(value)
+    RETURN dc_deep(value, 0)
+ENDFUNC

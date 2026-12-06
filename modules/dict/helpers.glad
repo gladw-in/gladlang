@@ -1,0 +1,101 @@
+# Small checks and helpers shared by the other dict files.
+
+
+# Stops the program and shows an error message that starts with "dict:".
+EXPORT FUNC dc_fail(msg)
+    THROW "dict: " + msg
+ENDFUNC
+
+# Checks that the value is a dictionary. Gives an error if not.
+FUNC dc_need(d, name)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail(name + " needs a dict")
+    ENDIF
+ENDFUNC
+
+# Checks that the value is a list. Gives an error if not.
+FUNC dc_need_list(l, name)
+    IF NOT (l INSTANCEOF List) THEN
+        dc_fail(name + " needs a list")
+    ENDIF
+ENDFUNC
+
+# Checks that the value is a function. Gives an error if not.
+FUNC dc_need_fn(f, name)
+    IF NOT (f INSTANCEOF Function) THEN
+        dc_fail(name + " needs a function")
+    ENDIF
+ENDFUNC
+
+# Checks that the key can be used as a dictionary key. Gives an error if not.
+EXPORT FUNC dc_need_key(k, name)
+    IF NOT (k INSTANCEOF String) AND NOT (k INSTANCEOF Number) THEN
+        dc_fail(name + ": keys must be text or numbers")
+    ENDIF
+ENDFUNC
+
+# Adds one item to the end of a list.
+FUNC dc_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# Says TRUE if the dictionary has the key.
+EXPORT FUNC dict_has(d, key)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("has needs a dict")
+    ENDIF
+    LET found = TRUE
+    TRY
+        LET probe = d[key]
+    CATCH err
+        found = FALSE
+    ENDTRY
+    RETURN found
+ENDFUNC
+
+# checks if two values are equal all the way down and never throws (different types are just not equal)
+EXPORT FUNC dc_eq(a, b)
+    IF a INSTANCEOF String THEN
+        RETURN (b INSTANCEOF String) AND a == b
+    ENDIF
+    IF b INSTANCEOF String THEN
+        RETURN FALSE
+    ENDIF
+    IF a INSTANCEOF List THEN
+        IF NOT (b INSTANCEOF List) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        LET i = 0
+        WHILE i < LEN(a)
+            IF NOT dc_eq(a[i], b[i]) THEN
+                RETURN FALSE
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        RETURN TRUE
+    ENDIF
+    IF a INSTANCEOF Dict THEN
+        IF NOT (b INSTANCEOF Dict) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        FOR k IN a
+            IF NOT dict_has(b, k) THEN
+                RETURN FALSE
+            ENDIF
+            IF NOT dc_eq(a[k], b[k]) THEN
+                RETURN FALSE
+            ENDIF
+        ENDFOR
+        RETURN TRUE
+    ENDIF
+    IF (b INSTANCEOF List) OR (b INSTANCEOF Dict) THEN
+        RETURN FALSE
+    ENDIF
+    LET same = FALSE
+    TRY
+        same = (a == b)
+    CATCH err
+        same = FALSE
+    ENDTRY
+    RETURN same
+ENDFUNC

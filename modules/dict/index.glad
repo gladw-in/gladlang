@@ -1,0 +1,49 @@
+#  dict.glad - dictionary helpers, written in GladLang
+#
+#  Uses      Only the existing language features, plus INSERT, DELETE and APPLY.
+#  Notes     The functions give back NEW dicts and do not change the dicts you pass
+#            in, except the ones marked "in place". Those change the dict you pass in.
+#            Dict keys in GladLang are text or numbers. The order you add keys is kept.
+#
+#  Reading
+#    dict_has(d, key)                      -> TRUE or FALSE
+#    dict_get(d, key, default)             -> d[key], or the default if it is missing
+#    dict_keys(d)  dict_values(d)  dict_items(d)      -> lists ([[key, value], ...])
+#    dict_get_path(d, path, default)       -> follows a list of keys through dicts inside dicts
+#    dict_equal(a, b)                      -> compares all the way down and never throws
+#  Building
+#    dict_from_items(items)                -> from [[key, value], ...]
+#    dict_from_keys(keys, value)           -> every key gets the same value
+#    dict_zip(keys, values)                -> pairs keys with values (the shorter list decides)
+#    dict_copy(d)                          -> shallow copy
+#    dict_deep_copy(value)                 -> copy of lists and dicts inside each other
+#  Joining and changing the shape
+#    dict_merge(a, b)                      -> a plus b (b wins)
+#    dict_merge_deep(a, b)                 -> like dict_merge, but dicts inside are merged too
+#    dict_invert(d)                        -> values become keys (values must be text or numbers)
+#    dict_pick(d, keys)  dict_omit(d, keys)
+#    dict_filter(fn, d)                    -> keeps the entries where fn(key, value) is true
+#    dict_map_values(fn, d)                -> fn(value)       dict_map_keys(fn, d) -> fn(key)
+#    dict_sort_keys(d)                     -> the same entries, ordered by key
+#  Changing in place
+#    dict_set_default(d, key, default)     -> adds the key if it is missing, gives d[key]
+#    dict_remove(d, key, default)          -> removes the key, gives its value (or the default)
+#    dict_update(d, other)                 -> copies every entry of other into d
+#    dict_set_path(d, path, value)         -> sets a value deep inside, making dicts on the way
+
+
+
+IMPORT dict_has FROM "./helpers.glad"
+EXPORT dict_has
+
+IMPORT dict_get, dict_keys, dict_values, dict_items, dict_get_path, dict_equal FROM "./reading.glad"
+EXPORT dict_get, dict_keys, dict_values, dict_items, dict_get_path, dict_equal
+
+IMPORT dict_from_items, dict_from_keys, dict_zip, dict_copy, dict_deep_copy FROM "./building.glad"
+EXPORT dict_from_items, dict_from_keys, dict_zip, dict_copy, dict_deep_copy
+
+IMPORT dict_merge, dict_merge_deep, dict_invert, dict_pick, dict_omit, dict_filter, dict_map_values, dict_map_keys, dict_sort_keys FROM "./joining.glad"
+EXPORT dict_merge, dict_merge_deep, dict_invert, dict_pick, dict_omit, dict_filter, dict_map_values, dict_map_keys, dict_sort_keys
+
+IMPORT dict_set_default, dict_remove, dict_update, dict_set_path FROM "./changing_in_place.glad"
+EXPORT dict_set_default, dict_remove, dict_update, dict_set_path

@@ -1,0 +1,179 @@
+# Merges, inverts, filters, maps and sorts dictionaries into new ones.
+
+IMPORT dc_fail, dc_need_key, dict_has FROM "./helpers.glad"
+IMPORT dict_copy FROM "./building.glad"
+
+# Makes a new dictionary with the keys of both. Values from b win.
+EXPORT FUNC dict_merge(a, b)
+    IF NOT (a INSTANCEOF Dict) THEN
+        dc_fail("merge needs a dict")
+    ENDIF
+    IF NOT (b INSTANCEOF Dict) THEN
+        dc_fail("merge needs a dict")
+    ENDIF
+    LET out = dict_copy(a)
+    FOR k IN b
+        out[k] = b[k]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Helper for dict_merge_deep. Merges dictionaries inside dictionaries.
+FUNC dc_merge_deep(a, b, depth)
+    IF depth > 200 THEN
+        dc_fail("merge_deep: dicts are nested too deeply (circular?)")
+    ENDIF
+    LET out = dict_copy(a)
+    FOR k IN b
+        IF dict_has(out, k) AND (out[k] INSTANCEOF Dict) AND (b[k] INSTANCEOF Dict) THEN
+            out[k] = dc_merge_deep(out[k], b[k], depth + 1)
+        ELSE
+            out[k] = b[k]
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Merges two dictionaries. Dictionaries inside are merged too.
+EXPORT FUNC dict_merge_deep(a, b)
+    IF NOT (a INSTANCEOF Dict) THEN
+        dc_fail("merge_deep needs a dict")
+    ENDIF
+    IF NOT (b INSTANCEOF Dict) THEN
+        dc_fail("merge_deep needs a dict")
+    ENDIF
+    RETURN dc_merge_deep(a, b, 0)
+ENDFUNC
+
+# Swaps keys and values.
+EXPORT FUNC dict_invert(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("invert needs a dict")
+    ENDIF
+    LET out = {}
+    FOR k IN d
+        IF NOT (d[k] INSTANCEOF String) AND NOT (d[k] INSTANCEOF Number) THEN
+            dc_fail("invert: values must be text or numbers")
+        ENDIF
+        out[d[k]] = k
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# only the entries whose key is in keys (in the order of keys)
+EXPORT FUNC dict_pick(d, keys)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("pick needs a dict")
+    ENDIF
+    IF NOT (keys INSTANCEOF List) THEN
+        dc_fail("pick needs a list")
+    ENDIF
+    LET out = {}
+    FOR k IN keys
+        IF dict_has(d, k) THEN
+            out[k] = d[k]
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# every entry except the ones whose key is in keys
+EXPORT FUNC dict_omit(d, keys)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("omit needs a dict")
+    ENDIF
+    IF NOT (keys INSTANCEOF List) THEN
+        dc_fail("omit needs a list")
+    ENDIF
+    LET skip = {}
+    FOR k IN keys
+        dc_need_key(k, "omit")
+        skip[k] = TRUE
+    ENDFOR
+    LET out = {}
+    FOR k IN d
+        IF NOT dict_has(skip, k) THEN
+            out[k] = d[k]
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Keeps only the entries where the function says TRUE.
+EXPORT FUNC dict_filter(fn, d)
+    IF NOT (fn INSTANCEOF Function) THEN
+        dc_fail("filter needs a function")
+    ENDIF
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("filter needs a dict")
+    ENDIF
+    LET out = {}
+    FOR k IN d
+        IF fn(k, d[k]) THEN
+            out[k] = d[k]
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a new dictionary where each value is changed by the function.
+EXPORT FUNC dict_map_values(fn, d)
+    IF NOT (fn INSTANCEOF Function) THEN
+        dc_fail("map_values needs a function")
+    ENDIF
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("map_values needs a dict")
+    ENDIF
+    LET out = {}
+    FOR k IN d
+        out[k] = fn(d[k])
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a new dictionary where each key is changed by the function.
+EXPORT FUNC dict_map_keys(fn, d)
+    IF NOT (fn INSTANCEOF Function) THEN
+        dc_fail("map_keys needs a function")
+    ENDIF
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("map_keys needs a dict")
+    ENDIF
+    LET out = {}
+    FOR k IN d
+        LET nk = fn(k)
+        dc_need_key(nk, "map_keys")
+        out[nk] = d[k]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# entries ordered by key (all keys are text, or all keys are numbers)
+EXPORT FUNC dict_sort_keys(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("sort_keys needs a dict")
+    ENDIF
+    LET keys = []
+    FOR k IN d
+        LET pos = LEN(keys)
+        LET lo = 0
+        LET hi = LEN(keys)
+        IF (LEN(keys) > 0) AND ((k INSTANCEOF String) != (keys[0] INSTANCEOF String)) THEN
+            dc_fail("sort_keys: keys must be all text or all numbers")
+        ENDIF
+        WHILE lo < hi
+            LET mid = (lo + hi) // 2
+            IF keys[mid] < k THEN
+                lo = mid + 1
+            ELSE
+                hi = mid
+            ENDIF
+        ENDWHILE
+        INSERT(keys, lo, k)
+    ENDFOR
+    LET out = {}
+    FOR k IN keys
+        out[k] = d[k]
+    ENDFOR
+    RETURN out
+ENDFUNC

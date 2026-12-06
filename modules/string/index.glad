@@ -1,0 +1,58 @@
+#  string.glad - text helpers, written in GladLang
+#
+#  Uses      Only the existing language features, plus UNICODE (character <-> code
+#            number) and INSERT (fast add to the end of a list).
+#
+#  Case
+#    string_upper(s)  string_lower(s)  string_capitalize(s)  string_title(s)
+#    string_swapcase(s)
+#  Tests (give TRUE or FALSE)
+#    string_is_alpha(s)  string_is_digit(s)  string_is_alnum(s)
+#    string_is_space(s)  string_is_upper(s)  string_is_lower(s)
+#    string_is_ascii(s)
+#    string_contains(s, sub)  string_starts_with(s, prefix)  string_ends_with(s, suffix)
+#  Trimming
+#    string_strip(s)  string_lstrip(s)  string_rstrip(s)          (spaces)
+#    string_strip_chars(s, chars)  string_lstrip_chars(s, chars)
+#    string_rstrip_chars(s, chars)                                (any character in chars)
+#    string_remove_prefix(s, prefix)  string_remove_suffix(s, suffix)
+#  Splitting and joining
+#    string_split(s, sep)                  -> list      (sep must not be "")
+#    string_split_max(s, sep, maxsplit)    -> list      (maxsplit < 0 means no limit)
+#    string_rsplit_max(s, sep, maxsplit)   -> list      (splits from the right)
+#    string_split_ws(s)                    -> list of words (split at runs of spaces)
+#    string_lines(s)                       -> list of lines (\n, \r\n, \r, ...)
+#    string_join(sep, items)               -> text      (items must be strings)
+#    string_partition(s, sep)  string_rpartition(s, sep)  -> [before, sep, after]
+#  Searching and replacing
+#    string_find(s, sub)  string_find_from(s, sub, start)  string_rfind(s, sub)
+#                                          -> place or -1
+#    string_count(s, sub)                  -> matches that do not overlap
+#    string_replace(s, old, new)  string_replace_max(s, old, new, count)
+#  Padding and layout
+#    string_pad_left(s, width, fill)  string_pad_right(s, width, fill)
+#    string_center(s, width, fill)    string_zfill(s, width)
+#    string_reverse(s)
+
+
+
+IMPORT string_upper, string_lower FROM "./case_mapping.glad"
+EXPORT string_upper, string_lower
+
+IMPORT string_capitalize, string_title, string_swapcase, string_is_alpha, string_is_digit, string_is_alnum, string_is_space, string_is_upper, string_is_lower, string_is_ascii FROM "./character_tests.glad"
+EXPORT string_capitalize, string_title, string_swapcase, string_is_alpha, string_is_digit, string_is_alnum, string_is_space, string_is_upper, string_is_lower, string_is_ascii
+
+IMPORT string_find_from, string_find, string_rfind, string_contains, string_starts_with, string_ends_with, string_count FROM "./searching.glad"
+EXPORT string_find_from, string_find, string_rfind, string_contains, string_starts_with, string_ends_with, string_count
+
+IMPORT string_lstrip, string_rstrip, string_strip, string_lstrip_chars, string_rstrip_chars, string_strip_chars, string_remove_prefix, string_remove_suffix FROM "./trimming.glad"
+EXPORT string_lstrip, string_rstrip, string_strip, string_lstrip_chars, string_rstrip_chars, string_strip_chars, string_remove_prefix, string_remove_suffix
+
+IMPORT string_split_max, string_split, string_rsplit_max, string_split_ws, string_lines, string_join, string_partition, string_rpartition FROM "./splitting_and_joining.glad"
+EXPORT string_split_max, string_split, string_rsplit_max, string_split_ws, string_lines, string_join, string_partition, string_rpartition
+
+IMPORT string_replace_max, string_replace FROM "./replacing.glad"
+EXPORT string_replace_max, string_replace
+
+IMPORT string_pad_left, string_pad_right, string_center, string_zfill, string_reverse FROM "./layout.glad"
+EXPORT string_pad_left, string_pad_right, string_center, string_zfill, string_reverse

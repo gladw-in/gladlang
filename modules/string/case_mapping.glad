@@ -1,0 +1,296 @@
+# Changes text to upper or lower case, with the letter tables it needs.
+
+
+# lookup tables for the first 256 code numbers (made from st_upper_code / st_lower_code)
+# Gives the capital form of each character.
+EXPORT LET ST_UP = {
+"\u0000": "\u0000", "\u0001": "\u0001", "\u0002": "\u0002", "\u0003": "\u0003", "\u0004": "\u0004", "\u0005": "\u0005", "\u0006": "\u0006", "\u0007": "\u0007",
+"\u0008": "\u0008", "\u0009": "\u0009", "\u000a": "\u000a", "\u000b": "\u000b", "\u000c": "\u000c", "\u000d": "\u000d", "\u000e": "\u000e", "\u000f": "\u000f",
+"\u0010": "\u0010", "\u0011": "\u0011", "\u0012": "\u0012", "\u0013": "\u0013", "\u0014": "\u0014", "\u0015": "\u0015", "\u0016": "\u0016", "\u0017": "\u0017",
+"\u0018": "\u0018", "\u0019": "\u0019", "\u001a": "\u001a", "\u001b": "\u001b", "\u001c": "\u001c", "\u001d": "\u001d", "\u001e": "\u001e", "\u001f": "\u001f",
+" ": " ", "!": "!", "\"": "\"", "#": "#", "$": "$", "%": "%", "&": "&", "'": "'",
+"(": "(", ")": ")", "*": "*", "+": "+", ",": ",", "-": "-", ".": ".", "/": "/",
+"0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7",
+"8": "8", "9": "9", ":": ":", ";": ";", "<": "<", "=": "=", ">": ">", "?": "?",
+"@": "@", "A": "A", "B": "B", "C": "C", "D": "D", "E": "E", "F": "F", "G": "G",
+"H": "H", "I": "I", "J": "J", "K": "K", "L": "L", "M": "M", "N": "N", "O": "O",
+"P": "P", "Q": "Q", "R": "R", "S": "S", "T": "T", "U": "U", "V": "V", "W": "W",
+"X": "X", "Y": "Y", "Z": "Z", "[": "[", "\\": "\\", "]": "]", "^": "^", "_": "_",
+"`": "`", "a": "A", "b": "B", "c": "C", "d": "D", "e": "E", "f": "F", "g": "G",
+"h": "H", "i": "I", "j": "J", "k": "K", "l": "L", "m": "M", "n": "N", "o": "O",
+"p": "P", "q": "Q", "r": "R", "s": "S", "t": "T", "u": "U", "v": "V", "w": "W",
+"x": "X", "y": "Y", "z": "Z", "{": "{", "|": "|", "}": "}", "~": "~", "\u007f": "\u007f",
+"\u0080": "\u0080", "\u0081": "\u0081", "\u0082": "\u0082", "\u0083": "\u0083", "\u0084": "\u0084", "\u0085": "\u0085", "\u0086": "\u0086", "\u0087": "\u0087",
+"\u0088": "\u0088", "\u0089": "\u0089", "\u008a": "\u008a", "\u008b": "\u008b", "\u008c": "\u008c", "\u008d": "\u008d", "\u008e": "\u008e", "\u008f": "\u008f",
+"\u0090": "\u0090", "\u0091": "\u0091", "\u0092": "\u0092", "\u0093": "\u0093", "\u0094": "\u0094", "\u0095": "\u0095", "\u0096": "\u0096", "\u0097": "\u0097",
+"\u0098": "\u0098", "\u0099": "\u0099", "\u009a": "\u009a", "\u009b": "\u009b", "\u009c": "\u009c", "\u009d": "\u009d", "\u009e": "\u009e", "\u009f": "\u009f",
+"\u00a0": "\u00a0", "\u00a1": "\u00a1", "\u00a2": "\u00a2", "\u00a3": "\u00a3", "\u00a4": "\u00a4", "\u00a5": "\u00a5", "\u00a6": "\u00a6", "\u00a7": "\u00a7",
+"\u00a8": "\u00a8", "\u00a9": "\u00a9", "\u00aa": "\u00aa", "\u00ab": "\u00ab", "\u00ac": "\u00ac", "\u00ad": "\u00ad", "\u00ae": "\u00ae", "\u00af": "\u00af",
+"\u00b0": "\u00b0", "\u00b1": "\u00b1", "\u00b2": "\u00b2", "\u00b3": "\u00b3", "\u00b4": "\u00b4", "\u00b5": "\u039c", "\u00b6": "\u00b6", "\u00b7": "\u00b7",
+"\u00b8": "\u00b8", "\u00b9": "\u00b9", "\u00ba": "\u00ba", "\u00bb": "\u00bb", "\u00bc": "\u00bc", "\u00bd": "\u00bd", "\u00be": "\u00be", "\u00bf": "\u00bf",
+"\u00c0": "\u00c0", "\u00c1": "\u00c1", "\u00c2": "\u00c2", "\u00c3": "\u00c3", "\u00c4": "\u00c4", "\u00c5": "\u00c5", "\u00c6": "\u00c6", "\u00c7": "\u00c7",
+"\u00c8": "\u00c8", "\u00c9": "\u00c9", "\u00ca": "\u00ca", "\u00cb": "\u00cb", "\u00cc": "\u00cc", "\u00cd": "\u00cd", "\u00ce": "\u00ce", "\u00cf": "\u00cf",
+"\u00d0": "\u00d0", "\u00d1": "\u00d1", "\u00d2": "\u00d2", "\u00d3": "\u00d3", "\u00d4": "\u00d4", "\u00d5": "\u00d5", "\u00d6": "\u00d6", "\u00d7": "\u00d7",
+"\u00d8": "\u00d8", "\u00d9": "\u00d9", "\u00da": "\u00da", "\u00db": "\u00db", "\u00dc": "\u00dc", "\u00dd": "\u00dd", "\u00de": "\u00de", "\u00df": "\u00df",
+"\u00e0": "\u00c0", "\u00e1": "\u00c1", "\u00e2": "\u00c2", "\u00e3": "\u00c3", "\u00e4": "\u00c4", "\u00e5": "\u00c5", "\u00e6": "\u00c6", "\u00e7": "\u00c7",
+"\u00e8": "\u00c8", "\u00e9": "\u00c9", "\u00ea": "\u00ca", "\u00eb": "\u00cb", "\u00ec": "\u00cc", "\u00ed": "\u00cd", "\u00ee": "\u00ce", "\u00ef": "\u00cf",
+"\u00f0": "\u00d0", "\u00f1": "\u00d1", "\u00f2": "\u00d2", "\u00f3": "\u00d3", "\u00f4": "\u00d4", "\u00f5": "\u00d5", "\u00f6": "\u00d6", "\u00f7": "\u00f7",
+"\u00f8": "\u00d8", "\u00f9": "\u00d9", "\u00fa": "\u00da", "\u00fb": "\u00db", "\u00fc": "\u00dc", "\u00fd": "\u00dd", "\u00fe": "\u00de", "\u00ff": "\u0178"
+}
+
+# Gives the small form of each character.
+EXPORT LET ST_LOW = {
+"\u0000": "\u0000", "\u0001": "\u0001", "\u0002": "\u0002", "\u0003": "\u0003", "\u0004": "\u0004", "\u0005": "\u0005", "\u0006": "\u0006", "\u0007": "\u0007",
+"\u0008": "\u0008", "\u0009": "\u0009", "\u000a": "\u000a", "\u000b": "\u000b", "\u000c": "\u000c", "\u000d": "\u000d", "\u000e": "\u000e", "\u000f": "\u000f",
+"\u0010": "\u0010", "\u0011": "\u0011", "\u0012": "\u0012", "\u0013": "\u0013", "\u0014": "\u0014", "\u0015": "\u0015", "\u0016": "\u0016", "\u0017": "\u0017",
+"\u0018": "\u0018", "\u0019": "\u0019", "\u001a": "\u001a", "\u001b": "\u001b", "\u001c": "\u001c", "\u001d": "\u001d", "\u001e": "\u001e", "\u001f": "\u001f",
+" ": " ", "!": "!", "\"": "\"", "#": "#", "$": "$", "%": "%", "&": "&", "'": "'",
+"(": "(", ")": ")", "*": "*", "+": "+", ",": ",", "-": "-", ".": ".", "/": "/",
+"0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7",
+"8": "8", "9": "9", ":": ":", ";": ";", "<": "<", "=": "=", ">": ">", "?": "?",
+"@": "@", "A": "a", "B": "b", "C": "c", "D": "d", "E": "e", "F": "f", "G": "g",
+"H": "h", "I": "i", "J": "j", "K": "k", "L": "l", "M": "m", "N": "n", "O": "o",
+"P": "p", "Q": "q", "R": "r", "S": "s", "T": "t", "U": "u", "V": "v", "W": "w",
+"X": "x", "Y": "y", "Z": "z", "[": "[", "\\": "\\", "]": "]", "^": "^", "_": "_",
+"`": "`", "a": "a", "b": "b", "c": "c", "d": "d", "e": "e", "f": "f", "g": "g",
+"h": "h", "i": "i", "j": "j", "k": "k", "l": "l", "m": "m", "n": "n", "o": "o",
+"p": "p", "q": "q", "r": "r", "s": "s", "t": "t", "u": "u", "v": "v", "w": "w",
+"x": "x", "y": "y", "z": "z", "{": "{", "|": "|", "}": "}", "~": "~", "\u007f": "\u007f",
+"\u0080": "\u0080", "\u0081": "\u0081", "\u0082": "\u0082", "\u0083": "\u0083", "\u0084": "\u0084", "\u0085": "\u0085", "\u0086": "\u0086", "\u0087": "\u0087",
+"\u0088": "\u0088", "\u0089": "\u0089", "\u008a": "\u008a", "\u008b": "\u008b", "\u008c": "\u008c", "\u008d": "\u008d", "\u008e": "\u008e", "\u008f": "\u008f",
+"\u0090": "\u0090", "\u0091": "\u0091", "\u0092": "\u0092", "\u0093": "\u0093", "\u0094": "\u0094", "\u0095": "\u0095", "\u0096": "\u0096", "\u0097": "\u0097",
+"\u0098": "\u0098", "\u0099": "\u0099", "\u009a": "\u009a", "\u009b": "\u009b", "\u009c": "\u009c", "\u009d": "\u009d", "\u009e": "\u009e", "\u009f": "\u009f",
+"\u00a0": "\u00a0", "\u00a1": "\u00a1", "\u00a2": "\u00a2", "\u00a3": "\u00a3", "\u00a4": "\u00a4", "\u00a5": "\u00a5", "\u00a6": "\u00a6", "\u00a7": "\u00a7",
+"\u00a8": "\u00a8", "\u00a9": "\u00a9", "\u00aa": "\u00aa", "\u00ab": "\u00ab", "\u00ac": "\u00ac", "\u00ad": "\u00ad", "\u00ae": "\u00ae", "\u00af": "\u00af",
+"\u00b0": "\u00b0", "\u00b1": "\u00b1", "\u00b2": "\u00b2", "\u00b3": "\u00b3", "\u00b4": "\u00b4", "\u00b5": "\u00b5", "\u00b6": "\u00b6", "\u00b7": "\u00b7",
+"\u00b8": "\u00b8", "\u00b9": "\u00b9", "\u00ba": "\u00ba", "\u00bb": "\u00bb", "\u00bc": "\u00bc", "\u00bd": "\u00bd", "\u00be": "\u00be", "\u00bf": "\u00bf",
+"\u00c0": "\u00e0", "\u00c1": "\u00e1", "\u00c2": "\u00e2", "\u00c3": "\u00e3", "\u00c4": "\u00e4", "\u00c5": "\u00e5", "\u00c6": "\u00e6", "\u00c7": "\u00e7",
+"\u00c8": "\u00e8", "\u00c9": "\u00e9", "\u00ca": "\u00ea", "\u00cb": "\u00eb", "\u00cc": "\u00ec", "\u00cd": "\u00ed", "\u00ce": "\u00ee", "\u00cf": "\u00ef",
+"\u00d0": "\u00f0", "\u00d1": "\u00f1", "\u00d2": "\u00f2", "\u00d3": "\u00f3", "\u00d4": "\u00f4", "\u00d5": "\u00f5", "\u00d6": "\u00f6", "\u00d7": "\u00d7",
+"\u00d8": "\u00f8", "\u00d9": "\u00f9", "\u00da": "\u00fa", "\u00db": "\u00fb", "\u00dc": "\u00fc", "\u00dd": "\u00fd", "\u00de": "\u00fe", "\u00df": "\u00df",
+"\u00e0": "\u00e0", "\u00e1": "\u00e1", "\u00e2": "\u00e2", "\u00e3": "\u00e3", "\u00e4": "\u00e4", "\u00e5": "\u00e5", "\u00e6": "\u00e6", "\u00e7": "\u00e7",
+"\u00e8": "\u00e8", "\u00e9": "\u00e9", "\u00ea": "\u00ea", "\u00eb": "\u00eb", "\u00ec": "\u00ec", "\u00ed": "\u00ed", "\u00ee": "\u00ee", "\u00ef": "\u00ef",
+"\u00f0": "\u00f0", "\u00f1": "\u00f1", "\u00f2": "\u00f2", "\u00f3": "\u00f3", "\u00f4": "\u00f4", "\u00f5": "\u00f5", "\u00f6": "\u00f6", "\u00f7": "\u00f7",
+"\u00f8": "\u00f8", "\u00f9": "\u00f9", "\u00fa": "\u00fa", "\u00fb": "\u00fb", "\u00fc": "\u00fc", "\u00fd": "\u00fd", "\u00fe": "\u00fe", "\u00ff": "\u00ff"
+}
+
+# Stops the program and shows an error message that starts with "string:".
+EXPORT FUNC st_fail(msg)
+    THROW "string: " + msg
+ENDFUNC
+
+# Checks that the value is text. Gives an error if not.
+FUNC st_need(s, name)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail(name + " needs a string")
+    ENDIF
+ENDFUNC
+
+# the code number is a space character.
+EXPORT FUNC st_ws(c)
+    IF c <= 32 THEN
+        RETURN (c >= 9 AND c <= 13) OR (c >= 28 AND c <= 32)
+    ENDIF
+    RETURN c == 133 OR c == 160 OR c == 5760 OR (c >= 8192 AND c <= 8202) OR c == 8232 OR c == 8233 OR c == 8239 OR c == 8287 OR c == 12288
+ENDFUNC
+
+# Latin Extended-A (U+0100..U+017F): mostly pairs of capital and small letters
+# Gives the capital letter for an extra (non-English) letter, or the same letter.
+FUNC st_upper_ext(c)
+    IF c == 305 THEN
+        RETURN 73
+    ENDIF
+    IF c == 383 THEN
+        RETURN 83
+    ENDIF
+    IF c == 304 OR c == 312 OR c == 329 OR c == 376 THEN
+        RETURN c
+    ENDIF
+    IF c < 313 OR (c >= 330 AND c < 377) THEN
+        IF c % 2 == 1 THEN
+            RETURN c - 1
+        ENDIF
+        RETURN c
+    ENDIF
+    IF c % 2 == 0 THEN
+        RETURN c - 1
+    ENDIF
+    RETURN c
+ENDFUNC
+
+# Gives the small letter for an extra (non-English) letter, or the same letter.
+FUNC st_lower_ext(c)
+    IF c == 304 OR c == 305 OR c == 312 OR c == 329 OR c == 383 THEN
+        RETURN c
+    ENDIF
+    IF c == 376 THEN
+        RETURN 255
+    ENDIF
+    IF c < 313 OR (c >= 330 AND c < 377) THEN
+        IF c % 2 == 0 THEN
+            RETURN c + 1
+        ENDIF
+        RETURN c
+    ENDIF
+    IF c % 2 == 1 THEN
+        RETURN c + 1
+    ENDIF
+    RETURN c
+ENDFUNC
+
+# Gives the code number of the capital letter for a character.
+EXPORT FUNC st_upper_code(c)
+    IF c < 97 THEN
+        RETURN c
+    ENDIF
+    IF c <= 122 THEN
+        RETURN c - 32
+    ENDIF
+    IF c < 181 THEN
+        RETURN c
+    ENDIF
+    IF c == 181 THEN
+        RETURN 924
+    ENDIF
+    IF c >= 224 AND c <= 254 AND c != 247 THEN
+        RETURN c - 32
+    ENDIF
+    IF c == 255 THEN
+        RETURN 376
+    ENDIF
+    IF c >= 256 AND c <= 383 THEN
+        RETURN st_upper_ext(c)
+    ENDIF
+    IF c >= 945 AND c <= 971 THEN
+        IF c == 962 THEN
+            RETURN 931
+        ENDIF
+        RETURN c - 32
+    ENDIF
+    IF c == 940 THEN
+        RETURN 902
+    ENDIF
+    IF c >= 941 AND c <= 943 THEN
+        RETURN c - 37
+    ENDIF
+    IF c == 972 THEN
+        RETURN 908
+    ENDIF
+    IF c == 973 OR c == 974 THEN
+        RETURN c - 63
+    ENDIF
+    IF c >= 1072 AND c <= 1103 THEN
+        RETURN c - 32
+    ENDIF
+    IF c >= 1104 AND c <= 1119 THEN
+        RETURN c - 80
+    ENDIF
+    RETURN c
+ENDFUNC
+
+# Gives the code number of the small letter for a character.
+EXPORT FUNC st_lower_code(c)
+    IF c < 65 THEN
+        RETURN c
+    ENDIF
+    IF c <= 90 THEN
+        RETURN c + 32
+    ENDIF
+    IF c < 192 THEN
+        RETURN c
+    ENDIF
+    IF c <= 222 THEN
+        IF c == 215 THEN
+            RETURN c
+        ENDIF
+        RETURN c + 32
+    ENDIF
+    IF c >= 256 AND c <= 383 THEN
+        RETURN st_lower_ext(c)
+    ENDIF
+    IF c >= 913 AND c <= 939 AND c != 930 THEN
+        RETURN c + 32
+    ENDIF
+    IF c == 902 THEN
+        RETURN 940
+    ENDIF
+    IF c >= 904 AND c <= 906 THEN
+        RETURN c + 37
+    ENDIF
+    IF c == 908 THEN
+        RETURN 972
+    ENDIF
+    IF c == 910 OR c == 911 THEN
+        RETURN c + 63
+    ENDIF
+    IF c >= 1040 AND c <= 1071 THEN
+        RETURN c + 32
+    ENDIF
+    IF c >= 1024 AND c <= 1039 THEN
+        RETURN c + 80
+    ENDIF
+    RETURN c
+ENDFUNC
+
+# Says TRUE if the character is a letter.
+EXPORT FUNC st_alpha(c)
+    IF c < 128 THEN
+        RETURN (c >= 65 AND c <= 90) OR (c >= 97 AND c <= 122)
+    ENDIF
+    IF c < 256 THEN
+        RETURN c == 170 OR c == 181 OR c == 186 OR (c >= 192 AND c <= 214) OR (c >= 216 AND c <= 246) OR c >= 248
+    ENDIF
+    IF c < 384 THEN
+        RETURN TRUE
+    ENDIF
+    IF c >= 880 AND c <= 1023 THEN
+        RETURN c == 902 OR (c >= 904 AND c <= 906) OR c == 908 OR (c >= 910 AND c <= 929) OR (c >= 931 AND c <= 974)
+    ENDIF
+    RETURN c >= 1024 AND c <= 1119
+ENDFUNC
+
+# Says TRUE if the character is a letter that has capital and small forms.
+FUNC st_cased(c)
+    RETURN c == 223 OR st_upper_code(c) != c OR st_lower_code(c) != c
+ENDFUNC
+
+# Changes every character of the text using a function that works on code numbers.
+FUNC st_map(s, fn_code)
+    LET out = ""
+    FOR ch IN s
+        out = out + UNICODE(APPLY(fn_code, [UNICODE(ch)]))
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Changes all letters to capital letters.
+EXPORT FUNC string_upper(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("upper needs a string")
+    ENDIF
+    LET out = ""
+    FOR ch IN s
+        TRY
+            out = out + ST_UP[ch]
+        CATCH err
+            out = out + UNICODE(st_upper_code(UNICODE(ch)))
+        ENDTRY
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Changes all letters to small letters.
+EXPORT FUNC string_lower(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("lower needs a string")
+    ENDIF
+    LET out = ""
+    FOR ch IN s
+        TRY
+            out = out + ST_LOW[ch]
+        CATCH err
+            out = out + UNICODE(st_lower_code(UNICODE(ch)))
+        ENDTRY
+    ENDFOR
+    RETURN out
+ENDFUNC

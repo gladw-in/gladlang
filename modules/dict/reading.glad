@@ -1,0 +1,76 @@
+# Reads values, keys and items from a dictionary.
+
+IMPORT dc_fail, dc_eq, dict_has FROM "./helpers.glad"
+
+# Gives the value for the key, or the default if the key is missing.
+EXPORT FUNC dict_get(d, key, default)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("has needs a dict")
+    ENDIF
+    LET value = default
+    TRY
+        value = d[key]
+    CATCH err
+        value = default
+    ENDTRY
+    RETURN value
+ENDFUNC
+
+# Gives the list of keys.
+EXPORT FUNC dict_keys(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("keys needs a dict")
+    ENDIF
+    LET out = []
+    FOR k IN d
+        INSERT(out, LEN(out), k)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the list of values.
+EXPORT FUNC dict_values(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("values needs a dict")
+    ENDIF
+    LET out = []
+    FOR k IN d
+        INSERT(out, LEN(out), d[k])
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives a list of [key, value] pairs.
+EXPORT FUNC dict_items(d)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("items needs a dict")
+    ENDIF
+    LET out = []
+    FOR k IN d
+        INSERT(out, LEN(out), [k, d[k]])
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gets a value deep inside nested dictionaries by following a list of keys. Gives the default if the path is missing.
+EXPORT FUNC dict_get_path(d, path, default)
+    IF NOT (path INSTANCEOF List) THEN
+        dc_fail("get_path needs a list")
+    ENDIF
+    LET cur = d
+    FOR key IN path
+        IF NOT (cur INSTANCEOF Dict) THEN
+            RETURN default
+        ENDIF
+        IF NOT dict_has(cur, key) THEN
+            RETURN default
+        ENDIF
+        cur = cur[key]
+    ENDFOR
+    RETURN cur
+ENDFUNC
+
+# Says TRUE if two dictionaries have the same keys and values.
+EXPORT FUNC dict_equal(a, b)
+    RETURN dc_eq(a, b)
+ENDFUNC

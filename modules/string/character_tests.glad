@@ -1,0 +1,188 @@
+# Capitalize, title and swapcase, plus checks like is_alpha and is_digit.
+
+IMPORT ST_UP, ST_LOW, st_fail, st_ws, st_upper_code, st_lower_code, st_alpha, string_upper, string_lower FROM "./case_mapping.glad"
+
+# Makes the first letter capital and the rest small.
+EXPORT FUNC string_capitalize(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("capitalize needs a string")
+    ENDIF
+    IF LEN(s) == 0 THEN
+        RETURN ""
+    ENDIF
+    RETURN string_upper(s[0]) + string_lower(s[1:])
+ENDFUNC
+
+# the first letter of every word is a capital letter, the rest are small letters
+EXPORT FUNC string_title(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("title needs a string")
+    ENDIF
+    LET out = ""
+    LET prev_cased = FALSE
+    FOR ch IN s
+        LET up = ch
+        LET low = ch
+        TRY
+            up = ST_UP[ch]
+            low = ST_LOW[ch]
+        CATCH err
+            up = UNICODE(st_upper_code(UNICODE(ch)))
+            low = UNICODE(st_lower_code(UNICODE(ch)))
+        ENDTRY
+        IF up != ch OR low != ch OR ch == "\u00df" THEN
+            IF prev_cased THEN
+                out = out + low
+            ELSE
+                out = out + up
+            ENDIF
+            prev_cased = TRUE
+        ELSE
+            out = out + ch
+            prev_cased = FALSE
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Changes capital letters to small and small letters to capital.
+EXPORT FUNC string_swapcase(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("swapcase needs a string")
+    ENDIF
+    LET out = ""
+    FOR ch IN s
+        LET up = ch
+        LET low = ch
+        TRY
+            up = ST_UP[ch]
+            low = ST_LOW[ch]
+        CATCH err
+            up = UNICODE(st_upper_code(UNICODE(ch)))
+            low = UNICODE(st_lower_code(UNICODE(ch)))
+        ENDTRY
+        IF low != ch THEN
+            out = out + low
+        ELSE
+            out = out + up
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Says TRUE if the text is not empty and has only letters.
+EXPORT FUNC string_is_alpha(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_alpha needs a string")
+    ENDIF
+    IF LEN(s) == 0 THEN
+        RETURN FALSE
+    ENDIF
+    FOR ch IN s
+        IF NOT ((ch >= "a" AND ch <= "z") OR (ch >= "A" AND ch <= "Z")) THEN
+            IF NOT st_alpha(UNICODE(ch)) THEN
+                RETURN FALSE
+            ENDIF
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Says TRUE if the text is not empty and has only digits.
+EXPORT FUNC string_is_digit(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_digit needs a string")
+    ENDIF
+    IF LEN(s) == 0 THEN
+        RETURN FALSE
+    ENDIF
+    FOR ch IN s
+        IF ch < "0" OR ch > "9" THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Says TRUE if the text is not empty and has only letters and digits.
+EXPORT FUNC string_is_alnum(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_alnum needs a string")
+    ENDIF
+    IF LEN(s) == 0 THEN
+        RETURN FALSE
+    ENDIF
+    FOR ch IN s
+        IF NOT ((ch >= "a" AND ch <= "z") OR (ch >= "A" AND ch <= "Z") OR (ch >= "0" AND ch <= "9")) THEN
+            IF NOT st_alpha(UNICODE(ch)) THEN
+                RETURN FALSE
+            ENDIF
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Says TRUE if the text is not empty and has only space characters (see the notes at the top).
+EXPORT FUNC string_is_space(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_space needs a string")
+    ENDIF
+    IF LEN(s) == 0 THEN
+        RETURN FALSE
+    ENDIF
+    FOR ch IN s
+        IF NOT st_ws(UNICODE(ch)) THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# at least one letter that has a case, and no small letters
+EXPORT FUNC string_is_upper(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_upper needs a string")
+    ENDIF
+    LET seen = FALSE
+    FOR ch IN s
+        LET c = UNICODE(ch)
+        IF st_upper_code(c) != c OR c == 223 THEN
+            RETURN FALSE
+        ENDIF
+        IF st_lower_code(c) != c THEN
+            seen = TRUE
+        ENDIF
+    ENDFOR
+    RETURN seen
+ENDFUNC
+
+# at least one letter that has a case, and no capital letters
+EXPORT FUNC string_is_lower(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_lower needs a string")
+    ENDIF
+    LET seen = FALSE
+    FOR ch IN s
+        LET c = UNICODE(ch)
+        IF st_lower_code(c) != c THEN
+            RETURN FALSE
+        ENDIF
+        IF st_upper_code(c) != c OR c == 223 THEN
+            seen = TRUE
+        ENDIF
+    ENDFOR
+    RETURN seen
+ENDFUNC
+
+# Says TRUE if all characters are normal English characters (code 0 to 127).
+EXPORT FUNC string_is_ascii(s)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("is_ascii needs a string")
+    ENDIF
+    FOR ch IN s
+        IF UNICODE(ch) > 127 THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC

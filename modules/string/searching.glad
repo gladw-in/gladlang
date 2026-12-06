@@ -1,0 +1,143 @@
+# Finds, counts and checks for text inside text.
+
+IMPORT st_fail FROM "./case_mapping.glad"
+
+# start places of matches that do not overlap, at or after `from` (at most `limit`; a negative limit means all)
+EXPORT FUNC st_positions(s, sub, from, limit)
+    LET out = []
+    LET m = LEN(sub)
+    LET first = sub[0]
+    LET i = 0
+    LET skip = from
+    FOR ch IN s
+        IF skip > 0 THEN
+            skip = skip - 1
+        ELSE IF ch == first THEN
+            IF m == 1 OR s[i:i + m] == sub THEN
+                IF NOT (limit < 0 OR LEN(out) < limit) THEN
+                    RETURN out
+                ENDIF
+                INSERT(out, LEN(out), i)
+                IF limit >= 0 AND LEN(out) >= limit THEN
+                    RETURN out
+                ENDIF
+                skip = m - 1
+            ENDIF
+        ENDIF
+        i = i + 1
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# place of the first match at or after start, or -1
+EXPORT FUNC string_find_from(s, sub, start)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("find needs a string")
+    ENDIF
+    IF NOT (sub INSTANCEOF String) THEN
+        st_fail("find needs a string")
+    ENDIF
+    LET n = LEN(s)
+    LET m = LEN(sub)
+    LET i = start
+    IF i < 0 THEN
+        i = n + i
+        IF i < 0 THEN
+            i = 0
+        ENDIF
+    ENDIF
+    IF m == 0 THEN
+        IF i <= n THEN
+            RETURN i
+        ENDIF
+        RETURN -1
+    ENDIF
+    IF i > n - m THEN
+        RETURN -1
+    ENDIF
+    IF i != INT(i) THEN
+        LET probe = s[i]
+    ENDIF
+    LET first = sub[0]
+    LET idx = 0
+    LET skip = i
+    FOR ch IN s
+        IF skip > 0 THEN
+            skip = skip - 1
+        ELSE IF ch == first THEN
+            IF m == 1 OR s[idx:idx + m] == sub THEN
+                RETURN idx + (i - INT(i))
+            ENDIF
+        ENDIF
+        idx = idx + 1
+    ENDFOR
+    RETURN -1
+ENDFUNC
+
+# Gives the first place of sub in s, or -1 if not found.
+EXPORT FUNC string_find(s, sub)
+    RETURN string_find_from(s, sub, 0)
+ENDFUNC
+
+# Gives the last place of sub in s, or -1 if not found.
+EXPORT FUNC string_rfind(s, sub)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("rfind needs a string")
+    ENDIF
+    IF NOT (sub INSTANCEOF String) THEN
+        st_fail("rfind needs a string")
+    ENDIF
+    LET n = LEN(s)
+    LET m = LEN(sub)
+    LET i = n - m
+    WHILE i >= 0
+        IF s[i:i + m] == sub THEN
+            RETURN i
+        ENDIF
+        i = i - 1
+    ENDWHILE
+    RETURN -1
+ENDFUNC
+
+# Says TRUE if s has sub inside it.
+EXPORT FUNC string_contains(s, sub)
+    RETURN string_find_from(s, sub, 0) >= 0
+ENDFUNC
+
+# Says TRUE if s starts with the prefix.
+EXPORT FUNC string_starts_with(s, prefix)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("starts_with needs a string")
+    ENDIF
+    IF NOT (prefix INSTANCEOF String) THEN
+        st_fail("starts_with needs a string")
+    ENDIF
+    RETURN LEN(prefix) <= LEN(s) AND s[0:LEN(prefix)] == prefix
+ENDFUNC
+
+# Says TRUE if s ends with the suffix.
+EXPORT FUNC string_ends_with(s, suffix)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("ends_with needs a string")
+    ENDIF
+    IF NOT (suffix INSTANCEOF String) THEN
+        st_fail("ends_with needs a string")
+    ENDIF
+    LET n = LEN(s)
+    LET m = LEN(suffix)
+    RETURN m <= n AND s[n - m:n] == suffix
+ENDFUNC
+
+# number of matches that do not overlap ("" matches LEN(s) + 1 times)
+EXPORT FUNC string_count(s, sub)
+    IF NOT (s INSTANCEOF String) THEN
+        st_fail("count needs a string")
+    ENDIF
+    IF NOT (sub INSTANCEOF String) THEN
+        st_fail("count needs a string")
+    ENDIF
+    IF LEN(sub) == 0 THEN
+        RETURN LEN(s) + 1
+    ENDIF
+    RETURN LEN(st_positions(s, sub, 0, -1))
+ENDFUNC

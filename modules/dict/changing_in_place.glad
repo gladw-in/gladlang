@@ -1,0 +1,66 @@
+# Changes a dictionary directly (set default, remove, update, set by path).
+
+IMPORT dc_fail, dc_need_key, dict_has FROM "./helpers.glad"
+
+# Sets the key to the default only if the key is missing. Gives back the value.
+EXPORT FUNC dict_set_default(d, key, default)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("set_default needs a dict")
+    ENDIF
+    dc_need_key(key, "set_default")
+    IF NOT dict_has(d, key) THEN
+        d[key] = default
+    ENDIF
+    RETURN d[key]
+ENDFUNC
+
+# Removes a key and gives back its value, or the default if it was missing.
+EXPORT FUNC dict_remove(d, key, default)
+    IF dict_has(d, key) THEN
+        RETURN DELETE(d, key)
+    ENDIF
+    RETURN default
+ENDFUNC
+
+# Puts all entries of the other dictionary into this one (it changes the dictionary).
+EXPORT FUNC dict_update(d, other)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("update needs a dict")
+    ENDIF
+    IF NOT (other INSTANCEOF Dict) THEN
+        dc_fail("update needs a dict")
+    ENDIF
+    FOR k IN other
+        d[k] = other[k]
+    ENDFOR
+    RETURN d
+ENDFUNC
+
+# Sets a value deep inside nested dictionaries by following a list of keys.
+EXPORT FUNC dict_set_path(d, path, value)
+    IF NOT (d INSTANCEOF Dict) THEN
+        dc_fail("set_path needs a dict")
+    ENDIF
+    IF NOT (path INSTANCEOF List) THEN
+        dc_fail("set_path needs a list")
+    ENDIF
+    IF LEN(path) == 0 THEN
+        dc_fail("set_path needs a path with at least one key")
+    ENDIF
+    LET cur = d
+    LET i = 0
+    WHILE i < LEN(path) - 1
+        LET key = path[i]
+        dc_need_key(key, "set_path")
+        IF NOT dict_has(cur, key) THEN
+            cur[key] = {}
+        ELSE IF NOT (cur[key] INSTANCEOF Dict) THEN
+            dc_fail("set_path: " + STR(key) + " already holds something that is not a dict")
+        ENDIF
+        cur = cur[key]
+        i = i + 1
+    ENDWHILE
+    dc_need_key(path[LEN(path) - 1], "set_path")
+    cur[path[LEN(path) - 1]] = value
+    RETURN d
+ENDFUNC
