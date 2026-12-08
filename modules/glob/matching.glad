@@ -1,0 +1,137 @@
+# Checks if text matches a list of pattern tokens.
+
+IMPORT tokenize FROM "./pattern_tokens.glad"
+
+# Matches one row of tokens against one text. "*" matches anything.
+# It uses loops with one place to go back to, so it never calls itself.
+EXPORT FUNC tokens_match(prog, text)
+    LET n = LEN(text)
+    LET mode = prog["mode"]
+    # quick answers: every token except "*" uses exactly one character
+    IF mode == 1 THEN
+        RETURN text == prog["lit"]
+    ELSE IF mode == 4 THEN
+        RETURN TRUE
+    ELSE IF n < prog["min"] THEN
+        RETURN FALSE
+    ELSE IF mode == 2 THEN
+        RETURN text[n - prog["min"]:] == prog["lit"]
+    ELSE IF mode == 3 THEN
+        RETURN text[0:prog["min"]] == prog["lit"]
+    ELSE IF prog["stars"] == 0 AND n != prog["min"] THEN
+        RETURN FALSE
+    ENDIF
+    LET toks = prog["toks"]
+    LET m = LEN(toks)
+    LET ti = 0
+    LET pi = 0
+    LET star = -1
+    LET mark = 0
+    WHILE ti < n
+        IF pi < m AND toks[pi]["t"] == "star" THEN
+            star = pi
+            mark = ti
+            pi = pi + 1
+        ELSE
+            LET ok = FALSE
+            IF pi < m THEN
+                LET tk = toks[pi]
+                LET t = tk["t"]
+                IF t == "lit" THEN
+                    ok = text[ti] == tk["c"]
+                ELSE IF t == "any" THEN
+                    ok = TRUE
+                ELSE
+                    LET ch = text[ti]
+                    LET found = FALSE
+                    FOR it IN tk["items"]
+                        IF ch >= it[0] AND ch <= it[1] THEN
+                            found = TRUE
+                            BREAK
+                        ENDIF
+                    ENDFOR
+                    ok = found != tk["neg"]
+                ENDIF
+            ENDIF
+            IF ok THEN
+                ti = ti + 1
+                pi = pi + 1
+            ELSE IF star != -1 THEN
+                mark = mark + 1
+                ti = mark
+                pi = star + 1
+            ELSE
+                RETURN FALSE
+            ENDIF
+        ENDIF
+    ENDWHILE
+    WHILE pi < m AND toks[pi]["t"] == "star"
+        pi = pi + 1
+    ENDWHILE
+    RETURN pi == m
+ENDFUNC
+
+# Splits text into pieces at each "/".
+EXPORT FUNC split_slash(s)
+    LET parts = []
+    LET last = 0
+    LET i = 0
+    FOR ch IN s
+        IF ch == "/" THEN
+            INSERT(parts, LEN(parts), s[last:i])
+            last = i + 1
+        ENDIF
+        i = i + 1
+    ENDFOR
+    RETURN parts + [s[last:]]
+ENDFUNC
+
+# Path pattern: list of parts, each {"t":"dstar"} or {"t":"seg","toks":[...]}
+EXPORT FUNC compile_path(pat)
+    LET segs = []
+    FOR part IN split_slash(pat)
+        IF part == "**" THEN
+            INSERT(segs, LEN(segs), {"t": "dstar"})
+        ELSE
+            INSERT(segs, LEN(segs), {"t": "seg", "toks": tokenize(part)})
+        ENDIF
+    ENDFOR
+    RETURN segs
+ENDFUNC
+
+# Same idea with one place to go back to, one level higher: "**" is the star and a
+# part pattern is the unit that matches exactly one part of the path.
+EXPORT FUNC path_match(segs, text_segs)
+    LET sn = LEN(text_segs)
+    LET pm = LEN(segs)
+    LET si = 0
+    LET pi = 0
+    LET star = -1
+    LET mark = 0
+    WHILE si < sn
+        IF pi < pm AND segs[pi]["t"] == "dstar" THEN
+            star = pi
+            mark = si
+            pi = pi + 1
+        ELSE
+            LET ok = FALSE
+            IF pi < pm THEN
+                ok = tokens_match(segs[pi]["toks"], text_segs[si])
+            ENDIF
+            IF ok THEN
+                si = si + 1
+                pi = pi + 1
+            ELSE IF star != -1 THEN
+                mark = mark + 1
+                si = mark
+                pi = star + 1
+            ELSE
+                RETURN FALSE
+            ENDIF
+        ENDIF
+    ENDWHILE
+    WHILE pi < pm AND segs[pi]["t"] == "dstar"
+        pi = pi + 1
+    ENDWHILE
+    RETURN pi == pm
+ENDFUNC

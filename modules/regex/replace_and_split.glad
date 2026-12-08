@@ -1,0 +1,46 @@
+# Replaces text and splits text using a pattern.
+
+IMPORT re_find_all, expand, need_text FROM "./match_and_search.glad"
+
+# Replaces every match in the text with the replacement text.
+EXPORT FUNC re_replace(rx, text, repl)
+    need_text(text)
+    IF NOT (repl INSTANCEOF String) THEN
+        THROW "regex: the replacement must be a string"
+    ENDIF
+    LET out = ""
+    LET last = 0
+    # a replacement without a backslash is put in as it is
+    LET plain = TRUE
+    IF repl INSTANCEOF String THEN
+        FOR rc IN repl
+            IF rc == "\\" THEN
+                plain = FALSE
+                BREAK
+            ENDIF
+        ENDFOR
+    ELSE
+        plain = FALSE
+    ENDIF
+    FOR found IN re_find_all(rx, text)
+        IF plain THEN
+            out = out + text[last:found["start"]] + repl
+        ELSE
+            out = out + text[last:found["start"]] + expand(repl, found)
+        ENDIF
+        last = found["end"]
+    ENDFOR
+    RETURN out + text[last:]
+ENDFUNC
+
+# splits at every match, empty matches too.
+EXPORT FUNC re_split(rx, text)
+    need_text(text)
+    LET parts = []
+    LET last = 0
+    FOR found IN re_find_all(rx, text)
+        INSERT(parts, LEN(parts), text[last:found["start"]])
+        last = found["end"]
+    ENDFOR
+    RETURN parts + [text[last:]]
+ENDFUNC

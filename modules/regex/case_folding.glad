@@ -1,0 +1,90 @@
+# Helpers to match capital and small letters as the same.
+
+
+# [first capital letter code, last capital letter code, distance to the small letter]
+# Ranges of capital letters and how far each one is from its small letter. Used to ignore case.
+LET RX_CASE_BLOCKS = [[65, 90, 32], [192, 214, 32], [216, 222, 32], [913, 929, 32], [931, 937, 32], [1040, 1071, 32], [1024, 1039, 80]]
+
+# the same letter in the other case, or "" if ch has no case
+FUNC case_other(ch)
+    LET code = UNICODE(ch)
+    FOR b IN RX_CASE_BLOCKS
+        IF code >= b[0] AND code <= b[1] THEN
+            RETURN UNICODE(code + b[2])
+        ELSE IF code >= b[0] + b[2] AND code <= b[1] + b[2] THEN
+            RETURN UNICODE(code - b[2])
+        ENDIF
+    ENDFOR
+    RETURN ""
+ENDFUNC
+
+# Changes a capital letter to a small letter. Other characters stay the same.
+FUNC fold_char(ch)
+    LET code = UNICODE(ch)
+    FOR b IN RX_CASE_BLOCKS
+        IF code >= b[0] AND code <= b[1] THEN
+            RETURN UNICODE(code + b[2])
+        ENDIF
+    ENDFOR
+    RETURN ch
+ENDFUNC
+
+# Changes all capital letters in the text to small letters.
+EXPORT FUNC fold_str(s)
+    LET out = ""
+    FOR ch IN s
+        out = out + fold_char(ch)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# the items of a set, plus the same letters in the other case
+EXPORT FUNC case_expand(items)
+    LET out = items[0:]
+    FOR it IN items
+        LET lo = UNICODE(it[1])
+        LET hi = UNICODE(it[2])
+        FOR b IN RX_CASE_BLOCKS
+            LET d = b[2]
+            IF lo <= b[1] AND hi >= b[0] THEN
+                LET x = lo
+                IF b[0] > x THEN
+                    x = b[0]
+                ENDIF
+                LET y = hi
+                IF b[1] < y THEN
+                    y = b[1]
+                ENDIF
+                INSERT(out, LEN(out), ["r", UNICODE(x + d), UNICODE(y + d)])
+            ENDIF
+            IF lo <= b[1] + d AND hi >= b[0] + d THEN
+                LET x = lo
+                IF b[0] + d > x THEN
+                    x = b[0] + d
+                ENDIF
+                LET y = hi
+                IF b[1] + d < y THEN
+                    y = b[1] + d
+                ENDIF
+                INSERT(out, LEN(out), ["r", UNICODE(x - d), UNICODE(y - d)])
+            ENDIF
+        ENDFOR
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# a normal character; when ignoring case it becomes a set of two letters
+EXPORT FUNC mk_lit(st, ch)
+    IF st["f"]["i"] THEN
+        LET other = case_other(ch)
+        IF other != "" THEN
+            RETURN {"t": "set", "neg": FALSE, "items": [["r", ch, ch], ["r", other, other]]}
+        ENDIF
+    ENDIF
+    RETURN {"t": "lit", "c": ch}
+ENDFUNC
+
+# The last step of every match. It accepts the match where it ended.
+EXPORT LET RX_DONE = FUNC(p, c)
+RETURN [p, c]
+ENDFUNC

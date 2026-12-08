@@ -1,0 +1,300 @@
+# Compiles patterns and gives the main match, fullmatch and search functions.
+
+IMPORT parse_alt FROM "./groups_and_alternation.glad"
+IMPORT m FROM "./matching.glad"
+IMPORT is_digit, escape_literal FROM "./parsing_helpers.glad"
+
+# Reads the pattern with the flags and builds the compiled regex.
+FUNC compile_with(pattern, flags)
+    LET f = {"i": FALSE, "m": FALSE, "s": FALSE, "x": FALSE}
+    FOR ch IN flags
+        IF ch == "i" OR ch == "m" OR ch == "s" OR ch == "x" THEN
+            f[ch] = TRUE
+        ELSE IF ch != "a" AND ch != "u" THEN
+            THROW "regex: unknown flag '" + ch + "' (use i, m, s, x, a or u)"
+        ENDIF
+    ENDFOR
+    LET st = {"p": pattern, "i": 0, "ng": 0, "f": f, "names": [], "open": [], "gstart": 0}
+    LET ast = parse_alt(st)
+    IF st["i"] < LEN(pattern) THEN
+        THROW "regex: unbalanced ) at position " + STR(st["i"])
+    ENDIF
+    RETURN {"ast": ast, "groups": st["ng"], "pattern": pattern, "names": st["names"]}
+ENDFUNC
+
+# Compiles a pattern into a regex you can use again and again.
+EXPORT FUNC re_compile(pattern)
+    RETURN compile_with(pattern, "")
+ENDFUNC
+
+# flags is text made of i (ignore case), m (multiline), s (dot matches newline),
+# x (verbose), a and u (accepted, no effect), for example re_compile_flags("^a.c$", "im")
+EXPORT FUNC re_compile_flags(pattern, flags)
+    RETURN compile_with(pattern, flags)
+ENDFUNC
+
+# patterns given as text are compiled once and remembered
+LET RX_CACHE = {}
+
+# Gives a compiled regex. If given text, it compiles it (or takes it from the cache).
+FUNC as_regex(rx)
+    IF rx INSTANCEOF String THEN
+        LET hit = NULL
+        TRY
+            hit = RX_CACHE[rx]
+        CATCH err
+            hit = NULL
+        ENDTRY
+        IF hit != NULL THEN
+            RETURN hit
+        ENDIF
+        LET fresh = re_compile(rx)
+        IF LEN(RX_CACHE) >= 256 THEN
+            RX_CACHE = {}
+        ENDIF
+        RX_CACHE[rx] = fresh
+        RETURN fresh
+    ENDIF
+    RETURN rx
+ENDFUNC
+
+# Makes the match result with start, end, text and groups.
+FUNC build_match(rx, text, start, result)
+    LET caps = result[1]
+    LET groups = [NULL] * rx["groups"]
+    LET gi = 0
+    FOR g IN groups
+        IF caps[2 * gi + 2] != NULL THEN
+            groups[gi] = text[caps[2 * gi + 2]:caps[2 * gi + 3]]
+        ENDIF
+        gi = gi + 1
+    ENDFOR
+    LET found = {"start": start, "end": result[0], "text": text[start:result[0]], "groups": groups}
+    IF LEN(rx["names"]) > 0 THEN
+        LET named = {}
+        FOR pair IN rx["names"]
+            named[pair[0]] = groups[pair[1] - 1]
+        ENDFOR
+        found["named"] = named
+    ENDIF
+    RETURN found
+ENDFUNC
+
+# the text of group key (0 = the whole match, 1, 2 ... or a group name); NULL if it did not take part
+EXPORT FUNC re_group(found, key)
+    IF key INSTANCEOF String THEN
+        LET v = NULL
+        LET ok = TRUE
+        TRY
+            v = found["named"][key]
+        CATCH err
+            ok = FALSE
+        ENDTRY
+        IF NOT ok THEN
+            THROW "regex: no such group '" + key + "'"
+        ENDIF
+        RETURN v
+    ENDIF
+    IF key == 0 THEN
+        RETURN found["text"]
+    ENDIF
+    IF key >= 1 AND key <= LEN(found["groups"]) THEN
+        RETURN found["groups"][key - 1]
+    ENDIF
+    THROW "regex: no such group " + STR(key)
+ENDFUNC
+
+# Makes an empty list for group results (all NULL).
+FUNC empty_caps(rx)
+    RETURN [NULL] * (2 * (rx["groups"] + 1))
+ENDFUNC
+
+# Tries to match the regex at one exact place in the text.
+FUNC match_at(rx, text, start, must_end, must_advance)
+    LET done = FUNC(p, c)
+    IF must_end AND p != LEN(text) THEN
+        RETURN NULL
+    ENDIF
+    IF must_advance AND p == start THEN
+        RETURN NULL
+    ENDIF
+    RETURN [p, c]
+ENDFUNC
+LET result = m(rx["ast"], text, start, empty_caps(rx), done)
+IF result == NULL THEN
+    RETURN NULL
+ENDIF
+RETURN build_match(rx, text, start, result)
+ENDFUNC
+
+# Stops with a clear error when the text is not a string.
+EXPORT FUNC need_text(text)
+    IF NOT (text INSTANCEOF String) THEN
+        THROW "regex: the text must be a string"
+    ENDIF
+ENDFUNC
+
+# Matches the regex at the start of the text. Gives a match or NULL.
+EXPORT FUNC re_match(rx, text)
+    need_text(text)
+    RETURN match_at(as_regex(rx), text, 0, FALSE, FALSE)
+ENDFUNC
+
+# Matches the regex against the whole text. Gives a match or NULL.
+EXPORT FUNC re_fullmatch(rx, text)
+    need_text(text)
+    RETURN match_at(as_regex(rx), text, 0, TRUE, FALSE)
+ENDFUNC
+
+# the character that every match must start with, or NULL if it is not known
+FUNC first_lit(node)
+    LET t = node["t"]
+    IF t == "lit" THEN
+        RETURN node["c"]
+    ELSE IF t == "seq" THEN
+        IF LEN(node["items"]) > 0 THEN
+            RETURN first_lit(node["items"][0])
+        ENDIF
+    ELSE IF t == "grp" THEN
+        RETURN first_lit(node["n"])
+    ELSE IF t == "rep" THEN
+        IF node["lo"] >= 1 THEN
+            RETURN first_lit(node["n"])
+        ENDIF
+    ENDIF
+    RETURN NULL
+ENDFUNC
+
+# first_must_advance: right after an empty match, the try at the SAME
+# place must give a match that is not empty.
+# Looks for a match at each place, starting from a place in the text.
+FUNC search_from(rx, text, from, first_must_advance)
+    LET tlen = LEN(text)
+    LET ast = rx["ast"]
+    LET caps0 = empty_caps(rx)
+    LET want = first_lit(ast)
+    LET done = FUNC(p, c)
+    RETURN [p, c]
+ENDFUNC
+LET done_advance = FUNC(p, c)
+IF p == from THEN
+    RETURN NULL
+ENDIF
+RETURN [p, c]
+ENDFUNC
+LET start = from
+WHILE start <= tlen
+    IF want != NULL AND (start >= tlen OR text[start] != want) THEN
+        start = start + 1
+        CONTINUE
+    ENDIF
+    LET result = NULL
+    IF first_must_advance AND start == from THEN
+        result = m(ast, text, start, caps0, done_advance)
+    ELSE
+        result = m(ast, text, start, caps0, done)
+    ENDIF
+    IF result != NULL THEN
+        RETURN build_match(rx, text, start, result)
+    ENDIF
+    start = start + 1
+ENDWHILE
+RETURN NULL
+ENDFUNC
+
+# Finds the first match anywhere in the text. Gives a match or NULL.
+EXPORT FUNC re_search(rx, text)
+    need_text(text)
+    RETURN search_from(as_regex(rx), text, 0, FALSE)
+ENDFUNC
+
+# Gives a list of all matches in the text.
+EXPORT FUNC re_find_all(rx, text)
+    need_text(text)
+    LET rgx = as_regex(rx)
+    LET out = []
+    LET pos = 0
+    LET adv = FALSE
+    WHILE pos <= LEN(text)
+        LET found = search_from(rgx, text, pos, adv)
+        IF found == NULL THEN
+            BREAK
+        ENDIF
+        INSERT(out, LEN(out), found)
+        pos = found["end"]
+        adv = found["end"] == found["start"]
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Builds the replacement text. It fills in \1, \g<1> and \g<name>.
+EXPORT FUNC expand(repl, found)
+    LET out = ""
+    LET i = 0
+    WHILE i < LEN(repl)
+        LET c = repl[i]
+        IF c == "\\" AND i + 1 < LEN(repl) THEN
+            LET d = repl[i + 1]
+            IF is_digit(d) THEN
+                LET g = INT(d)
+                IF g == 0 THEN
+                    out = out + found["text"]
+                ELSE IF g <= LEN(found["groups"]) THEN
+                    IF found["groups"][g - 1] != NULL THEN
+                        out = out + found["groups"][g - 1]
+                    ENDIF
+                ELSE
+                    THROW "regex: invalid group reference \\" + d
+                ENDIF
+                i = i + 2
+            ELSE IF d == "g" THEN
+                # \g<name> or \g<number>
+                IF i + 2 >= LEN(repl) OR repl[i + 2] != "<" THEN
+                    THROW "regex: missing < after \\g"
+                ENDIF
+                LET j = i + 3
+                LET name = ""
+                WHILE j < LEN(repl) AND repl[j] != ">"
+                    name = name + repl[j]
+                    j = j + 1
+                ENDWHILE
+                IF j >= LEN(repl) THEN
+                    THROW "regex: missing > after \\g<"
+                ENDIF
+                IF name == "" THEN
+                    THROW "regex: missing group name"
+                ENDIF
+                LET numeric = TRUE
+                FOR ch IN name
+                    IF NOT is_digit(ch) THEN
+                        numeric = FALSE
+                    ENDIF
+                ENDFOR
+                LET val = NULL
+                IF numeric THEN
+                    LET gn = INT(name)
+                    IF gn == 0 THEN
+                        val = found["text"]
+                    ELSE IF gn <= LEN(found["groups"]) THEN
+                        val = found["groups"][gn - 1]
+                    ELSE
+                        THROW "regex: invalid group reference " + name
+                    ENDIF
+                ELSE
+                    val = re_group(found, name)
+                ENDIF
+                IF val != NULL THEN
+                    out = out + val
+                ENDIF
+                i = j + 1
+            ELSE
+                out = out + escape_literal(d)
+                i = i + 2
+            ENDIF
+        ELSE
+            out = out + c
+            i = i + 1
+        ENDIF
+    ENDWHILE
+    RETURN out
+ENDFUNC

@@ -1,0 +1,50 @@
+#  regex.glad - a regex engine that backtracks, written in GladLang
+#
+#  Uses      Only the existing language features (no native built-ins).
+#
+#  Supported : normal characters, . [abc] [^a-z] \d \w \s \D \W \S \b \B \A \Z
+#              ^ $  * + ? {n} {n,} {n,m}  lazy forms (*? +? ??)
+#              possessive forms (*+ ++ ?+ {n,m}+) and atomic groups (?>...), which never go back
+#              groups ( ) (?: )  choice |  escapes \n \t \r \. \0 \012
+#              named groups (?P<n>...)   comments (?#...)
+#              backreferences \1 .. \99 and (?P=name)
+#              lookahead (?=...) (?!...)  lookbehind (?<=...) (?<!...)
+#                (a lookbehind must have a fixed width)
+#              flags  i (ignore case)  m (multiline)  s (dot matches \n)
+#                     x (verbose: spaces and # comments in the pattern)
+#                     a, u (accepted, but they do nothing: \d \w \s are always ASCII)
+#                inline : (?i) at the very start, or only for a part: (?i:...) (?-i:...)
+#                by name: re_compile_flags(pattern, "im")
+#              Ignoring case works for ASCII, Latin-1, Greek and Cyrillic letters.
+#  Not supported: conditionals (?(1)a|b), \p{..} classes, the L flag.
+#  Notes      : re_split also splits at empty matches, so
+#               re_split("(?<=,)", "a,b") gives ["a,", "b"]. A repeat sign cannot
+#               come after ^ $ \A \Z \b \B, and {n} with nothing before it is an
+#               error. Unknown letter escapes (\p, \k ...) match
+#               the letter itself.
+#
+#  In pattern texts, write every backslash twice: "\\d+" means \d+
+#
+#  Functions
+#    re_compile(pattern)            -> compiled regex
+#    re_compile_flags(pattern, f)   -> compiled regex; f is text like "im"
+#    re_search(rx, text)            -> match or NULL (the first match anywhere)
+#    re_match(rx, text)             -> match or NULL (must start at 0)
+#    re_fullmatch(rx, text)         -> match or NULL (must cover the whole text)
+#    re_find_all(rx, text)          -> list of matches
+#    re_replace(rx, text, repl)     -> new text ("\\1", "\\g<1>", "\\g<n>")
+#    re_split(rx, text)             -> list of texts
+#    re_group(m, key)               -> text of group key (0, 1, 2 ... or a name)
+#  A match is {"start", "end", "text", "groups"} (a group that did not match = NULL);
+#  when the pattern has named groups it also has "named": {name: text}.
+#  Test results with  m == NULL  (or IF m THEN), NOT  m IS NULL :  IS compares
+#  the identity of objects and NULLs get copied, so IS NULL cannot be trusted here.
+#  rx can be a compiled regex or a pattern text.
+
+
+
+IMPORT re_compile, re_compile_flags, re_group, re_match, re_fullmatch, re_search, re_find_all FROM "./match_and_search.glad"
+EXPORT re_compile, re_compile_flags, re_group, re_match, re_fullmatch, re_search, re_find_all
+
+IMPORT re_replace, re_split FROM "./replace_and_split.glad"
+EXPORT re_replace, re_split

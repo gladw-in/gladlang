@@ -1,0 +1,303 @@
+# Small helpers for reading a pattern (characters, escapes, [..] sets, back references).
+
+IMPORT case_expand, mk_lit FROM "./case_folding.glad"
+
+# Looks at the next character of the pattern without moving.
+EXPORT FUNC peek(st)
+    IF st["i"] < LEN(st["p"]) THEN
+        RETURN st["p"][st["i"]]
+    ENDIF
+    RETURN ""
+ENDFUNC
+
+# Reads the next character of the pattern and moves forward.
+EXPORT FUNC next_char(st)
+    IF st["i"] >= LEN(st["p"]) THEN
+        THROW "regex: unexpected end of pattern"
+    ENDIF
+    LET c = st["p"][st["i"]]
+    st["i"] = st["i"] + 1
+    RETURN c
+ENDFUNC
+
+# Says TRUE if the character is 0 to 9.
+EXPORT FUNC is_digit(c)
+    RETURN c != "" AND c >= "0" AND c <= "9"
+ENDFUNC
+
+# Says TRUE if the character is an octal digit (0 to 7).
+FUNC is_oct(c)
+    RETURN c != "" AND c >= "0" AND c <= "7"
+ENDFUNC
+
+# Says TRUE if the character can start a group name (a letter or "_").
+FUNC is_name_start(c)
+    RETURN c != "" AND ((c >= "a" AND c <= "z") OR (c >= "A" AND c <= "Z") OR c == "_")
+ENDFUNC
+
+# The blank characters skipped in verbose mode.
+LET RX_BLANKS = [" ", "\t", "\n", "\r", UNICODE(11), UNICODE(12)]
+
+# In verbose mode, skips blanks and # comments in the pattern.
+EXPORT FUNC skip_ws(st)
+    WHILE TRUE
+        LET c = peek(st)
+        IF c == "#" THEN
+            WHILE st["i"] < LEN(st["p"]) AND st["p"][st["i"]] != "\n"
+                st["i"] = st["i"] + 1
+            ENDWHILE
+        ELSE
+            LET blank = FALSE
+            FOR w IN RX_BLANKS
+                IF c == w THEN
+                    blank = TRUE
+                    BREAK
+                ENDIF
+            ENDFOR
+            IF NOT blank THEN
+                RETURN NULL
+            ENDIF
+            st["i"] = st["i"] + 1
+        ENDIF
+    ENDWHILE
+ENDFUNC
+
+# Says TRUE if the character is a letter, digit or "_".
+EXPORT FUNC is_word_char(c)
+    IF c == "" THEN
+        RETURN FALSE
+    ENDIF
+    RETURN (c >= "a" AND c <= "z") OR (c >= "A" AND c <= "Z") OR (c >= "0" AND c <= "9") OR c == "_"
+ENDFUNC
+
+# Gives the character ranges for a class letter like d, w or s.
+FUNC class_items(k)
+    IF k == "d" THEN
+        RETURN [["r", "0", "9"]]
+    ELSE IF k == "w" THEN
+        RETURN [["r", "a", "z"], ["r", "A", "Z"], ["r", "0", "9"], ["r", "_", "_"]]
+    ENDIF
+    RETURN [["r", " ", " "], ["r", "\t", "\t"], ["r", "\n", "\n"], ["r", "\r", "\r"]]
+ENDFUNC
+
+# Gives the real character for an escape like \n or \t.
+EXPORT FUNC escape_literal(e)
+    IF e == "n" THEN
+        RETURN "\n"
+    ELSE IF e == "t" THEN
+        RETURN "\t"
+    ELSE IF e == "r" THEN
+        RETURN "\r"
+    ENDIF
+    RETURN e
+ENDFUNC
+
+# Says TRUE if the letter after "\" is d, w or s.
+FUNC is_class_letter(e)
+    RETURN e == "d" OR e == "w" OR e == "s"
+ENDFUNC
+
+# Says TRUE if the letter after "\" is D, W or S.
+FUNC is_neg_class_letter(e)
+    RETURN e == "D" OR e == "W" OR e == "S"
+ENDFUNC
+
+# Changes D, W or S to d, w or s.
+FUNC lower_of_class(e)
+    IF e == "D" THEN
+        RETURN "d"
+    ELSE IF e == "W" THEN
+        RETURN "w"
+    ENDIF
+    RETURN "s"
+ENDFUNC
+
+# Reads a [...] set from the pattern.
+EXPORT FUNC parse_set(st)
+    LET neg = FALSE
+    IF peek(st) == "^" THEN
+        neg = TRUE
+        st["i"] = st["i"] + 1
+    ENDIF
+    LET items = []
+    LET first = TRUE
+    WHILE TRUE
+        LET c = next_char(st)
+        IF c == "]" AND NOT first THEN
+            BREAK
+        ENDIF
+        first = FALSE
+        LET lo = c
+        LET is_range_start = TRUE
+        IF c == "\\" THEN
+            LET e = next_char(st)
+            IF is_class_letter(e) THEN
+                items = items + class_items(e)
+                is_range_start = FALSE
+            ELSE IF is_neg_class_letter(e) THEN
+                THROW "regex: \\" + e + " is not supported inside [...]"
+            ELSE
+                lo = escape_literal(e)
+            ENDIF
+        ENDIF
+        IF is_range_start THEN
+            LET hi = lo
+            IF peek(st) == "-" AND st["i"] + 1 < LEN(st["p"]) AND st["p"][st["i"] + 1] != "]" THEN
+                st["i"] = st["i"] + 1
+                LET h = next_char(st)
+                IF h == "\\" THEN
+                    h = escape_literal(next_char(st))
+                ENDIF
+                hi = h
+                IF hi < lo THEN
+                    THROW "regex: bad character range " + lo + "-" + hi
+                ENDIF
+            ENDIF
+            items = items + [["r", lo, hi]]
+        ENDIF
+    ENDWHILE
+    IF st["f"]["i"] THEN
+        items = case_expand(items)
+    ENDIF
+    RETURN {"t": "set", "neg": neg, "items": items}
+ENDFUNC
+
+# Says TRUE if the group is still open (not closed yet).
+FUNC is_open_group(st, g)
+    FOR o IN st["open"]
+        IF o == g THEN
+            RETURN TRUE
+        ENDIF
+    ENDFOR
+    RETURN FALSE
+ENDFUNC
+
+# Makes a node that matches the same text as an earlier group.
+EXPORT FUNC mk_bref(st, g)
+    IF g > st["ng"] THEN
+        THROW "regex: invalid group reference " + STR(g)
+    ENDIF
+    IF is_open_group(st, g) THEN
+        THROW "regex: cannot refer to an open group"
+    ENDIF
+    RETURN {"t": "bref", "g": g, "ci": st["f"]["i"]}
+ENDFUNC
+
+# \1 .. \99 is a group reference; \0, \012 and \123 are octal escapes
+FUNC parse_backref(st, d1)
+    LET digits = d1
+    IF is_digit(peek(st)) THEN
+        LET d2 = next_char(st)
+        digits = digits + d2
+        IF is_oct(d1) AND is_oct(d2) AND is_oct(peek(st)) THEN
+            LET d3 = next_char(st)
+            LET v = INT(d1) * 64 + INT(d2) * 8 + INT(d3)
+            IF v > 255 THEN
+                THROW "regex: octal escape value \\" + digits + d3 + " outside of range 0-0o377"
+            ENDIF
+            RETURN mk_lit(st, UNICODE(v))
+        ENDIF
+    ENDIF
+    RETURN mk_bref(st, INT(digits))
+ENDFUNC
+
+# Reads an escape that starts with "\" from the pattern.
+EXPORT FUNC parse_escape(st)
+    LET e = next_char(st)
+    IF is_class_letter(e) THEN
+        RETURN {"t": "set", "neg": FALSE, "items": class_items(e)}
+    ELSE IF is_neg_class_letter(e) THEN
+        RETURN {"t": "set", "neg": TRUE, "items": class_items(lower_of_class(e))}
+    ELSE IF e == "b" THEN
+        RETURN {"t": "wordb", "neg": FALSE}
+    ELSE IF e == "B" THEN
+        RETURN {"t": "wordb", "neg": TRUE}
+    ELSE IF e == "A" THEN
+        RETURN {"t": "bol", "ml": FALSE}
+    ELSE IF e == "Z" THEN
+        RETURN {"t": "eos"}
+    ELSE IF e == "0" THEN
+        LET v = 0
+        LET n = 0
+        WHILE n < 2 AND is_oct(peek(st))
+            v = v * 8 + INT(next_char(st))
+            n = n + 1
+        ENDWHILE
+        RETURN mk_lit(st, UNICODE(v))
+    ELSE IF is_digit(e) THEN
+        RETURN parse_backref(st, e)
+    ENDIF
+    RETURN mk_lit(st, escape_literal(e))
+ENDFUNC
+
+# the text up to the stop character (the stop character is used up)
+EXPORT FUNC read_name(st, stop)
+    LET name = ""
+    WHILE TRUE
+        LET c = next_char(st)
+        IF c == stop THEN
+            BREAK
+        ENDIF
+        name = name + c
+    ENDWHILE
+    LET ok = is_name_start(name[0:1])
+    FOR ch IN name
+        IF NOT is_word_char(ch) THEN
+            ok = FALSE
+        ENDIF
+    ENDFOR
+    IF NOT ok THEN
+        THROW "regex: bad group name '" + name + "'"
+    ENDIF
+    RETURN name
+ENDFUNC
+
+# Gives the number of the group that has this name.
+EXPORT FUNC group_of_name(st, name)
+    FOR pair IN st["names"]
+        IF pair[0] == name THEN
+            RETURN pair[1]
+        ENDIF
+    ENDFOR
+    THROW "regex: unknown group name '" + name + "'"
+ENDFUNC
+
+# Gives the fixed width of a node. Used for lookbehind, which needs a fixed width.
+EXPORT FUNC node_width(node)
+    LET t = node["t"]
+    IF t == "lit" OR t == "any" OR t == "set" THEN
+        RETURN 1
+    ELSE IF t == "seq" THEN
+        LET total = 0
+        FOR it IN node["items"]
+            LET w = node_width(it)
+            IF w < 0 THEN
+                RETURN -1
+            ENDIF
+            total = total + w
+        ENDFOR
+        RETURN total
+    ELSE IF t == "alt" THEN
+        LET first = node_width(node["b"][0])
+        FOR br IN node["b"]
+            IF node_width(br) != first THEN
+                RETURN -1
+            ENDIF
+        ENDFOR
+        RETURN first
+    ELSE IF t == "rep" THEN
+        IF node["hi"] == node["lo"] THEN
+            LET w = node_width(node["n"])
+            IF w < 0 THEN
+                RETURN -1
+            ENDIF
+            RETURN w * node["lo"]
+        ENDIF
+        RETURN -1
+    ELSE IF t == "grp" OR t == "atomic" THEN
+        RETURN node_width(node["n"])
+    ELSE IF t == "bref" THEN
+        RETURN -1
+    ENDIF
+    RETURN 0
+ENDFUNC

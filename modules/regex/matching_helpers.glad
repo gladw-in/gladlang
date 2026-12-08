@@ -1,0 +1,56 @@
+# Small helpers for matching (character sets, single characters, back references).
+
+IMPORT fold_str FROM "./case_folding.glad"
+
+# m(node, text, pos, caps, k): try to match node at pos. If it works, call k (the rest
+# of the pattern) with the new place and groups. NULL means go back and try another way.
+# Says TRUE if the character is inside the set.
+FUNC in_set(node, ch)
+    FOR it IN node["items"]
+        IF ch >= it[1] AND ch <= it[2] THEN
+            RETURN NOT node["neg"]
+        ENDIF
+    ENDFOR
+    RETURN node["neg"]
+ENDFUNC
+
+# Says TRUE if the node always matches exactly one character.
+EXPORT FUNC is_single(node)
+    LET t = node["t"]
+    RETURN t == "lit" OR t == "any" OR t == "set"
+ENDFUNC
+
+# Says TRUE if the one-character node matches the character at this place.
+EXPORT FUNC single_ok(node, text, pos)
+    IF pos >= LEN(text) THEN
+        RETURN FALSE
+    ENDIF
+    LET t = node["t"]
+    LET ch = text[pos]
+    IF t == "lit" THEN
+        RETURN ch == node["c"]
+    ELSE IF t == "any" THEN
+        RETURN node["nl"] OR ch != "\n"
+    ENDIF
+    RETURN in_set(node, ch)
+ENDFUNC
+
+# \1 and (?P=name): the same text that the group matched
+EXPORT FUNC m_bref(node, text, pos, caps, k)
+    LET g = node["g"]
+    IF caps[2 * g] == NULL THEN
+        RETURN NULL
+    ENDIF
+    LET s = caps[2 * g]
+    LET e = caps[2 * g + 1]
+    LET n = e - s
+    IF pos + n > LEN(text) THEN
+        RETURN NULL
+    ENDIF
+    LET was = text[s:e]
+    LET here = text[pos:pos + n]
+    IF was == here OR (node["ci"] AND fold_str(was) == fold_str(here)) THEN
+        RETURN k(pos + n, caps)
+    ENDIF
+    RETURN NULL
+ENDFUNC

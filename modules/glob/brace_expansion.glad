@@ -1,0 +1,55 @@
+# Turns a pattern with {a,b} into separate patterns.
+
+
+# Helper for brace expansion. Turns {a,b} into separate patterns.
+EXPORT FUNC expand_from(pat, start)
+    LET n = LEN(pat)
+    LET i = start
+    WHILE i < n
+        LET c = pat[i]
+        IF c == "\\" THEN
+            i = i + 2
+        ELSE IF c == "{" THEN
+            # look for the matching "}" and the commas on the top level in between
+            LET depth = 1
+            LET j = i + 1
+            LET commas = []
+            LET close = -1
+            WHILE j < n AND close == -1
+                LET d = pat[j]
+                IF d == "\\" THEN
+                    j = j + 1
+                ELSE IF d == "{" THEN
+                    depth = depth + 1
+                ELSE IF d == "}" THEN
+                    depth = depth - 1
+                    IF depth == 0 THEN
+                        close = j
+                    ENDIF
+                ELSE IF d == "," AND depth == 1 THEN
+                    commas = commas + [j]
+                ENDIF
+                j = j + 1
+            ENDWHILE
+            IF close != -1 AND LEN(commas) > 0 THEN
+                LET prefix = pat[0:i]
+                LET suffix = pat[close + 1:]
+                LET results = []
+                LET prev = i + 1
+                FOR cp IN commas
+                    results = results + expand_from(prefix + pat[prev:cp] + suffix, i)
+                    prev = cp + 1
+                ENDFOR
+                results = results + expand_from(prefix + pat[prev:close] + suffix, i)
+                IF LEN(results) > 1000 THEN
+                    THROW "glob: brace expansion produces too many patterns"
+                ENDIF
+                RETURN results
+            ENDIF
+            i = i + 1
+        ELSE
+            i = i + 1
+        ENDIF
+    ENDWHILE
+    RETURN [pat]
+ENDFUNC

@@ -1,0 +1,41 @@
+#  glob.glad - wildcard (glob) matching, written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Access    Only glob_files touches the disk (it uses LIST_DIR and IS_DIR). All other
+#            functions only match text.
+#
+#  Pattern rules
+#    *        any number of characters (even none)
+#    ?        exactly one character
+#    [abc]    one of a, b, c          [a-z]   a range
+#    [!abc]   none of a, b, c         [^abc]  the same (shell style)
+#    \x       the character x itself (so \* matches a star)
+#    {a,b}    choices, only when braces=TRUE (they can be inside each other)
+#  A "[" with no closing "]" is just a normal "[".
+#
+#  Path mode (path=TRUE): the text and the pattern are split at "/".
+#    *  ?  [..]  never match a "/", so  *.txt  does not go into
+#    sub-folders. A whole part  **  matches zero or more
+#    folders:  **/*.txt  matches  a.txt  and  x/y/a.txt.
+#
+#  Functions
+#    glob_match(pattern, text)                     -> TRUE or FALSE
+#    glob_test(pattern, text, path, ignore_case, braces)
+#    glob_filter(pattern, names, path, ignore_case, braces) -> list
+#    glob_expand_braces(pattern)                   -> list of patterns
+#    glob_has_magic(pattern)                       -> TRUE or FALSE
+#    glob_escape(text)                             -> a pattern that matches the text
+#    glob_files(pattern, root)                     -> sorted list of paths under root
+#                                                     that match the pattern (path mode,
+#                                                     braces on, case matters)
+#  glob_files needs file access (GLADLANG_FILE_ACCESS=1). If root is "" it uses the
+#  current folder. The paths it gives are relative to root and use "/".
+#  Files and folders both match, and names that start with a dot are included.
+#  Without a "**" part, it only looks as deep as the pattern has parts.
+#  ignore_case only changes the English letters A to Z.
+#  Matching uses loops, not calls to itself for each character, so long text is safe.
+
+
+
+IMPORT glob_match, glob_test, glob_filter, glob_expand_braces, glob_has_magic, glob_escape, glob_files FROM "./public_api.glad"
+EXPORT glob_match, glob_test, glob_filter, glob_expand_braces, glob_has_magic, glob_escape, glob_files

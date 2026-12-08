@@ -1,0 +1,21 @@
+# Letter lists and a helper to ignore capital letters.
+
+
+# All capital letters A to Z.
+LET UPPER_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+# All small letters a to z.
+LET LOWER_LETTERS = "abcdefghijklmnopqrstuvwxyz"
+
+# Changes capital letters to small letters, so matching can ignore case.
+EXPORT FUNC fold(s)
+    LET out = ""
+    FOR ch IN s
+        IF ch >= "A" AND ch <= "Z" THEN
+            out = out + UNICODE(UNICODE(ch) + 32)
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC

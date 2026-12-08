@@ -1,0 +1,126 @@
+# Breaks a pattern into tokens, like *, ? and [a-z].
+
+
+# i is the place just after "[". Gives [setNode, nextIndex], or NULL if there is no closing "]".
+# Reads a [...] group in the pattern, like [a-z] or [!abc].
+FUNC parse_class(pat, i)
+    LET n = LEN(pat)
+    LET neg = FALSE
+    IF i < n AND (pat[i] == "!" OR pat[i] == "^") THEN
+        neg = TRUE
+        i = i + 1
+    ENDIF
+    LET items = []
+    LET first = TRUE
+    WHILE TRUE
+        IF i >= n THEN
+            RETURN NULL
+        ENDIF
+        LET c = pat[i]
+        IF c == "]" AND NOT first THEN
+            RETURN [{"t": "set", "neg": neg, "items": items}, i + 1]
+        ENDIF
+        first = FALSE
+        i = i + 1
+        IF c == "\\" AND i < n THEN
+            c = pat[i]
+            i = i + 1
+        ENDIF
+        LET hi = c
+        IF i + 1 < n AND pat[i] == "-" AND pat[i + 1] != "]" THEN
+            hi = pat[i + 1]
+            i = i + 2
+            IF hi == "\\" AND i < n THEN
+                hi = pat[i]
+                i = i + 1
+            ENDIF
+        ENDIF
+        INSERT(items, LEN(items), [c, hi])
+    ENDWHILE
+ENDFUNC
+
+# Breaks a pattern into small parts (tokens) like letters, "?", "*" and groups.
+FUNC tokenize_raw(pat)
+    LET toks = []
+    LET i = 0
+    LET n = LEN(pat)
+    WHILE i < n
+        LET c = pat[i]
+        i = i + 1
+        IF c == "*" THEN
+            LET last = ""
+            IF LEN(toks) > 0 THEN
+                last = toks[LEN(toks) - 1]["t"]
+            ENDIF
+            IF last != "star" THEN
+                INSERT(toks, LEN(toks), {"t": "star"})
+            ENDIF
+        ELSE IF c == "?" THEN
+            INSERT(toks, LEN(toks), {"t": "any"})
+        ELSE IF c == "[" THEN
+            LET r = parse_class(pat, i)
+            IF r == NULL THEN
+                INSERT(toks, LEN(toks), {"t": "lit", "c": "["})
+            ELSE
+                INSERT(toks, LEN(toks), r[0])
+                i = r[1]
+            ENDIF
+        ELSE IF c == "\\" AND i < n THEN
+            INSERT(toks, LEN(toks), {"t": "lit", "c": pat[i]})
+            i = i + 1
+        ELSE
+            INSERT(toks, LEN(toks), {"t": "lit", "c": c})
+        ENDIF
+    ENDWHILE
+    RETURN toks
+ENDFUNC
+
+# Remembers patterns that were already broken into tokens, to save time.
+LET TOK_CACHE = {}
+
+# Same as tokenize_raw, but it remembers the answer so the work is done only once.
+EXPORT FUNC tokenize(pat)
+    IF pat INSTANCEOF String THEN
+        LET hit = NULL
+        TRY
+            hit = TOK_CACHE[pat]
+        CATCH err
+            hit = NULL
+        ENDTRY
+        IF hit != NULL THEN
+            RETURN hit
+        ENDIF
+    ENDIF
+    LET toks = tokenize_raw(pat)
+    LET m = LEN(toks)
+    LET lits = 0
+    LET stars = 0
+    LET text = ""
+    FOR tk IN toks
+        IF tk["t"] == "lit" THEN
+            lits = lits + 1
+            text = text + tk["c"]
+        ELSE IF tk["t"] == "star" THEN
+            stars = stars + 1
+        ENDIF
+    ENDFOR
+    # mode 0: general, 1: only normal characters, 2: "*" then normal characters, 3: normal characters then "*", 4: just "*"
+    LET mode = 0
+    IF lits == m THEN
+        mode = 1
+    ELSE IF m == 1 AND stars == 1 THEN
+        mode = 4
+    ELSE IF m >= 2 AND lits == m - 1 AND toks[0]["t"] == "star" THEN
+        mode = 2
+    ELSE IF m >= 2 AND lits == m - 1 AND toks[m - 1]["t"] == "star" THEN
+        mode = 3
+    ENDIF
+    LET prog = {"toks": toks, "mode": mode, "lit": text, "min": m - stars, "stars": stars}
+    IF pat INSTANCEOF String THEN
+        IF LEN(TOK_CACHE) >= 256 THEN
+            TOK_CACHE = {}
+        ENDIF
+        TOK_CACHE[pat] = prog
+    ENDIF
+    RETURN prog
+ENDFUNC

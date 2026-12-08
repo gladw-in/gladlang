@@ -1,0 +1,50 @@
+# Gets patterns ready and tests text against them.
+
+IMPORT tokens_match, split_slash, compile_path, path_match FROM "./matching.glad"
+IMPORT fold FROM "./letters.glad"
+IMPORT expand_from FROM "./brace_expansion.glad"
+IMPORT tokenize FROM "./pattern_tokens.glad"
+
+# Gets a pattern ready for matching. It expands braces if asked, ignores case if asked, and gives a list of compiled patterns.
+EXPORT FUNC prepare(pattern, path, ignore_case, braces)
+    LET pats = [pattern]
+    IF braces THEN
+        pats = expand_from(pattern, 0)
+    ENDIF
+    LET out = []
+    FOR p IN pats
+        LET q = p
+        IF ignore_case THEN
+            q = fold(p)
+        ENDIF
+        IF path THEN
+            INSERT(out, LEN(out), compile_path(q))
+        ELSE
+            INSERT(out, LEN(out), tokenize(q))
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Checks one text against a pattern that is already prepared.
+EXPORT FUNC test_prepared(compiled, text, path, ignore_case)
+    LET subject = text
+    IF ignore_case THEN
+        subject = fold(text)
+    ENDIF
+    IF path THEN
+        LET parts = split_slash(subject)
+        FOR c IN compiled
+            IF path_match(c, parts) THEN
+                RETURN TRUE
+            ENDIF
+        ENDFOR
+        RETURN FALSE
+    ENDIF
+    FOR c IN compiled
+        IF tokens_match(c, subject) THEN
+            RETURN TRUE
+        ENDIF
+    ENDFOR
+    RETURN FALSE
+ENDFUNC

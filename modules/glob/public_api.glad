@@ -1,0 +1,122 @@
+# The main glob functions (match, filter, expand braces, escape, find files).
+
+IMPORT tokenize FROM "./pattern_tokens.glad"
+IMPORT tokens_match, split_slash FROM "./matching.glad"
+IMPORT prepare, test_prepared FROM "./shared_helpers.glad"
+IMPORT expand_from FROM "./brace_expansion.glad"
+
+# Says TRUE if the text matches the pattern.
+EXPORT FUNC glob_match(pattern, text)
+    RETURN tokens_match(tokenize(pattern), text)
+ENDFUNC
+
+# Says TRUE if the text matches the pattern. You can choose path mode, ignore case, and braces.
+EXPORT FUNC glob_test(pattern, text, path, ignore_case, braces)
+    RETURN test_prepared(prepare(pattern, path, ignore_case, braces), text, path, ignore_case)
+ENDFUNC
+
+# Gives only the names that match the pattern.
+EXPORT FUNC glob_filter(pattern, names, path, ignore_case, braces)
+    LET compiled = prepare(pattern, path, ignore_case, braces)
+    LET out = []
+    FOR name IN names
+        IF test_prepared(compiled, name, path, ignore_case) THEN
+            INSERT(out, LEN(out), name)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Turns a pattern with {a,b} into a list of patterns without braces.
+EXPORT FUNC glob_expand_braces(pattern)
+    RETURN expand_from(pattern, 0)
+ENDFUNC
+
+# Says TRUE if the pattern has special characters like * ? or [.
+EXPORT FUNC glob_has_magic(pattern)
+    LET i = 0
+    WHILE i < LEN(pattern)
+        LET c = pattern[i]
+        IF c == "\\" THEN
+            i = i + 1
+        ELSE IF c == "*" OR c == "?" OR c == "[" THEN
+            RETURN TRUE
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    RETURN FALSE
+ENDFUNC
+
+# Puts a backslash before special characters so they match themselves.
+EXPORT FUNC glob_escape(text)
+    LET out = ""
+    FOR ch IN text
+        IF ch == "*" OR ch == "?" OR ch == "[" OR ch == "\\" OR ch == "{" OR ch == "}" THEN
+            out = out + "\\" + ch
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Finds the files and folders under root whose relative path matches the pattern.
+EXPORT FUNC glob_files(pattern, root)
+    LET base = root
+    IF base == "" THEN
+        base = "."
+    ENDIF
+    LET segs = split_slash(pattern)
+    LET deep = FALSE
+    FOR sg IN segs
+        IF sg == "**" THEN
+            deep = TRUE
+        ENDIF
+    ENDFOR
+    FOR ch IN pattern
+        IF ch == "{" THEN
+            deep = TRUE
+        ENDIF
+    ENDFOR
+    LET max_depth = LEN(segs)
+    IF deep THEN
+        max_depth = 32
+    ENDIF
+    LET names = []
+    LET stack = [""]
+    LET depths = [0]
+    WHILE LEN(stack) > 0
+        LET rel = POP(stack)
+        LET depth = POP(depths)
+        LET full = base
+        IF rel != "" THEN
+            full = base + "/" + rel
+        ENDIF
+        FOR entry IN LIST_DIR(full)
+            LET erel = entry
+            IF rel != "" THEN
+                erel = rel + "/" + entry
+            ENDIF
+            INSERT(names, LEN(names), erel)
+            IF depth + 1 < max_depth AND IS_DIR(base + "/" + erel) THEN
+                stack = stack + [erel]
+                depths = depths + [depth + 1]
+            ENDIF
+        ENDFOR
+    ENDWHILE
+    LET sorted = []
+    FOR name IN glob_filter(pattern, names, TRUE, FALSE, TRUE)
+        LET lo = 0
+        LET hi = LEN(sorted)
+        WHILE lo < hi
+            LET mid = (lo + hi) // 2
+            IF sorted[mid] < name THEN
+                lo = mid + 1
+            ELSE
+                hi = mid
+            ENDIF
+        ENDWHILE
+        INSERT(sorted, lo, name)
+    ENDFOR
+    RETURN sorted
+ENDFUNC

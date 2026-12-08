@@ -1,0 +1,217 @@
+# Reads groups, "|" choices and lookaheads in a pattern.
+
+IMPORT peek, next_char, skip_ws, parse_set, mk_bref, parse_escape, read_name, group_of_name, node_width FROM "./parsing_helpers.glad"
+IMPORT is_flag_letter, brace_is_repeat, parse_quant FROM "./quantifiers.glad"
+IMPORT mk_lit FROM "./case_folding.glad"
+
+# reads the inside of a group and the closing ")"
+FUNC group_body(st)
+    LET inner = parse_alt(st)
+    IF peek(st) != ")" THEN
+        THROW "regex: missing )"
+    ENDIF
+    st["i"] = st["i"] + 1
+    RETURN inner
+ENDFUNC
+
+# Reads a group that saves its match (a capture group).
+FUNC capture_group(st, name)
+    st["ng"] = st["ng"] + 1
+    LET idx = st["ng"]
+    IF name != "" THEN
+        INSERT(st["names"], LEN(st["names"]), [name, idx])
+    ENDIF
+    INSERT(st["open"], LEN(st["open"]), idx)
+    LET inner = group_body(st)
+    st["open"] = st["open"][0:LEN(st["open"]) - 1]
+    RETURN {"t": "grp", "n": inner, "cap": TRUE, "idx": idx}
+ENDFUNC
+
+# Reads a lookahead or lookbehind group.
+FUNC look_group(st, ahead, neg)
+    LET inner = group_body(st)
+    LET w = 0
+    IF NOT ahead THEN
+        w = node_width(inner)
+        IF w < 0 THEN
+            THROW "regex: look-behind requires fixed-width pattern"
+        ENDIF
+    ENDIF
+    RETURN {"t": "look", "n": inner, "ahead": ahead, "neg": neg, "w": w}
+ENDFUNC
+
+# (?flags) at the very start, or (?flags:...) / (?flags-flags:...) anywhere
+FUNC flag_group(st, group_start)
+    LET on = ""
+    WHILE is_flag_letter(peek(st))
+        on = on + next_char(st)
+    ENDWHILE
+    LET off = ""
+    IF peek(st) == "-" THEN
+        st["i"] = st["i"] + 1
+        WHILE peek(st) == "i" OR peek(st) == "m" OR peek(st) == "s" OR peek(st) == "x"
+            off = off + next_char(st)
+        ENDWHILE
+        IF off == "" THEN
+            THROW "regex: missing flag after -"
+        ENDIF
+    ENDIF
+    LET term = next_char(st)
+    IF term != ":" AND term != ")" THEN
+        THROW "regex: unknown flag or missing : or )"
+    ENDIF
+    FOR ch IN off
+        FOR on_ch IN on
+            IF ch == on_ch THEN
+                THROW "regex: bad inline flags: flag turned on and off"
+            ENDIF
+        ENDFOR
+    ENDFOR
+    LET f = {"i": st["f"]["i"], "m": st["f"]["m"], "s": st["f"]["s"], "x": st["f"]["x"]}
+    FOR ch IN on
+        IF ch == "L" THEN
+            THROW "regex: the L flag is not supported"
+        ELSE IF ch != "a" AND ch != "u" THEN
+            f[ch] = TRUE
+        ENDIF
+    ENDFOR
+    FOR ch IN off
+        f[ch] = FALSE
+    ENDFOR
+    IF term == ")" THEN
+        IF off != "" THEN
+            THROW "regex: missing : after the flags"
+        ENDIF
+        IF group_start != st["gstart"] THEN
+            THROW "regex: global flags not at the start of the expression at position " + STR(group_start)
+        ENDIF
+        st["f"] = f
+        st["gstart"] = st["i"]
+        RETURN {"t": "seq", "items": []}
+    ENDIF
+    LET saved = st["f"]
+    st["f"] = f
+    LET inner = group_body(st)
+    st["f"] = saved
+    RETURN {"t": "grp", "n": inner, "cap": FALSE, "idx": 0}
+ENDFUNC
+
+# Reads a special group that starts with "(?".
+FUNC parse_ext(st, group_start)
+    LET c = peek(st)
+    IF c == ":" THEN
+        st["i"] = st["i"] + 1
+        RETURN {"t": "grp", "n": group_body(st), "cap": FALSE, "idx": 0}
+    ELSE IF c == "P" THEN
+        st["i"] = st["i"] + 1
+        LET d = next_char(st)
+        IF d == "<" THEN
+            LET name = read_name(st, ">")
+            FOR pair IN st["names"]
+                IF pair[0] == name THEN
+                    THROW "regex: redefinition of group name '" + name + "'"
+                ENDIF
+            ENDFOR
+            RETURN capture_group(st, name)
+        ELSE IF d == "=" THEN
+            RETURN mk_bref(st, group_of_name(st, read_name(st, ")")))
+        ENDIF
+        THROW "regex: unknown extension (?P" + d
+    ELSE IF c == "=" OR c == "!" THEN
+        st["i"] = st["i"] + 1
+        RETURN look_group(st, TRUE, c == "!")
+    ELSE IF c == "<" THEN
+        st["i"] = st["i"] + 1
+        LET d = next_char(st)
+        IF d == "=" OR d == "!" THEN
+            RETURN look_group(st, FALSE, d == "!")
+        ENDIF
+        THROW "regex: unknown extension (?<" + d
+    ELSE IF c == ">" THEN
+        st["i"] = st["i"] + 1
+        RETURN {"t": "atomic", "n": group_body(st)}
+    ELSE IF c == "#" THEN
+        WHILE st["i"] < LEN(st["p"]) AND st["p"][st["i"]] != ")"
+            st["i"] = st["i"] + 1
+        ENDWHILE
+        IF st["i"] >= LEN(st["p"]) THEN
+            THROW "regex: missing ), unterminated comment"
+        ENDIF
+        st["i"] = st["i"] + 1
+        RETURN {"t": "seq", "items": []}
+    ELSE IF is_flag_letter(c) OR c == "-" THEN
+        RETURN flag_group(st, group_start)
+    ELSE IF c == "(" THEN
+        THROW "regex: conditional groups (?(...)...) are not supported"
+    ENDIF
+    THROW "regex: unknown extension (?" + c
+ENDFUNC
+
+# Reads one piece of the pattern (a character, set, group or escape).
+FUNC parse_atom(st)
+    LET group_start = st["i"]
+    LET c = next_char(st)
+    IF c == "(" THEN
+        IF peek(st) == "?" THEN
+            st["i"] = st["i"] + 1
+            RETURN parse_ext(st, group_start)
+        ENDIF
+        RETURN capture_group(st, "")
+    ELSE IF c == "[" THEN
+        RETURN parse_set(st)
+    ELSE IF c == "." THEN
+        RETURN {"t": "any", "nl": st["f"]["s"]}
+    ELSE IF c == "^" THEN
+        RETURN {"t": "bol", "ml": st["f"]["m"]}
+    ELSE IF c == "$" THEN
+        RETURN {"t": "eol", "ml": st["f"]["m"]}
+    ELSE IF c == "\\" THEN
+        RETURN parse_escape(st)
+    ELSE IF c == "*" OR c == "+" OR c == "?" THEN
+        THROW "regex: nothing to repeat"
+    ELSE IF c == "{" AND brace_is_repeat(st) THEN
+        THROW "regex: nothing to repeat"
+    ENDIF
+    RETURN mk_lit(st, c)
+ENDFUNC
+
+# Reads a row of pieces, one after the other.
+FUNC parse_seq(st)
+    LET items = []
+    WHILE TRUE
+        IF st["f"]["x"] THEN
+            skip_ws(st)
+        ENDIF
+        LET c = peek(st)
+        IF c == "" OR c == "|" OR c == ")" THEN
+            BREAK
+        ENDIF
+        LET atom = parse_atom(st)
+        IF atom["t"] == "seq" THEN
+            IF LEN(items) > 0 THEN
+                LET prev = items[LEN(items) - 1]
+                LET quantified = prev["t"] == "rep" OR (prev["t"] == "atomic" AND prev["n"]["t"] == "rep")
+                IF NOT quantified THEN
+                    items[LEN(items) - 1] = parse_quant(st, prev)
+                ENDIF
+            ENDIF
+            CONTINUE
+        ENDIF
+        atom = parse_quant(st, atom)
+        INSERT(items, LEN(items), atom)
+    ENDWHILE
+    RETURN {"t": "seq", "items": items}
+ENDFUNC
+
+# Reads choices separated by "|".
+EXPORT FUNC parse_alt(st)
+    LET branches = [parse_seq(st)]
+    WHILE peek(st) == "|"
+        st["i"] = st["i"] + 1
+        branches = branches + [parse_seq(st)]
+    ENDWHILE
+    IF LEN(branches) == 1 THEN
+        RETURN branches[0]
+    ENDIF
+    RETURN {"t": "alt", "b": branches}
+ENDFUNC

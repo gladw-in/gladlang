@@ -1,0 +1,261 @@
+# The engine that matches a parsed pattern against text.
+
+IMPORT is_single, single_ok, m_bref FROM "./matching_helpers.glad"
+IMPORT RX_DONE FROM "./case_folding.glad"
+IMPORT is_word_char FROM "./parsing_helpers.glad"
+
+# Matches a row of nodes one after the other. Then it runs k (what comes next).
+FUNC m_seq(items, i, text, pos, caps, k)
+    LET count = LEN(items)
+    LET tlen = LEN(text)
+    WHILE i < count
+        LET node = items[i]
+        LET t = node["t"]
+        IF t == "lit" THEN
+            IF pos >= tlen OR text[pos] != node["c"] THEN
+                RETURN NULL
+            ENDIF
+        ELSE IF t == "any" OR t == "set" THEN
+            IF NOT single_ok(node, text, pos) THEN
+                RETURN NULL
+            ENDIF
+        ELSE
+            BREAK
+        ENDIF
+        pos = pos + 1
+        i = i + 1
+    ENDWHILE
+    IF i == count THEN
+        RETURN k(pos, caps)
+    ENDIF
+    IF i == count - 1 THEN
+        RETURN m(items[i], text, pos, caps, k)
+    ENDIF
+    LET next = FUNC(p, c)
+    RETURN m_seq(items, i + 1, text, p, c, k)
+ENDFUNC
+RETURN m(items[i], text, pos, caps, next)
+ENDFUNC
+
+# Matches a repeat of a node, with backtracking. It handles greedy, lazy and possessive repeats.
+FUNC rep_general(n, lo, hi, lazy, text, pos, caps, k, count)
+    LET can_more = hi == -1 OR count < hi
+    LET again = FUNC(p, c)
+    IF p == pos AND count + 1 >= lo THEN
+        RETURN k(p, c)
+    ENDIF
+    RETURN rep_general(n, lo, hi, lazy, text, p, c, k, count + 1)
+ENDFUNC
+LET r = NULL
+IF lazy THEN
+    IF count >= lo THEN
+        r = k(pos, caps)
+        IF r != NULL THEN
+            RETURN r
+        ENDIF
+    ENDIF
+    IF can_more THEN
+        RETURN m(n, text, pos, caps, again)
+    ENDIF
+    RETURN NULL
+ENDIF
+IF can_more THEN
+    r = m(n, text, pos, caps, again)
+    IF r != NULL THEN
+        RETURN r
+    ENDIF
+ENDIF
+IF count >= lo THEN
+    RETURN k(pos, caps)
+ENDIF
+RETURN NULL
+ENDFUNC
+
+# Matches a repeat node (like * + ? or {n,m}).
+FUNC m_rep(node, text, pos, caps, k)
+    LET n = node["n"]
+    LET lo = node["lo"]
+    LET hi = node["hi"]
+    IF is_single(n) THEN
+        LET cnt = 0
+        LET room = LEN(text) - pos
+        IF hi != -1 AND hi < room THEN
+            room = hi
+        ENDIF
+        IF room > 0 THEN
+            LET chunk = text[pos:pos + room]
+            LET nt = n["t"]
+            IF nt == "lit" THEN
+                LET want = n["c"]
+                FOR ch IN chunk
+                    IF ch != want THEN
+                        BREAK
+                    ENDIF
+                    cnt = cnt + 1
+                ENDFOR
+            ELSE IF nt == "any" THEN
+                IF n["nl"] THEN
+                    cnt = room
+                ELSE
+                    FOR ch IN chunk
+                        IF ch == "\n" THEN
+                            BREAK
+                        ENDIF
+                        cnt = cnt + 1
+                    ENDFOR
+                ENDIF
+            ELSE
+                LET items = n["items"]
+                LET neg = n["neg"]
+                FOR ch IN chunk
+                    LET hit = FALSE
+                    FOR it IN items
+                        IF ch >= it[1] AND ch <= it[2] THEN
+                            hit = TRUE
+                            BREAK
+                        ENDIF
+                    ENDFOR
+                    IF hit == neg THEN
+                        BREAK
+                    ENDIF
+                    cnt = cnt + 1
+                ENDFOR
+            ENDIF
+        ENDIF
+        IF cnt < lo THEN
+            RETURN NULL
+        ENDIF
+        LET r = NULL
+        IF node["lazy"] THEN
+            LET i = lo
+            WHILE i <= cnt
+                r = k(pos + i, caps)
+                IF r != NULL THEN
+                    RETURN r
+                ENDIF
+                i = i + 1
+            ENDWHILE
+        ELSE
+            LET j = cnt
+            WHILE j >= lo
+                r = k(pos + j, caps)
+                IF r != NULL THEN
+                    RETURN r
+                ENDIF
+                j = j - 1
+            ENDWHILE
+        ENDIF
+        RETURN NULL
+    ENDIF
+    RETURN rep_general(n, lo, hi, node["lazy"], text, pos, caps, k, 0)
+ENDFUNC
+
+# Matches a group node and saves its text.
+FUNC m_grp(node, text, pos, caps, k)
+    IF NOT node["cap"] THEN
+        RETURN m(node["n"], text, pos, caps, k)
+    ENDIF
+    LET idx = node["idx"]
+    LET after = FUNC(p, c)
+    LET c2 = c[0:]
+    c2[2 * idx] = pos
+    c2[2 * idx + 1] = p
+    RETURN k(p, c2)
+ENDFUNC
+RETURN m(node["n"], text, pos, caps, after)
+ENDFUNC
+
+# lookahead and lookbehind: the inner pattern is tried once and the matcher never goes back into it
+FUNC m_look(node, text, pos, caps, k)
+    LET r = NULL
+    IF node["ahead"] THEN
+        r = m(node["n"], text, pos, caps, RX_DONE)
+    ELSE
+        LET from = pos - node["w"]
+        IF from >= 0 THEN
+            r = m(node["n"], text, from, caps, RX_DONE)
+        ENDIF
+    ENDIF
+    IF node["neg"] THEN
+        IF r != NULL THEN
+            RETURN NULL
+        ENDIF
+        RETURN k(pos, caps)
+    ENDIF
+    IF r == NULL THEN
+        RETURN NULL
+    ENDIF
+    RETURN k(pos, r[1])
+ENDFUNC
+
+# The main matcher. It matches any node at a place in the text, then runs k (what comes next).
+EXPORT FUNC m(node, text, pos, caps, k)
+    LET t = node["t"]
+    IF t == "lit" OR t == "any" OR t == "set" THEN
+        IF single_ok(node, text, pos) THEN
+            RETURN k(pos + 1, caps)
+        ENDIF
+        RETURN NULL
+    ELSE IF t == "seq" THEN
+        RETURN m_seq(node["items"], 0, text, pos, caps, k)
+    ELSE IF t == "alt" THEN
+        FOR b IN node["b"]
+            LET r = m(b, text, pos, caps, k)
+            IF r != NULL THEN
+                RETURN r
+            ENDIF
+        ENDFOR
+        RETURN NULL
+    ELSE IF t == "rep" THEN
+        RETURN m_rep(node, text, pos, caps, k)
+    ELSE IF t == "grp" THEN
+        RETURN m_grp(node, text, pos, caps, k)
+    ELSE IF t == "bol" THEN
+        IF pos == 0 OR (node["ml"] AND text[pos - 1] == "\n") THEN
+            RETURN k(pos, caps)
+        ENDIF
+        RETURN NULL
+    ELSE IF t == "eol" THEN
+        IF pos == LEN(text) OR (pos == LEN(text) - 1 AND text[pos] == "\n") OR (node["ml"] AND text[pos] == "\n") THEN
+            RETURN k(pos, caps)
+        ENDIF
+        RETURN NULL
+    ELSE IF t == "eos" THEN
+        IF pos == LEN(text) THEN
+            RETURN k(pos, caps)
+        ENDIF
+        RETURN NULL
+    ELSE IF t == "bref" THEN
+        RETURN m_bref(node, text, pos, caps, k)
+    ELSE IF t == "look" THEN
+        RETURN m_look(node, text, pos, caps, k)
+    ELSE IF t == "atomic" THEN
+        LET first = m(node["n"], text, pos, caps, RX_DONE)
+        IF first == NULL THEN
+            RETURN NULL
+        ENDIF
+        RETURN k(first[0], first[1])
+    ELSE IF t == "wordb" THEN
+        LET before = FALSE
+        IF pos > 0 THEN
+            before = is_word_char(text[pos - 1])
+        ENDIF
+        LET after = FALSE
+        IF pos < LEN(text) THEN
+            after = is_word_char(text[pos])
+        ENDIF
+        LET at_boundary = before != after
+        IF node["neg"] THEN
+            at_boundary = NOT at_boundary
+            IF LEN(text) == 0 THEN
+                # As in Python, \B never matches the empty text.
+                at_boundary = FALSE
+            ENDIF
+        ENDIF
+        IF at_boundary THEN
+            RETURN k(pos, caps)
+        ENDIF
+        RETURN NULL
+    ENDIF
+    THROW "regex: internal error, unknown node " + t
+ENDFUNC

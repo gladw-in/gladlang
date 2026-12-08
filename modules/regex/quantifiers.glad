@@ -1,0 +1,100 @@
+# Reads repeat marks like *, +, ? and {2,5}.
+
+IMPORT peek, is_digit, skip_ws FROM "./parsing_helpers.glad"
+
+# Says TRUE if the character is a flag letter (a, i, L, m, s, u or x).
+EXPORT FUNC is_flag_letter(c)
+    RETURN c == "a" OR c == "i" OR c == "L" OR c == "m" OR c == "s" OR c == "u" OR c == "x"
+ENDFUNC
+
+# Reads digits at the cursor; gives -1 if there are none.
+FUNC read_int(st)
+    LET start = st["i"]
+    LET v = 0
+    WHILE is_digit(peek(st))
+        v = v * 10 + INT(peek(st))
+        st["i"] = st["i"] + 1
+    ENDWHILE
+    IF st["i"] == start THEN
+        RETURN -1
+    ENDIF
+    RETURN v
+ENDFUNC
+
+# Says TRUE if the "{" starts a repeat like {2,3}, not a normal character.
+EXPORT FUNC brace_is_repeat(st)
+    LET save = st["i"]
+    LET a = read_int(st)
+    LET ok = FALSE
+    IF a >= 0 AND peek(st) == "}" THEN
+        ok = TRUE
+    ELSE IF peek(st) == "," THEN
+        st["i"] = st["i"] + 1
+        read_int(st)
+        ok = peek(st) == "}"
+    ENDIF
+    st["i"] = save
+    RETURN ok
+ENDFUNC
+
+# Reads a repeat sign like *, +, ?, or {n,m} after a piece and applies it.
+EXPORT FUNC parse_quant(st, atom)
+    IF st["f"]["x"] THEN
+        skip_ws(st)
+    ENDIF
+    LET c = peek(st)
+    LET lo = 0
+    LET hi = -1
+    IF c == "*" THEN
+        st["i"] = st["i"] + 1
+    ELSE IF c == "+" THEN
+        lo = 1
+        st["i"] = st["i"] + 1
+    ELSE IF c == "?" THEN
+        hi = 1
+        st["i"] = st["i"] + 1
+    ELSE IF c == "{" THEN
+        LET save = st["i"]
+        st["i"] = st["i"] + 1
+        LET a = read_int(st)
+        LET ok = FALSE
+        IF a >= 0 AND peek(st) == "}" THEN
+            lo = a
+            hi = a
+            ok = TRUE
+        ELSE IF peek(st) == "," THEN
+            st["i"] = st["i"] + 1
+            LET b = read_int(st)
+            IF peek(st) == "}" THEN
+                IF a >= 0 THEN
+                    lo = a
+                ENDIF
+                hi = b
+                ok = TRUE
+            ENDIF
+        ENDIF
+        IF NOT ok THEN
+            st["i"] = save
+            RETURN atom
+        ENDIF
+        st["i"] = st["i"] + 1
+        IF hi != -1 AND hi < lo THEN
+            THROW "regex: bad repeat count {" + STR(lo) + "," + STR(hi) + "}"
+        ENDIF
+    ELSE
+        RETURN atom
+    ENDIF
+    LET at = atom["t"]
+    IF at == "bol" OR at == "eol" OR at == "eos" OR at == "wordb" THEN
+        THROW "regex: nothing to repeat"
+    ENDIF
+    LET lazy = FALSE
+    IF peek(st) == "?" THEN
+        lazy = TRUE
+        st["i"] = st["i"] + 1
+    ELSE IF peek(st) == "+" THEN
+        st["i"] = st["i"] + 1
+        RETURN {"t": "atomic", "n": {"t": "rep", "n": atom, "lo": lo, "hi": hi, "lazy": FALSE}}
+    ENDIF
+    RETURN {"t": "rep", "n": atom, "lo": lo, "hi": hi, "lazy": lazy}
+ENDFUNC
