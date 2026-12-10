@@ -1,0 +1,256 @@
+# ChaCha20 encryption, Poly1305 check codes and the combined encrypt/decrypt (AEAD).
+
+IMPORT CR_LE_DIV, CR_J4, CR_N16 FROM "./encodings.glad"
+IMPORT cr_range, cr_fail, cr_bytes FROM "./tables_and_encodings.glad"
+
+# Makes one 64-byte block of ChaCha20 key stream.
+FUNC cr_chacha_block(key, nonce, counter)
+    LET s = [1634760805, 857760878, 2036477234, 1797285236] + [key[j] + key[j + 1] * 256 + key[j + 2] * 65536 + key[j + 3] * 16777216 FOR j IN CR_J4[0:8]] + [counter % 4294967296] + [nonce[j] + nonce[j + 1] * 256 + nonce[j + 2] * 65536 + nonce[j + 3] * 16777216 FOR j IN CR_J4[0:3]]
+    LET x0 = s[0]
+    LET x1 = s[1]
+    LET x2 = s[2]
+    LET x3 = s[3]
+    LET x4 = s[4]
+    LET x5 = s[5]
+    LET x6 = s[6]
+    LET x7 = s[7]
+    LET x8 = s[8]
+    LET x9 = s[9]
+    LET x10 = s[10]
+    LET x11 = s[11]
+    LET x12 = s[12]
+    LET x13 = s[13]
+    LET x14 = s[14]
+    LET x15 = s[15]
+    FOR i IN CR_N16[0:10]
+        x0 = (x0 + x4) % 4294967296
+        x12 = (x12 ^ x0) % 4294967296
+        x12 = ((x12 << 16) | (x12 >> 16))
+        x8 = (x8 + x12) % 4294967296
+        x4 = (x4 ^ x8) % 4294967296
+        x4 = ((x4 << 12) | (x4 >> 20))
+        x0 = (x0 + x4) % 4294967296
+        x12 = (x12 ^ x0) % 4294967296
+        x12 = ((x12 << 8) | (x12 >> 24))
+        x8 = (x8 + x12) % 4294967296
+        x4 = (x4 ^ x8) % 4294967296
+        x4 = ((x4 << 7) | (x4 >> 25))
+        x1 = (x1 + x5) % 4294967296
+        x13 = (x13 ^ x1) % 4294967296
+        x13 = ((x13 << 16) | (x13 >> 16))
+        x9 = (x9 + x13) % 4294967296
+        x5 = (x5 ^ x9) % 4294967296
+        x5 = ((x5 << 12) | (x5 >> 20))
+        x1 = (x1 + x5) % 4294967296
+        x13 = (x13 ^ x1) % 4294967296
+        x13 = ((x13 << 8) | (x13 >> 24))
+        x9 = (x9 + x13) % 4294967296
+        x5 = (x5 ^ x9) % 4294967296
+        x5 = ((x5 << 7) | (x5 >> 25))
+        x2 = (x2 + x6) % 4294967296
+        x14 = (x14 ^ x2) % 4294967296
+        x14 = ((x14 << 16) | (x14 >> 16))
+        x10 = (x10 + x14) % 4294967296
+        x6 = (x6 ^ x10) % 4294967296
+        x6 = ((x6 << 12) | (x6 >> 20))
+        x2 = (x2 + x6) % 4294967296
+        x14 = (x14 ^ x2) % 4294967296
+        x14 = ((x14 << 8) | (x14 >> 24))
+        x10 = (x10 + x14) % 4294967296
+        x6 = (x6 ^ x10) % 4294967296
+        x6 = ((x6 << 7) | (x6 >> 25))
+        x3 = (x3 + x7) % 4294967296
+        x15 = (x15 ^ x3) % 4294967296
+        x15 = ((x15 << 16) | (x15 >> 16))
+        x11 = (x11 + x15) % 4294967296
+        x7 = (x7 ^ x11) % 4294967296
+        x7 = ((x7 << 12) | (x7 >> 20))
+        x3 = (x3 + x7) % 4294967296
+        x15 = (x15 ^ x3) % 4294967296
+        x15 = ((x15 << 8) | (x15 >> 24))
+        x11 = (x11 + x15) % 4294967296
+        x7 = (x7 ^ x11) % 4294967296
+        x7 = ((x7 << 7) | (x7 >> 25))
+        x0 = (x0 + x5) % 4294967296
+        x15 = (x15 ^ x0) % 4294967296
+        x15 = ((x15 << 16) | (x15 >> 16))
+        x10 = (x10 + x15) % 4294967296
+        x5 = (x5 ^ x10) % 4294967296
+        x5 = ((x5 << 12) | (x5 >> 20))
+        x0 = (x0 + x5) % 4294967296
+        x15 = (x15 ^ x0) % 4294967296
+        x15 = ((x15 << 8) | (x15 >> 24))
+        x10 = (x10 + x15) % 4294967296
+        x5 = (x5 ^ x10) % 4294967296
+        x5 = ((x5 << 7) | (x5 >> 25))
+        x1 = (x1 + x6) % 4294967296
+        x12 = (x12 ^ x1) % 4294967296
+        x12 = ((x12 << 16) | (x12 >> 16))
+        x11 = (x11 + x12) % 4294967296
+        x6 = (x6 ^ x11) % 4294967296
+        x6 = ((x6 << 12) | (x6 >> 20))
+        x1 = (x1 + x6) % 4294967296
+        x12 = (x12 ^ x1) % 4294967296
+        x12 = ((x12 << 8) | (x12 >> 24))
+        x11 = (x11 + x12) % 4294967296
+        x6 = (x6 ^ x11) % 4294967296
+        x6 = ((x6 << 7) | (x6 >> 25))
+        x2 = (x2 + x7) % 4294967296
+        x13 = (x13 ^ x2) % 4294967296
+        x13 = ((x13 << 16) | (x13 >> 16))
+        x8 = (x8 + x13) % 4294967296
+        x7 = (x7 ^ x8) % 4294967296
+        x7 = ((x7 << 12) | (x7 >> 20))
+        x2 = (x2 + x7) % 4294967296
+        x13 = (x13 ^ x2) % 4294967296
+        x13 = ((x13 << 8) | (x13 >> 24))
+        x8 = (x8 + x13) % 4294967296
+        x7 = (x7 ^ x8) % 4294967296
+        x7 = ((x7 << 7) | (x7 >> 25))
+        x3 = (x3 + x4) % 4294967296
+        x14 = (x14 ^ x3) % 4294967296
+        x14 = ((x14 << 16) | (x14 >> 16))
+        x9 = (x9 + x14) % 4294967296
+        x4 = (x4 ^ x9) % 4294967296
+        x4 = ((x4 << 12) | (x4 >> 20))
+        x3 = (x3 + x4) % 4294967296
+        x14 = (x14 ^ x3) % 4294967296
+        x14 = ((x14 << 8) | (x14 >> 24))
+        x9 = (x9 + x14) % 4294967296
+        x4 = (x4 ^ x9) % 4294967296
+        x4 = ((x4 << 7) | (x4 >> 25))
+    ENDFOR
+    RETURN [(v // dv) % 256 FOR v IN [(x0 + s[0]) % 4294967296, (x1 + s[1]) % 4294967296, (x2 + s[2]) % 4294967296, (x3 + s[3]) % 4294967296, (x4 + s[4]) % 4294967296, (x5 + s[5]) % 4294967296, (x6 + s[6]) % 4294967296, (x7 + s[7]) % 4294967296, (x8 + s[8]) % 4294967296, (x9 + s[9]) % 4294967296, (x10 + s[10]) % 4294967296, (x11 + s[11]) % 4294967296, (x12 + s[12]) % 4294967296, (x13 + s[13]) % 4294967296, (x14 + s[14]) % 4294967296, (x15 + s[15]) % 4294967296] FOR dv IN CR_LE_DIV]
+ENDFUNC
+
+# Encrypts or decrypts data by mixing it with the ChaCha20 key stream.
+FUNC cr_chacha_xor(key, nonce, counter, data)
+    LET out = []
+    LET n = LEN(data)
+    FOR bk IN cr_range((n + 63) // 64)
+        LET pos = bk * 64
+        LET ks = cr_chacha_block(key, nonce, counter + bk)
+        LET chunk = data[pos:pos + 64]
+        out = out + [chunk[i] ^ ks[i] FOR i IN cr_range(LEN(chunk))]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Changes bytes into a whole number (little-endian order).
+FUNC cr_le_int(bytes)
+    LET v = 0
+    LET w = 1
+    FOR b IN bytes
+        v = v + b * w
+        w = w * 256
+    ENDFOR
+    RETURN v
+ENDFUNC
+
+# Changes a whole number into n bytes (little-endian order).
+FUNC cr_le_bytes(v, n)
+    RETURN [(v // 256 ** k) % 256 FOR k IN cr_range(n)]
+ENDFUNC
+
+# Works out the Poly1305 tag of a message with a one-time key.
+FUNC cr_poly1305(key, msg)
+    LET rb = key[0:16]
+    rb[3] = rb[3] & 15
+    rb[7] = rb[7] & 15
+    rb[11] = rb[11] & 15
+    rb[15] = rb[15] & 15
+    rb[4] = rb[4] & 252
+    rb[8] = rb[8] & 252
+    rb[12] = rb[12] & 252
+    LET r = cr_le_int(rb)
+    LET s = cr_le_int(key[16:32])
+    LET p = 2 ** 130 - 5
+    LET acc = 0
+    FOR ci IN cr_range((LEN(msg) + 15) // 16)
+        LET chunk = msg[ci * 16:ci * 16 + 16]
+        acc = (acc + cr_le_int(chunk) + 256 ** LEN(chunk)) * r % p
+    ENDFOR
+    RETURN cr_le_bytes((acc + s) % (2 ** 128), 16)
+ENDFUNC
+
+# Checks that the key is 32 bytes long.
+FUNC cr_key32(key)
+    LET k = cr_bytes(key, "key")
+    IF LEN(k) != 32 THEN
+        cr_fail("the key must be exactly 32 bytes")
+    ENDIF
+    RETURN k
+ENDFUNC
+
+# Checks that the nonce is 12 bytes long.
+FUNC cr_nonce12(nonce)
+    LET n = cr_bytes(nonce, "nonce")
+    IF LEN(n) != 12 THEN
+        cr_fail("the nonce must be exactly 12 bytes")
+    ENDIF
+    RETURN n
+ENDFUNC
+
+# Encrypts or decrypts data with ChaCha20 (the same call does both).
+EXPORT FUNC crypto_chacha20(key, nonce, counter, data)
+    RETURN cr_chacha_xor(cr_key32(key), cr_nonce12(nonce), counter, cr_bytes(data, "data"))
+ENDFUNC
+
+# Gives the Poly1305 tag of the data.
+EXPORT FUNC crypto_poly1305(key, data)
+    RETURN cr_poly1305(cr_key32(key), cr_bytes(data, "data"))
+ENDFUNC
+
+# Makes a list of n zero bytes.
+FUNC cr_zeros(n)
+    RETURN [0] * n
+ENDFUNC
+
+# Works out the tag that protects the encrypted data and the extra data (aad).
+FUNC cr_aead_tag(key, nonce, aad, ct)
+    LET otk = cr_chacha_block(key, nonce, 0)[0:32]
+    LET mac = aad + cr_zeros((16 - LEN(aad) % 16) % 16) + ct + cr_zeros((16 - LEN(ct) % 16) % 16) + cr_le_bytes(LEN(aad), 8) + cr_le_bytes(LEN(ct), 8)
+    RETURN cr_poly1305(otk, mac)
+ENDFUNC
+
+# Says TRUE if two lists of bytes are equal. For equal lengths, the time does not depend on where they differ.
+FUNC cr_same(a, b)
+    IF LEN(a) != LEN(b) THEN
+        RETURN FALSE
+    ENDIF
+    LET diff = 0
+    FOR i IN cr_range(LEN(a))
+        diff = diff | (a[i] ^ b[i])
+    ENDFOR
+    RETURN diff == 0
+ENDFUNC
+
+# Says TRUE if the two values are equal. For equal lengths, the time does not depend on where they differ.
+EXPORT FUNC crypto_equal(a, b)
+    RETURN cr_same(cr_bytes(a, "a"), cr_bytes(b, "b"))
+ENDFUNC
+
+# Encrypts with ChaCha20-Poly1305. Gives the encrypted bytes plus a 16-byte tag to find changes.
+EXPORT FUNC crypto_aead_encrypt(key, nonce, plaintext, aad)
+    LET k = cr_key32(key)
+    LET n = cr_nonce12(nonce)
+    LET ad = cr_bytes(aad, "aad")
+    LET ct = cr_chacha_xor(k, n, 1, cr_bytes(plaintext, "plaintext"))
+    RETURN ct + cr_aead_tag(k, n, ad, ct)
+ENDFUNC
+
+# Decrypts with ChaCha20-Poly1305. It gives an error if the tag is wrong.
+EXPORT FUNC crypto_aead_decrypt(key, nonce, sealed, aad)
+    LET k = cr_key32(key)
+    LET n = cr_nonce12(nonce)
+    LET ad = cr_bytes(aad, "aad")
+    LET s = cr_bytes(sealed, "sealed data")
+    IF LEN(s) < 16 THEN
+        cr_fail("authentication failed (wrong key or changed data)")
+    ENDIF
+    LET ct = s[0:LEN(s) - 16]
+    IF NOT cr_same(cr_aead_tag(k, n, ad, ct), s[LEN(s) - 16:]) THEN
+        cr_fail("authentication failed (wrong key or changed data)")
+    ENDIF
+    RETURN cr_chacha_xor(k, n, 1, ct)
+ENDFUNC

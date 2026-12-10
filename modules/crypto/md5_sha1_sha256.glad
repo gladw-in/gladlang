@@ -1,0 +1,203 @@
+# The inner steps of MD5, SHA-1 and SHA-256, plus message padding.
+
+IMPORT KS256, MD5K, MD5S, cr_range FROM "./tables_and_encodings.glad"
+IMPORT CR_BE_DIV, CR_J4, CR_N16, CR_N20, CR_N40, CR_N60, CR_N80, CR_R16_32, CR_R32_48, CR_R48_64, CR_R16_64, CR_R16_80, CR_I8, MD5R, MD5G FROM "./encodings.glad"
+
+# message + 0x80 + zeros + bit length (lenbytes long), padded to a multiple of block;
+# `prior` is the number of bytes that were already hashed before this data (used by PBKDF2)
+EXPORT FUNC cr_pad(data, block, lenbytes, big, prior)
+    LET n = LEN(data)
+    LET bits = (n + prior) * 8
+    LET lb = []
+    IF big THEN
+        lb = [(bits // 256 ** (lenbytes - 1 - k)) % 256 FOR k IN cr_range(lenbytes)]
+    ELSE
+        lb = [(bits // 256 ** k) % 256 FOR k IN cr_range(lenbytes)]
+    ENDIF
+    RETURN data + [128] + [0] * ((block - lenbytes - (n + 1)) % block) + lb
+ENDFUNC
+
+# Changes 32-bit words into bytes (big-endian order).
+EXPORT FUNC cr_words_be(words, count)
+    RETURN [(w // dv) % 256 FOR w IN words[0:count] FOR dv IN CR_BE_DIV]
+ENDFUNC
+
+# processes whole 64-byte blocks of msg, starting from state st; gives the new state
+EXPORT FUNC cr_md5_run(st, msg)
+    LET a0 = st[0]
+    LET b0 = st[1]
+    LET c0 = st[2]
+    LET d0 = st[3]
+    FOR bi IN cr_range(LEN(msg) // 64)
+        LET blk = msg[bi * 64:bi * 64 + 64]
+        LET m = [blk[j] + blk[j + 1] * 256 + blk[j + 2] * 65536 + blk[j + 3] * 16777216 FOR j IN CR_J4]
+        LET a = a0
+        LET b = b0
+        LET c = c0
+        LET d = d0
+        LET f = 0
+        FOR i IN CR_N16
+            f = (a + (d ^ (b & (c ^ d))) + MD5K[i] + m[i]) % 4294967296
+            a = d
+            d = c
+            c = b
+            b = (b + ((f << MD5S[i]) | (f >> MD5R[i]))) % 4294967296
+        ENDFOR
+        FOR i IN CR_R16_32
+            f = (a + (c ^ (d & (b ^ c))) + MD5K[i] + m[MD5G[i]]) % 4294967296
+            a = d
+            d = c
+            c = b
+            b = (b + ((f << MD5S[i]) | (f >> MD5R[i]))) % 4294967296
+        ENDFOR
+        FOR i IN CR_R32_48
+            f = (a + (b ^ c ^ d) + MD5K[i] + m[MD5G[i]]) % 4294967296
+            a = d
+            d = c
+            c = b
+            b = (b + ((f << MD5S[i]) | (f >> MD5R[i]))) % 4294967296
+        ENDFOR
+        FOR i IN CR_R48_64
+            f = (a + (c ^ (b | ~d)) + MD5K[i] + m[MD5G[i]]) % 4294967296
+            a = d
+            d = c
+            c = b
+            b = (b + ((f << MD5S[i]) | (f >> MD5R[i]))) % 4294967296
+        ENDFOR
+        a0 = (a0 + a) % 4294967296
+        b0 = (b0 + b) % 4294967296
+        c0 = (c0 + c) % 4294967296
+        d0 = (d0 + d) % 4294967296
+    ENDFOR
+    RETURN [a0, b0, c0, d0]
+ENDFUNC
+
+# Runs the SHA-1 steps on the message and updates the state.
+EXPORT FUNC cr_sha1_run(st, msg)
+    LET h0 = st[0]
+    LET h1 = st[1]
+    LET h2 = st[2]
+    LET h3 = st[3]
+    LET h4 = st[4]
+    FOR bi IN cr_range(LEN(msg) // 64)
+        LET blk = msg[bi * 64:bi * 64 + 64]
+        LET w = [blk[j] * 16777216 + blk[j + 1] * 65536 + blk[j + 2] * 256 + blk[j + 3] FOR j IN CR_J4] + [0] * 64
+        FOR i IN CR_R16_80
+            LET x = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]) % 4294967296
+            w[i] = ((x << 1) | (x >> 31)) % 4294967296
+        ENDFOR
+        LET a = h0
+        LET b = h1
+        LET c = h2
+        LET d = h3
+        LET e = h4
+        LET tmp = 0
+        FOR i IN CR_N20
+            tmp = (((a << 5) | (a >> 27)) + (d ^ (b & (c ^ d))) + e + 1518500249 + w[i]) % 4294967296
+            e = d
+            d = c
+            c = ((b << 30) | (b >> 2)) % 4294967296
+            b = a
+            a = tmp
+        ENDFOR
+        FOR i IN CR_N40[20:40]
+            tmp = (((a << 5) | (a >> 27)) + (b ^ c ^ d) + e + 1859775393 + w[i]) % 4294967296
+            e = d
+            d = c
+            c = ((b << 30) | (b >> 2)) % 4294967296
+            b = a
+            a = tmp
+        ENDFOR
+        FOR i IN CR_N60[40:60]
+            tmp = (((a << 5) | (a >> 27)) + ((b & c) | (d & (b | c))) + e + 2400959708 + w[i]) % 4294967296
+            e = d
+            d = c
+            c = ((b << 30) | (b >> 2)) % 4294967296
+            b = a
+            a = tmp
+        ENDFOR
+        FOR i IN CR_N80[60:80]
+            tmp = (((a << 5) | (a >> 27)) + (b ^ c ^ d) + e + 3395469782 + w[i]) % 4294967296
+            e = d
+            d = c
+            c = ((b << 30) | (b >> 2)) % 4294967296
+            b = a
+            a = tmp
+        ENDFOR
+        h0 = (h0 + a) % 4294967296
+        h1 = (h1 + b) % 4294967296
+        h2 = (h2 + c) % 4294967296
+        h3 = (h3 + d) % 4294967296
+        h4 = (h4 + e) % 4294967296
+    ENDFOR
+    RETURN [h0, h1, h2, h3, h4]
+ENDFUNC
+
+# Runs the SHA-256 steps on the message and updates the state.
+EXPORT FUNC cr_sha256_run(st, msg)
+    LET h = st[0:]
+    LET ee = 0
+    LET aa = 0
+    LET t = 0
+    FOR bi IN cr_range(LEN(msg) // 64)
+        LET blk = msg[bi * 64:bi * 64 + 64]
+        LET w = [INT(blk[j] * 16777216 + blk[j + 1] * 65536 + blk[j + 2] * 256 + blk[j + 3]) FOR j IN CR_J4] + [0] * 48
+        FOR i IN CR_R16_64
+            LET xx = w[i - 15] * 4294967297
+            LET yy = w[i - 2] * 4294967297
+            w[i] = (w[i - 16] + ((xx // 128) ^ (xx // 262144) ^ (w[i - 15] >> 3)) + w[i - 7] + ((yy // 131072) ^ (yy // 524288) ^ (w[i - 2] >> 10))) % 4294967296
+        ENDFOR
+        LET a = h[0]
+        LET b = h[1]
+        LET c = h[2]
+        LET d = h[3]
+        LET e = h[4]
+        LET f = h[5]
+        LET g = h[6]
+        LET hh = h[7]
+        FOR i IN CR_I8
+            ee = e * 4294967297
+            t = hh + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (g ^ (e & (f ^ g))) + KS256[i] + w[i]
+            d = (d + t) % 4294967296
+            aa = a * 4294967297
+            hh = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((a & b) | (c & (a | b)))) % 4294967296
+            ee = d * 4294967297
+            t = g + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (f ^ (d & (e ^ f))) + KS256[i + 1] + w[i + 1]
+            c = (c + t) % 4294967296
+            aa = hh * 4294967297
+            g = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((hh & a) | (b & (hh | a)))) % 4294967296
+            ee = c * 4294967297
+            t = f + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (e ^ (c & (d ^ e))) + KS256[i + 2] + w[i + 2]
+            b = (b + t) % 4294967296
+            aa = g * 4294967297
+            f = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((g & hh) | (a & (g | hh)))) % 4294967296
+            ee = b * 4294967297
+            t = e + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (d ^ (b & (c ^ d))) + KS256[i + 3] + w[i + 3]
+            a = (a + t) % 4294967296
+            aa = f * 4294967297
+            e = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((f & g) | (hh & (f | g)))) % 4294967296
+            ee = a * 4294967297
+            t = d + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (c ^ (a & (b ^ c))) + KS256[i + 4] + w[i + 4]
+            hh = (hh + t) % 4294967296
+            aa = e * 4294967297
+            d = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((e & f) | (g & (e | f)))) % 4294967296
+            ee = hh * 4294967297
+            t = c + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (b ^ (hh & (a ^ b))) + KS256[i + 5] + w[i + 5]
+            g = (g + t) % 4294967296
+            aa = d * 4294967297
+            c = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((d & e) | (f & (d | e)))) % 4294967296
+            ee = g * 4294967297
+            t = b + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (a ^ (g & (hh ^ a))) + KS256[i + 6] + w[i + 6]
+            f = (f + t) % 4294967296
+            aa = c * 4294967297
+            b = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((c & d) | (e & (c | d)))) % 4294967296
+            ee = f * 4294967297
+            t = a + ((ee // 64) ^ (ee // 2048) ^ (ee // 33554432)) + (hh ^ (f & (g ^ hh))) + KS256[i + 7] + w[i + 7]
+            e = (e + t) % 4294967296
+            aa = b * 4294967297
+            a = (t + ((aa // 4) ^ (aa // 8192) ^ (aa // 4194304)) + ((b & c) | (d & (b | c)))) % 4294967296
+        ENDFOR
+        h = [(h[0] + a) % 4294967296, (h[1] + b) % 4294967296, (h[2] + c) % 4294967296, (h[3] + d) % 4294967296, (h[4] + e) % 4294967296, (h[5] + f) % 4294967296, (h[6] + g) % 4294967296, (h[7] + hh) % 4294967296]
+    ENDFOR
+    RETURN h
+ENDFUNC

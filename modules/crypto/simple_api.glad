@@ -1,0 +1,58 @@
+# Easy functions for random bytes, encrypting text, password keys and hashing a file.
+
+IMPORT cr_fail, cr_bytes, crypto_hex_encode, crypto_hex_decode, crypto_base64_encode, crypto_base64_decode FROM "./tables_and_encodings.glad"
+IMPORT crypto_aead_encrypt, crypto_aead_decrypt FROM "./chacha20_poly1305.glad"
+IMPORT crypto_bytes_to_text FROM "./encodings.glad"
+IMPORT crypto_digest, crypto_pbkdf2 FROM "./hash_entry_points.glad"
+
+# n random bytes from the RANDOM built-in (a real secure random generator).
+EXPORT FUNC crypto_random_bytes(n)
+    LET out = []
+    WHILE LEN(out) < n
+        LET r = RANDOM()
+        out = out + [r % 256, (r // 256) % 256, (r // 65536) % 256, (r // 16777216) % 256]
+    ENDWHILE
+    RETURN out[0:n]
+ENDFUNC
+
+# Gives a new random key as 64 hex digits.
+EXPORT FUNC crypto_random_key()
+    RETURN crypto_hex_encode(crypto_random_bytes(32))
+ENDFUNC
+
+# bytes in, bytes out: 12-byte nonce + encrypted bytes + 16-byte tag
+# A new random nonce is used each time.
+EXPORT FUNC crypto_encrypt_bytes(key, data)
+    LET nonce = crypto_random_bytes(12)
+    RETURN nonce + crypto_aead_encrypt(key, nonce, data, [])
+ENDFUNC
+
+# Decrypts bytes made by crypto_encrypt_bytes.
+EXPORT FUNC crypto_decrypt_bytes(key, blob)
+    LET b = cr_bytes(blob, "blob")
+    IF LEN(b) < 28 THEN
+        cr_fail("authentication failed (wrong key or changed data)")
+    ENDIF
+    RETURN crypto_aead_decrypt(key, b[0:12], b[12:], [])
+ENDFUNC
+
+# Encrypts text with a hex key and gives a Base64 token.
+EXPORT FUNC crypto_encrypt(key_hex, text)
+    RETURN crypto_base64_encode(crypto_encrypt_bytes(crypto_hex_decode(key_hex), text), FALSE)
+ENDFUNC
+
+# Decrypts a Base64 token with a hex key and gives the text.
+EXPORT FUNC crypto_decrypt(key_hex, token)
+    RETURN crypto_bytes_to_text(crypto_decrypt_bytes(crypto_hex_decode(key_hex), crypto_base64_decode(token, FALSE)))
+ENDFUNC
+
+# a key (hex) from a password: slow on purpose, and this interpreter is slower than most
+EXPORT FUNC crypto_derive_key(password, salt, iterations)
+    RETURN crypto_hex_encode(crypto_pbkdf2("sha256", password, salt, iterations, 32))
+ENDFUNC
+
+# Gives the hex hash of a file ("md5", "sha1", "sha224", "sha256", "sha384" or "sha512").
+# Needs file access; the file must be inside the 10 MB limit of READ_BYTES.
+EXPORT FUNC crypto_hash_file(name, path)
+    RETURN crypto_hex_encode(crypto_digest(name, READ_BYTES(path)))
+ENDFUNC

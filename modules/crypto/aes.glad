@@ -1,0 +1,197 @@
+# AES encryption and decryption (single block, CBC and CTR modes).
+
+IMPORT AES_SBOX, AES_INV, AES_M2, AES_M3, AES_M9, AES_M11, AES_M13, AES_M14, AES_RCON, cr_range, cr_fail, cr_bytes FROM "./tables_and_encodings.glad"
+IMPORT CR_N16 FROM "./encodings.glad"
+
+# Checks that the AES key is 16, 24 or 32 bytes long.
+FUNC cr_aes_key(key)
+    LET k = cr_bytes(key, "key")
+    IF LEN(k) != 16 AND LEN(k) != 24 AND LEN(k) != 32 THEN
+        cr_fail("an AES key must be 16, 24 or 32 bytes long")
+    ENDIF
+    RETURN k
+ENDFUNC
+
+# Makes all the round keys from the AES key, as one list of bytes.
+FUNC cr_aes_expand(k)
+    LET nk = LEN(k) // 4
+    LET total = 4 * (nk + 7)
+    LET ek = k[0:]
+    FOR i IN cr_range(total)[nk:]
+        LET t0 = ek[4 * i - 4]
+        LET t1 = ek[4 * i - 3]
+        LET t2 = ek[4 * i - 2]
+        LET t3 = ek[4 * i - 1]
+        IF i % nk == 0 THEN
+            LET r0 = AES_SBOX[t1] ^ AES_RCON[i // nk - 1]
+            LET r1 = AES_SBOX[t2]
+            LET r2 = AES_SBOX[t3]
+            t3 = AES_SBOX[t0]
+            t0 = r0
+            t1 = r1
+            t2 = r2
+        ELSE IF nk > 6 AND i % nk == 4 THEN
+            t0 = AES_SBOX[t0]
+            t1 = AES_SBOX[t1]
+            t2 = AES_SBOX[t2]
+            t3 = AES_SBOX[t3]
+        ENDIF
+        LET b = 4 * (i - nk)
+        ek = ek + [ek[b] ^ t0, ek[b + 1] ^ t1, ek[b + 2] ^ t2, ek[b + 3] ^ t3]
+    ENDFOR
+    RETURN ek
+ENDFUNC
+
+# Encrypts one 16-byte block with AES.
+FUNC cr_aes_enc(ek, nr, block)
+    LET s = [block[i] ^ ek[i] FOR i IN CR_N16]
+    FOR round IN cr_range(nr + 1)[1:]
+        LET t = [AES_SBOX[s[0]], AES_SBOX[s[5]], AES_SBOX[s[10]], AES_SBOX[s[15]], AES_SBOX[s[4]], AES_SBOX[s[9]], AES_SBOX[s[14]], AES_SBOX[s[3]], AES_SBOX[s[8]], AES_SBOX[s[13]], AES_SBOX[s[2]], AES_SBOX[s[7]], AES_SBOX[s[12]], AES_SBOX[s[1]], AES_SBOX[s[6]], AES_SBOX[s[11]]]
+        IF round < nr THEN
+            LET a0 = t[0]
+            LET a1 = t[1]
+            LET a2 = t[2]
+            LET a3 = t[3]
+            LET b0 = t[4]
+            LET b1 = t[5]
+            LET b2 = t[6]
+            LET b3 = t[7]
+            LET c0 = t[8]
+            LET c1 = t[9]
+            LET c2 = t[10]
+            LET c3 = t[11]
+            LET d0 = t[12]
+            LET d1 = t[13]
+            LET d2 = t[14]
+            LET d3 = t[15]
+            t = [AES_M2[a0] ^ AES_M3[a1] ^ a2 ^ a3, a0 ^ AES_M2[a1] ^ AES_M3[a2] ^ a3, a0 ^ a1 ^ AES_M2[a2] ^ AES_M3[a3], AES_M3[a0] ^ a1 ^ a2 ^ AES_M2[a3], AES_M2[b0] ^ AES_M3[b1] ^ b2 ^ b3, b0 ^ AES_M2[b1] ^ AES_M3[b2] ^ b3, b0 ^ b1 ^ AES_M2[b2] ^ AES_M3[b3], AES_M3[b0] ^ b1 ^ b2 ^ AES_M2[b3], AES_M2[c0] ^ AES_M3[c1] ^ c2 ^ c3, c0 ^ AES_M2[c1] ^ AES_M3[c2] ^ c3, c0 ^ c1 ^ AES_M2[c2] ^ AES_M3[c3], AES_M3[c0] ^ c1 ^ c2 ^ AES_M2[c3], AES_M2[d0] ^ AES_M3[d1] ^ d2 ^ d3, d0 ^ AES_M2[d1] ^ AES_M3[d2] ^ d3, d0 ^ d1 ^ AES_M2[d2] ^ AES_M3[d3], AES_M3[d0] ^ d1 ^ d2 ^ AES_M2[d3]]
+        ENDIF
+        LET base = 16 * round
+        s = [t[i] ^ ek[base + i] FOR i IN CR_N16]
+    ENDFOR
+    RETURN s
+ENDFUNC
+
+# Decrypts one 16-byte block with AES.
+FUNC cr_aes_dec(ek, nr, block)
+    LET s = [block[i] ^ ek[16 * nr + i] FOR i IN CR_N16]
+    FOR round IN [nr - 1 - k FOR k IN cr_range(nr)]
+        LET t = [AES_INV[s[0]], AES_INV[s[13]], AES_INV[s[10]], AES_INV[s[7]], AES_INV[s[4]], AES_INV[s[1]], AES_INV[s[14]], AES_INV[s[11]], AES_INV[s[8]], AES_INV[s[5]], AES_INV[s[2]], AES_INV[s[15]], AES_INV[s[12]], AES_INV[s[9]], AES_INV[s[6]], AES_INV[s[3]]]
+        LET base = 16 * round
+        s = [t[i] ^ ek[base + i] FOR i IN CR_N16]
+        IF round > 0 THEN
+            LET a0 = s[0]
+            LET a1 = s[1]
+            LET a2 = s[2]
+            LET a3 = s[3]
+            LET b0 = s[4]
+            LET b1 = s[5]
+            LET b2 = s[6]
+            LET b3 = s[7]
+            LET c0 = s[8]
+            LET c1 = s[9]
+            LET c2 = s[10]
+            LET c3 = s[11]
+            LET d0 = s[12]
+            LET d1 = s[13]
+            LET d2 = s[14]
+            LET d3 = s[15]
+            s = [AES_M14[a0] ^ AES_M11[a1] ^ AES_M13[a2] ^ AES_M9[a3], AES_M9[a0] ^ AES_M14[a1] ^ AES_M11[a2] ^ AES_M13[a3], AES_M13[a0] ^ AES_M9[a1] ^ AES_M14[a2] ^ AES_M11[a3], AES_M11[a0] ^ AES_M13[a1] ^ AES_M9[a2] ^ AES_M14[a3], AES_M14[b0] ^ AES_M11[b1] ^ AES_M13[b2] ^ AES_M9[b3], AES_M9[b0] ^ AES_M14[b1] ^ AES_M11[b2] ^ AES_M13[b3], AES_M13[b0] ^ AES_M9[b1] ^ AES_M14[b2] ^ AES_M11[b3], AES_M11[b0] ^ AES_M13[b1] ^ AES_M9[b2] ^ AES_M14[b3], AES_M14[c0] ^ AES_M11[c1] ^ AES_M13[c2] ^ AES_M9[c3], AES_M9[c0] ^ AES_M14[c1] ^ AES_M11[c2] ^ AES_M13[c3], AES_M13[c0] ^ AES_M9[c1] ^ AES_M14[c2] ^ AES_M11[c3], AES_M11[c0] ^ AES_M13[c1] ^ AES_M9[c2] ^ AES_M14[c3], AES_M14[d0] ^ AES_M11[d1] ^ AES_M13[d2] ^ AES_M9[d3], AES_M9[d0] ^ AES_M14[d1] ^ AES_M11[d2] ^ AES_M13[d3], AES_M13[d0] ^ AES_M9[d1] ^ AES_M14[d2] ^ AES_M11[d3], AES_M11[d0] ^ AES_M13[d1] ^ AES_M9[d2] ^ AES_M14[d3]]
+        ENDIF
+    ENDFOR
+    RETURN s
+ENDFUNC
+
+# Checks that the data is exactly 16 bytes.
+FUNC cr_block16(data, what)
+    LET b = cr_bytes(data, what)
+    IF LEN(b) != 16 THEN
+        cr_fail(what + " must be exactly 16 bytes")
+    ENDIF
+    RETURN b
+ENDFUNC
+
+# Encrypts one 16-byte block with AES.
+EXPORT FUNC crypto_aes_encrypt_block(key, block)
+    LET k = cr_aes_key(key)
+    RETURN cr_aes_enc(cr_aes_expand(k), LEN(k) // 4 + 6, cr_block16(block, "block"))
+ENDFUNC
+
+# Decrypts one 16-byte block with AES.
+EXPORT FUNC crypto_aes_decrypt_block(key, block)
+    LET k = cr_aes_key(key)
+    RETURN cr_aes_dec(cr_aes_expand(k), LEN(k) // 4 + 6, cr_block16(block, "block"))
+ENDFUNC
+
+# Encrypts data with AES in CBC mode. It adds padding (PKCS#7).
+EXPORT FUNC crypto_aes_cbc_encrypt(key, iv, data)
+    LET k = cr_aes_key(key)
+    LET ek = cr_aes_expand(k)
+    LET nr = LEN(k) // 4 + 6
+    LET prev = cr_block16(iv, "iv")
+    LET d = cr_bytes(data, "data")
+    LET padn = 16 - LEN(d) % 16
+    d = d + [padn] * padn
+    LET out = []
+    FOR bk IN cr_range(LEN(d) // 16)
+        LET pos = bk * 16
+        prev = cr_aes_enc(ek, nr, [d[pos + i] ^ prev[i] FOR i IN CR_N16])
+        out = out + prev
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Decrypts data that was made by AES in CBC mode. It removes the padding.
+EXPORT FUNC crypto_aes_cbc_decrypt(key, iv, data)
+    LET k = cr_aes_key(key)
+    LET ek = cr_aes_expand(k)
+    LET nr = LEN(k) // 4 + 6
+    LET prev = cr_block16(iv, "iv")
+    LET d = cr_bytes(data, "data")
+    IF LEN(d) == 0 OR LEN(d) % 16 != 0 THEN
+        cr_fail("CBC data must be a non-empty multiple of 16 bytes")
+    ENDIF
+    LET out = []
+    FOR bk IN cr_range(LEN(d) // 16)
+        LET pos = bk * 16
+        LET blk = d[pos:pos + 16]
+        LET x = cr_aes_dec(ek, nr, blk)
+        out = out + [x[i] ^ prev[i] FOR i IN CR_N16]
+        prev = blk
+    ENDFOR
+    LET padn = out[LEN(out) - 1]
+    IF padn < 1 OR padn > 16 THEN
+        cr_fail("invalid padding")
+    ENDIF
+    FOR j IN cr_range(padn)
+        IF out[LEN(out) - 1 - j] != padn THEN
+            cr_fail("invalid padding")
+        ENDIF
+    ENDFOR
+    RETURN out[0:LEN(out) - padn]
+ENDFUNC
+
+# the counter block goes up by one as a 128-bit big-endian whole number (NIST CTR mode)
+# Encrypts or decrypts with AES in CTR mode (the same call does both).
+EXPORT FUNC crypto_aes_ctr(key, counter_block, data)
+    LET k = cr_aes_key(key)
+    LET ek = cr_aes_expand(k)
+    LET nr = LEN(k) // 4 + 6
+    LET cb = cr_block16(counter_block, "counter block")
+    LET d = cr_bytes(data, "data")
+    LET ctr = 0
+    FOR b IN cb
+        ctr = ctr * 256 + b
+    ENDFOR
+    LET out = []
+    FOR bk IN cr_range((LEN(d) + 15) // 16)
+        LET pos = bk * 16
+        LET v = ctr
+        LET blk = [(v // 256 ** (15 - i)) % 256 FOR i IN CR_N16]
+        LET ks = cr_aes_enc(ek, nr, blk)
+        LET chunk = d[pos:pos + 16]
+        out = out + [chunk[i] ^ ks[i] FOR i IN cr_range(LEN(chunk))]
+        ctr = (ctr + 1) % (2 ** 128)
+    ENDFOR
+    RETURN out
+ENDFUNC

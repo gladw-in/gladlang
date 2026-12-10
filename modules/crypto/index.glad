@@ -1,0 +1,67 @@
+#  crypto.glad - hashing, HMAC and encryption, written in GladLang
+#
+#  Uses      Only the existing language features, plus UNICODE (character <-> code
+#            number), READ_BYTES (only for hashing files) and RANDOM.
+#  Data      Everything works on BYTES (lists of whole numbers 0..255). Text is
+#            changed to and from UTF-8 for you, so any character (accents, Chinese,
+#            emoji) works. Wherever a function takes "data", you can give text
+#            or a list of bytes.
+#
+#  Hashes (give hex text)  crypto_md5  crypto_sha1  crypto_sha224  crypto_sha256
+#                          crypto_sha384  crypto_sha512
+#  crypto_crc32(data)          -> whole number, the same as zlib.crc32
+#  Fast hashes that are not for security (give whole numbers; NOT safe for passwords or
+#  signatures - use them for hash tables, check numbers and quick fingerprints):
+#              crypto_fnv1a32(data)  crypto_fnv1a64(data)  crypto_adler32(data)
+#              crypto_djb2(data)
+#              crypto_hash_value(value)  -> 64-bit hash of any GladLang value
+#                                           (numbers, text, lists, dicts); it is the
+#                                           same for equal values
+#  crypto_digest(name, data)   -> raw bytes ("md5","sha1","sha224","sha256","sha384","sha512")
+#  crypto_hmac(name, key, data)                        -> hex text
+#  crypto_pbkdf2(name, password, salt, iterations, dklen) -> bytes
+#
+#  Encodings   crypto_hex_encode(bytes)  crypto_hex_decode(text)
+#              crypto_base64_encode(bytes, urlsafe)  crypto_base64_decode(text, urlsafe)
+#              crypto_text_to_bytes(text)  crypto_bytes_to_text(bytes)
+#  Files       crypto_hash_file(name, path)  -> hex hash of a file (READ_BYTES;
+#                                              needs file access, 10 MB limit)
+#
+#  Simple encryption (ChaCha20-Poly1305, it finds changes, a new random nonce each time)
+#              crypto_random_key()               -> key of 64 hex digits
+#              crypto_encrypt(key_hex, text)     -> Base64 token
+#              crypto_decrypt(key_hex, token)    -> text (throws an error if the key is wrong
+#                                                   or the token was changed)
+#              crypto_encrypt_bytes(key, data)   crypto_decrypt_bytes(key, blob)
+#
+#  Building blocks
+#              crypto_aead_encrypt(key, nonce, plaintext, aad)   RFC 8439
+#              crypto_aead_decrypt(key, nonce, sealed, aad)
+#              crypto_chacha20(key, nonce, counter, data)   crypto_poly1305(key, data)
+#              crypto_aes_encrypt_block(key, block)  crypto_aes_decrypt_block(key, block)
+#              crypto_aes_cbc_encrypt(key, iv, data)  crypto_aes_cbc_decrypt(key, iv, data)  (PKCS#7)
+#              crypto_aes_ctr(key, counter_block, data)
+#              crypto_random_bytes(n)  crypto_equal(a, b)  crypto_derive_key(password, salt, iterations)
+
+
+
+IMPORT crypto_text_to_bytes, crypto_hex_encode, crypto_hex_decode, crypto_base64_encode, crypto_base64_decode, crypto_crc32 FROM "./tables_and_encodings.glad"
+EXPORT crypto_text_to_bytes, crypto_hex_encode, crypto_hex_decode, crypto_base64_encode, crypto_base64_decode, crypto_crc32
+
+IMPORT crypto_bytes_to_text FROM "./encodings.glad"
+EXPORT crypto_bytes_to_text
+
+IMPORT crypto_md5, crypto_sha1, crypto_sha224, crypto_sha256, crypto_sha384, crypto_sha512, crypto_digest, crypto_hmac, crypto_pbkdf2 FROM "./hash_entry_points.glad"
+EXPORT crypto_md5, crypto_sha1, crypto_sha224, crypto_sha256, crypto_sha384, crypto_sha512, crypto_digest, crypto_hmac, crypto_pbkdf2
+
+IMPORT crypto_aes_encrypt_block, crypto_aes_decrypt_block, crypto_aes_cbc_encrypt, crypto_aes_cbc_decrypt, crypto_aes_ctr FROM "./aes.glad"
+EXPORT crypto_aes_encrypt_block, crypto_aes_decrypt_block, crypto_aes_cbc_encrypt, crypto_aes_cbc_decrypt, crypto_aes_ctr
+
+IMPORT crypto_chacha20, crypto_poly1305, crypto_equal, crypto_aead_encrypt, crypto_aead_decrypt FROM "./chacha20_poly1305.glad"
+EXPORT crypto_chacha20, crypto_poly1305, crypto_equal, crypto_aead_encrypt, crypto_aead_decrypt
+
+IMPORT crypto_random_bytes, crypto_random_key, crypto_encrypt_bytes, crypto_decrypt_bytes, crypto_encrypt, crypto_decrypt, crypto_derive_key, crypto_hash_file FROM "./simple_api.glad"
+EXPORT crypto_random_bytes, crypto_random_key, crypto_encrypt_bytes, crypto_decrypt_bytes, crypto_encrypt, crypto_decrypt, crypto_derive_key, crypto_hash_file
+
+IMPORT crypto_fnv1a32, crypto_fnv1a64, crypto_adler32, crypto_djb2, crypto_hash_value FROM "./fast_hashes.glad"
+EXPORT crypto_fnv1a32, crypto_fnv1a64, crypto_adler32, crypto_djb2, crypto_hash_value

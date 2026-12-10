@@ -1,0 +1,91 @@
+# Quick non-secure hashes (FNV-1a, Adler-32, DJB2) and a hash for any value.
+
+IMPORT cr_fail, cr_bytes FROM "./tables_and_encodings.glad"
+
+# FNV-1a: xor the low byte of the state with each data byte, then multiply by
+# the FNV prime (the maths uses big whole numbers, so there is no overflow)
+FUNC cr_fnv(data, offset, prime, modulus)
+    LET h = offset
+    FOR b IN cr_bytes(data, "data")
+        LET low = h % 256
+        h = ((h - low + (low ^ b)) * prime) % modulus
+    ENDFOR
+    RETURN h
+ENDFUNC
+
+# Gives the 32-bit FNV-1a hash of the data (fast, not safe for secrets).
+EXPORT FUNC crypto_fnv1a32(data)
+    RETURN cr_fnv(data, 2166136261, 16777619, 4294967296)
+ENDFUNC
+
+# Gives the 64-bit FNV-1a hash of the data (fast, not safe for secrets).
+EXPORT FUNC crypto_fnv1a64(data)
+    RETURN cr_fnv(data, 14695981039346656037, 1099511628211, 18446744073709551616)
+ENDFUNC
+
+# Gives the Adler-32 check number of the data.
+EXPORT FUNC crypto_adler32(data)
+    LET a = 1
+    LET b = 0
+    FOR x IN cr_bytes(data, "data")
+        a = (a + x) % 65521
+        b = (b + a) % 65521
+    ENDFOR
+    RETURN b * 65536 + a
+ENDFUNC
+
+# Gives the djb2 hash of the data (fast, not safe for secrets).
+EXPORT FUNC crypto_djb2(data)
+    LET h = 5381
+    FOR x IN cr_bytes(data, "data")
+        h = (h * 33 + x) % 4294967296
+    ENDFOR
+    RETURN h
+ENDFUNC
+
+# Text form of a value, used by crypto_hash_value, with a type tag so that
+# 1, "1", [1] and {"a": 1} all give different hashes.
+FUNC cr_canon(v, depth)
+    IF depth > 100 THEN
+        cr_fail("crypto_hash_value: value is nested too deeply (circular?)")
+    ENDIF
+    IF v INSTANCEOF String THEN
+        RETURN "s" + STR(LEN(v)) + ":" + v
+    ELSE IF v INSTANCEOF List THEN
+        LET out = "l" + STR(LEN(v)) + "["
+        FOR item IN v
+            out = out + cr_canon(item, depth + 1) + ","
+        ENDFOR
+        RETURN out + "]"
+    ELSE IF v INSTANCEOF Dict THEN
+        LET out = "d" + STR(LEN(v)) + "{"
+        FOR k IN v
+            out = out + cr_canon(k, depth + 1) + "=" + cr_canon(v[k], depth + 1) + ","
+        ENDFOR
+        RETURN out + "}"
+    ELSE IF v INSTANCEOF Number THEN
+        LET is_nan = FALSE
+        LET is_inf = FALSE
+        TRY
+            is_nan = ISNAN(v)
+            is_inf = ISINFINITY(v)
+        CATCH err
+            cr_fail("crypto_hash_value cannot hash NULL")
+        ENDTRY
+        IF is_nan THEN
+            RETURN "n:nan"
+        ELSE IF is_inf THEN
+            IF v < 0 THEN
+                RETURN "n:-inf"
+            ENDIF
+            RETURN "n:inf"
+        ENDIF
+        RETURN "n:" + STR(v)
+    ENDIF
+    cr_fail("crypto_hash_value cannot hash a value of this type")
+ENDFUNC
+
+# Gives a 64-bit hash of any value (number, text, list or dictionary).
+EXPORT FUNC crypto_hash_value(value)
+    RETURN crypto_fnv1a64(cr_canon(value, 0))
+ENDFUNC

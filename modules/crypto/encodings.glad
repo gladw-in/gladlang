@@ -1,0 +1,97 @@
+# Number lists used by the hashes, and a function to turn bytes into text.
+
+IMPORT MD5S, cr_range, cr_fail FROM "./tables_and_encodings.glad"
+
+# Numbers that split a 32-bit value into 4 bytes (big-endian order).
+EXPORT LET CR_BE_DIV = [16777216, 65536, 256, 1]
+
+# Numbers that split a 32-bit value into 4 bytes (little-endian order).
+EXPORT LET CR_LE_DIV = [1, 256, 65536, 16777216]
+
+# The list 0, 4, 8, ... 60.
+EXPORT LET CR_J4 = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60]
+
+# The list 0, 8, 16, ... 120.
+EXPORT LET CR_J8 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120]
+
+# Ready-made number lists for the hash and AES loops
+EXPORT LET CR_N16 = cr_range(16)
+
+EXPORT LET CR_N20 = cr_range(20)
+
+EXPORT LET CR_N40 = cr_range(40)
+
+EXPORT LET CR_N60 = cr_range(60)
+
+EXPORT LET CR_N80 = cr_range(80)
+
+LET CR_N64 = cr_range(64)
+
+EXPORT LET CR_R16_32 = CR_N64[16:32]
+
+EXPORT LET CR_R32_48 = CR_N64[32:48]
+
+EXPORT LET CR_R48_64 = CR_N64[48:64]
+
+EXPORT LET CR_R16_64 = CR_N64[16:64]
+
+EXPORT LET CR_R16_80 = CR_N80[16:80]
+
+EXPORT LET CR_I8 = [0, 8, 16, 24, 32, 40, 48, 56]
+
+EXPORT LET CR_I80 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 72]
+
+# The MD5 turn sizes changed to turn the other way (32 minus each value).
+EXPORT LET MD5R = [32 - sh FOR sh IN MD5S]
+
+# Which word of the block MD5 reads in each of its 64 steps.
+EXPORT LET MD5G = [i FOR i IN CR_N16] + [(5 * i + 1) % 16 FOR i IN CR_R16_32] + [(3 * i + 5) % 16 FOR i IN CR_R32_48] + [(7 * i) % 16 FOR i IN CR_R48_64]
+
+# strict UTF-8 reader: it rejects stray or missing continuation bytes, too long
+# forms, surrogates and anything above U+10FFFF
+EXPORT FUNC crypto_bytes_to_text(data)
+    LET out = ""
+    LET i = 0
+    LET n = LEN(data)
+    WHILE i < n
+        LET b = data[i]
+        LET need = 0
+        LET code = 0
+        LET least = 0
+        IF b < 128 THEN
+            code = b
+        ELSE IF b >= 194 AND b < 224 THEN
+            need = 1
+            code = b - 192
+            least = 128
+        ELSE IF b >= 224 AND b < 240 THEN
+            need = 2
+            code = b - 224
+            least = 2048
+        ELSE IF b >= 240 AND b < 245 THEN
+            need = 3
+            code = b - 240
+            least = 65536
+        ELSE
+            cr_fail("invalid UTF-8 (bad start byte at position " + STR(i) + ")")
+        ENDIF
+        IF i + need > n - 1 THEN
+            cr_fail("invalid UTF-8 (data ends in the middle of a character)")
+        ENDIF
+        LET k = 1
+        WHILE k <= need
+            LET c = data[i + k]
+            IF c < 128 OR c > 191 THEN
+                cr_fail("invalid UTF-8 (bad continuation byte at position " + STR(i + k) + ")")
+            ENDIF
+            code = code * 64 + (c - 128)
+            k = k + 1
+        ENDWHILE
+        IF code < least OR code > 1114111 OR (code >= 55296 AND code <= 57343) THEN
+            cr_fail("invalid UTF-8 (overlong, surrogate or out-of-range code point at position " + STR(i) + ")")
+        ENDIF
+        out = out + UNICODE(code)
+        i = i + need + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC

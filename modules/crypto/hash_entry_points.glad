@@ -1,0 +1,211 @@
+# The public hash functions (MD5, SHA family), hash by name, HMAC and PBKDF2.
+
+IMPORT IV256, IV224, IV512, IV384, cr_range, cr_fail, cr_bytes, crypto_hex_encode FROM "./tables_and_encodings.glad"
+IMPORT cr_pad, cr_words_be, cr_md5_run, cr_sha1_run, cr_sha256_run FROM "./md5_sha1_sha256.glad"
+IMPORT cr_sha512_run FROM "./sha512.glad"
+IMPORT CR_LE_DIV FROM "./encodings.glad"
+
+# 0 md5, 1 sha1, 2 sha224, 3 sha256, 4 sha384, 5 sha512
+LET CR_KIND = {"md5": 0, "sha1": 1, "sha224": 2, "sha256": 3, "sha384": 4, "sha512": 5}
+
+# The digest size in bytes for each hash, in the same order as CR_KIND.
+LET CR_DIGEST_LEN = [16, 20, 28, 32, 48, 64]
+
+# Stops with an error that says the hash name is not known.
+FUNC cr_unknown_hash(name)
+    cr_fail("unknown hash '" + name + "' (use md5, sha1, sha224, sha256, sha384 or sha512)")
+ENDFUNC
+
+# Gives the number (0 to 5) for a hash name.
+FUNC cr_kind(name)
+    LET kind = -1
+    TRY
+        kind = CR_KIND[name]
+    CATCH err
+        kind = -1
+    ENDTRY
+    IF kind < 0 THEN
+        # a name that is not text raises a compare error here
+        LET same = name == "md5"
+        cr_unknown_hash(name)
+    ENDIF
+    RETURN kind
+ENDFUNC
+
+# Gives the start state for a hash family.
+FUNC cr_init(kind)
+    IF kind == 0 THEN
+        RETURN [1732584193, 4023233417, 2562383102, 271733878]
+    ELSE IF kind == 1 THEN
+        RETURN [1732584193, 4023233417, 2562383102, 271733878, 3285377520]
+    ELSE IF kind == 2 THEN
+        RETURN IV224[0:]
+    ELSE IF kind == 3 THEN
+        RETURN IV256[0:]
+    ELSE IF kind == 4 THEN
+        RETURN IV384[0:]
+    ENDIF
+    RETURN IV512[0:]
+ENDFUNC
+
+# runs the compression function over whole blocks, starting from state st
+FUNC cr_run(kind, st, msg)
+    IF kind == 3 OR kind == 2 THEN
+        RETURN cr_sha256_run(st, msg)
+    ELSE IF kind == 0 THEN
+        RETURN cr_md5_run(st, msg)
+    ELSE IF kind == 1 THEN
+        RETURN cr_sha1_run(st, msg)
+    ENDIF
+    RETURN cr_sha512_run(st, msg)
+ENDFUNC
+
+# the digest bytes for a final state
+FUNC cr_finish(kind, st)
+    IF kind == 0 THEN
+        RETURN [(w // dv) % 256 FOR w IN st FOR dv IN CR_LE_DIV]
+    ELSE IF kind == 1 THEN
+        RETURN cr_words_be(st, 5)
+    ELSE IF kind == 2 THEN
+        RETURN cr_words_be(st, 7)
+    ELSE IF kind == 3 THEN
+        RETURN cr_words_be(st, 8)
+    ELSE IF kind == 4 THEN
+        RETURN cr_words_be(st, 12)
+    ENDIF
+    RETURN cr_words_be(st, 16)
+ENDFUNC
+
+# Gives the block size in bytes for a hash family.
+FUNC cr_kind_block(kind)
+    IF kind >= 4 THEN
+        RETURN 128
+    ENDIF
+    RETURN 64
+ENDFUNC
+
+# padding for data that comes after `prior` bytes that were already hashed
+FUNC cr_padded(kind, data, prior)
+    IF kind >= 4 THEN
+        RETURN cr_pad(data, 128, 16, TRUE, prior)
+    ENDIF
+    RETURN cr_pad(data, 64, 8, kind != 0, prior)
+ENDFUNC
+
+# the digest of data, going on from state st (prior bytes are already taken in)
+FUNC cr_digest_from(kind, st, prior, data)
+    RETURN cr_finish(kind, cr_run(kind, st, cr_padded(kind, data, prior)))
+ENDFUNC
+
+# Works out the digest bytes of the data for a hash family.
+FUNC cr_digest_k(kind, data)
+    RETURN cr_finish(kind, cr_run(kind, cr_init(kind), cr_padded(kind, data, 0)))
+ENDFUNC
+
+# Gives the block size in bytes for a hash name.
+FUNC cr_block_size(name)
+    IF name == "sha384" OR name == "sha512" THEN
+        RETURN 128
+    ENDIF
+    RETURN 64
+ENDFUNC
+
+# Works out the digest bytes of the data for a hash name.
+FUNC cr_digest(name, data)
+    RETURN cr_digest_k(cr_kind(name), data)
+ENDFUNC
+
+# Gives the size of the digest in bytes for a hash name.
+FUNC cr_digest_size(name)
+    RETURN CR_DIGEST_LEN[cr_kind(name)]
+ENDFUNC
+
+# Gives the MD5 hash of the data as hex text.
+EXPORT FUNC crypto_md5(data)
+    RETURN crypto_hex_encode(cr_digest_k(0, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the SHA-1 hash of the data as hex text.
+EXPORT FUNC crypto_sha1(data)
+    RETURN crypto_hex_encode(cr_digest_k(1, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the SHA-224 hash of the data as hex text.
+EXPORT FUNC crypto_sha224(data)
+    RETURN crypto_hex_encode(cr_digest_k(2, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the SHA-256 hash of the data as hex text.
+EXPORT FUNC crypto_sha256(data)
+    RETURN crypto_hex_encode(cr_digest_k(3, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the SHA-384 hash of the data as hex text.
+EXPORT FUNC crypto_sha384(data)
+    RETURN crypto_hex_encode(cr_digest_k(4, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the SHA-512 hash of the data as hex text.
+EXPORT FUNC crypto_sha512(data)
+    RETURN crypto_hex_encode(cr_digest_k(5, cr_bytes(data, "data")))
+ENDFUNC
+
+# Gives the hash of the data as raw bytes. You choose the hash by name.
+EXPORT FUNC crypto_digest(name, data)
+    RETURN cr_digest(name, cr_bytes(data, "data"))
+ENDFUNC
+
+# Makes the two padded HMAC key blocks (long keys are hashed first).
+FUNC cr_hmac_key(kind, key)
+    LET bs = cr_kind_block(kind)
+    LET k = key
+    IF LEN(k) > bs THEN
+        k = cr_digest_k(kind, k)
+    ENDIF
+    k = k + [0] * (bs - LEN(k))
+    RETURN [[b ^ 54 FOR b IN k], [b ^ 92 FOR b IN k]]
+ENDFUNC
+
+# Works out the HMAC of a message with a key. Gives bytes.
+FUNC cr_hmac(name, key, msg)
+    LET kind = cr_kind(name)
+    LET pads = cr_hmac_key(kind, key)
+    RETURN cr_digest_k(kind, pads[1] + cr_digest_k(kind, pads[0] + msg))
+ENDFUNC
+
+# Gives the HMAC of the data with a key as hex text.
+EXPORT FUNC crypto_hmac(name, key, data)
+    RETURN crypto_hex_encode(cr_hmac(name, cr_bytes(key, "key"), cr_bytes(data, "data")))
+ENDFUNC
+
+# Makes a key from a password and salt using PBKDF2. It repeats the work many times to be slow on purpose.
+EXPORT FUNC crypto_pbkdf2(name, password, salt, iterations, dklen)
+    IF iterations < 1 OR dklen < 1 THEN
+        cr_fail("pbkdf2 needs iterations >= 1 and dklen >= 1")
+    ENDIF
+    LET pw = cr_bytes(password, "password")
+    LET sl = cr_bytes(salt, "salt")
+    LET kind = cr_kind(name)
+    LET hlen = CR_DIGEST_LEN[kind]
+    LET bs = cr_kind_block(kind)
+    LET pads = cr_hmac_key(kind, pw)
+    LET ist = cr_run(kind, cr_init(kind), pads[0])
+    LET ost = cr_run(kind, cr_init(kind), pads[1])
+    LET blocks = (dklen + hlen - 1) // hlen
+    LET hidx = cr_range(hlen)
+    LET out = []
+    LET bi = 1
+    WHILE bi <= blocks
+        LET u = cr_digest_from(kind, ost, bs, cr_digest_from(kind, ist, bs, sl + [bi // 16777216 % 256, bi // 65536 % 256, bi // 256 % 256, bi % 256]))
+        LET t = u
+        LET j = 1
+        WHILE j < iterations
+            u = cr_digest_from(kind, ost, bs, cr_digest_from(kind, ist, bs, u))
+            t = [t[q] ^ u[q] FOR q IN hidx]
+            j = j + 1
+        ENDWHILE
+        out = out + t
+        bi = bi + 1
+    ENDWHILE
+    RETURN out[0:dklen]
+ENDFUNC
