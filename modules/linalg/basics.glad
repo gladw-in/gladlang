@@ -1,0 +1,306 @@
+# Basic matrix tools (checks, copy, zeros, ones, identity) and small number helpers.
+
+
+# The number pi.
+LET CMM_PI = 3.141592653589793
+
+# The number pi/2.
+LET CMP_PIO2_D = 1.5707963267948966
+
+# The tiny part of pi/2 that does not fit in one float.
+LET CMP_PIO2_LO = 6.123233995736766e-17
+
+# The number pi/4.
+LET CMP_PIO4_D = 0.7853981633974483
+
+# Numbers used to work out atan with a polynomial.
+LET CMP_ATAN_C = [-0.3333333333333333, 0.2, -0.14285714285714285, 0.1111111111111111, -0.09090909090909091, 0.07692307692307693, -0.06666666666666667, 0.058823529411764705, -0.05263157894736842, 0.047619047619047616, -0.043478260869565216, 0.04, -0.037037037037037035]
+
+# Stops with an error that says the input is outside what the function can use.
+FUNC cmp_domain(name)
+    THROW "linalg: domain error in " + name
+ENDFUNC
+
+# Works out the square root.
+FUNC cm_sqrt(x)
+    IF x < 0 THEN
+        cmp_domain("sqrt")
+    ENDIF
+    IF x == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET v = FLOAT(x)
+    IF v > 1.0e300 THEN
+        RETURN 2.0 * cm_sqrt(v * 0.25)
+    ENDIF
+    LET r = v ** 0.5
+    LET c = 134217729.0 * r
+    LET rh = c - (c - r)
+    LET rl = r - rh
+    LET p = r * r
+    LET perr = ((rh * rh - p) + 2.0 * rh * rl) + rl * rl
+    LET resid = (v - p) - perr
+    RETURN r + resid / (2.0 * r)
+ENDFUNC
+
+# Works out atan for a number between 0 and 1.
+FUNC cmp_atan_unit(t)
+    LET off = 0.0
+    LET offlo = 0.0
+    IF t > 0.4142135623730950 THEN
+        t = (t - 1.0) / (t + 1.0)
+        off = CMP_PIO4_D
+        offlo = CMP_PIO2_LO * 0.5
+    ENDIF
+    LET u = t / (1.0 + cm_sqrt(1.0 + t * t))
+    LET z = u * u
+    LET p = 0.0
+    LET i = 12
+    WHILE i >= 0
+        p = p * z + CMP_ATAN_C[i]
+        i = i - 1
+    ENDWHILE
+    LET a = u + u * z * p
+    RETURN off + (offlo + 2.0 * a)
+ENDFUNC
+
+# Gives the number without its minus sign.
+FUNC cm_abs(x)
+    IF x < 0 THEN
+        RETURN -x
+    ENDIF
+    RETURN x + 0
+ENDFUNC
+
+# Gives the angle of the point (x, y), from -pi to pi.
+FUNC cm_atan2(y, x)
+    LET fy = FLOAT(y)
+    LET fx = FLOAT(x)
+    IF fy == 0 THEN
+        IF fx < 0 THEN
+            RETURN CMM_PI
+        ENDIF
+        RETURN 0.0
+    ENDIF
+    IF fx == 0 THEN
+        IF fy > 0 THEN
+            RETURN CMP_PIO2_D
+        ENDIF
+        RETURN -CMP_PIO2_D
+    ENDIF
+    LET ay = cm_abs(fy)
+    LET ax = cm_abs(fx)
+    LET t = 0.0
+    IF ay <= ax THEN
+        t = cmp_atan_unit(ay / ax)
+    ELSE
+        t = (CMP_PIO2_D - cmp_atan_unit(ax / ay)) + CMP_PIO2_LO
+    ENDIF
+    IF fx < 0 THEN
+        t = (CMM_PI - t) + 2.0 * CMP_PIO2_LO
+    ENDIF
+    IF fy < 0 THEN
+        RETURN -t
+    ENDIF
+    RETURN t
+ENDFUNC
+
+# Works out acos (the angle whose cos is x).
+EXPORT FUNC cm_acos(x)
+    LET v = FLOAT(x)
+    IF v > 1.0 OR v < -1.0 THEN
+        cmp_domain("acos")
+    ENDIF
+    RETURN cm_atan2(cm_sqrt((1.0 - v) * (1.0 + v)), v)
+ENDFUNC
+
+# Stops the program and shows an error message that starts with "linalg:".
+EXPORT FUNC la_fail(msg)
+    THROW "linalg: " + msg
+ENDFUNC
+
+# rejects NULL, NAN and INFINITY entries (NULL counts as a Number in GladLang)
+FUNC la_finite(x, what)
+    LET bad = FALSE
+    TRY
+        bad = ISNAN(x) OR ISINFINITY(x)
+    CATCH err
+        la_fail(what + " entries must be numbers, not NULL")
+    ENDTRY
+    IF bad THEN
+        la_fail(what + " entries must be finite (no NAN or INFINITY)")
+    ENDIF
+ENDFUNC
+
+# Gives the number without its minus sign.
+EXPORT FUNC la_abs(x)
+    IF x < 0 THEN
+        RETURN -x
+    ENDIF
+    RETURN x
+ENDFUNC
+
+# Checks the matrix and gives its number of rows and columns.
+EXPORT FUNC la_dims(A)
+    IF NOT (A INSTANCEOF List) OR LEN(A) == 0 THEN
+        la_fail("expected a non-empty matrix (a list of rows)")
+    ENDIF
+    LET c = -1
+    FOR row IN A
+        IF NOT (row INSTANCEOF List) OR LEN(row) == 0 THEN
+            la_fail("every row must be a non-empty list")
+        ENDIF
+        IF c == -1 THEN
+            c = LEN(row)
+        ELSE IF LEN(row) != c THEN
+            la_fail("the rows have different lengths")
+        ENDIF
+        FOR x IN row
+            IF NOT (x INSTANCEOF Number) THEN
+                la_fail("matrix entries must be numbers")
+            ENDIF
+            la_finite(x, "matrix")
+        ENDFOR
+    ENDFOR
+    RETURN [LEN(A), c]
+ENDFUNC
+
+# Checks that the value is a list of numbers (a vector).
+EXPORT FUNC la_vec(v)
+    IF NOT (v INSTANCEOF List) OR LEN(v) == 0 THEN
+        la_fail("expected a non-empty vector (a list of numbers)")
+    ENDIF
+    FOR x IN v
+        IF NOT (x INSTANCEOF Number) THEN
+            la_fail("vector entries must be numbers")
+        ENDIF
+        la_finite(x, "vector")
+    ENDFOR
+    RETURN LEN(v)
+ENDFUNC
+
+# Checks that the matrix has the same number of rows and columns.
+EXPORT FUNC la_square(A)
+    LET d = la_dims(A)
+    IF d[0] != d[1] THEN
+        la_fail("the matrix must be square")
+    ENDIF
+    RETURN d[0]
+ENDFUNC
+
+# Makes a copy of one row.
+FUNC la_row_copy(row)
+    RETURN row[0:]
+ENDFUNC
+
+# Makes a copy of a matrix.
+EXPORT FUNC la_copy(A)
+    la_dims(A)
+    LET out = []
+    FOR row IN A
+        out = out + [row[0:]]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Makes a matrix full of zeros.
+EXPORT FUNC la_zeros(r, c)
+    IF r < 1 OR c < 1 THEN
+        la_fail("sizes must be at least 1")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i < r
+        LET row = []
+        LET j = 0
+        WHILE j < c
+            row = row + [0]
+            j = j + 1
+        ENDWHILE
+        out = out + [row]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a matrix full of ones.
+EXPORT FUNC la_ones(r, c)
+    LET out = la_zeros(r, c)
+    LET i = 0
+    WHILE i < r
+        LET j = 0
+        WHILE j < c
+            out[i][j] = 1
+            j = j + 1
+        ENDWHILE
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes an identity matrix (ones on the diagonal, zeros elsewhere).
+EXPORT FUNC la_identity(n)
+    LET out = la_zeros(n, n)
+    LET i = 0
+    WHILE i < n
+        out[i][i] = 1
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a matrix with the vector on its diagonal.
+EXPORT FUNC la_diag(v)
+    LET n = la_vec(v)
+    LET out = la_zeros(n, n)
+    LET i = 0
+    WHILE i < n
+        out[i][i] = v[i]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Gives [rows, columns] of a matrix.
+EXPORT FUNC la_shape(A)
+    RETURN la_dims(A)
+ENDFUNC
+
+# Adds the numbers on the diagonal.
+EXPORT FUNC la_trace(A)
+    LET n = la_square(A)
+    LET t = 0
+    LET i = 0
+    WHILE i < n
+        t = t + A[i][i]
+        i = i + 1
+    ENDWHILE
+    RETURN t
+ENDFUNC
+
+# Says TRUE if the matrix is the same as its transpose (within a tolerance).
+EXPORT FUNC la_is_symmetric(A, tol)
+    LET n = la_square(A)
+    LET i = 0
+    WHILE i < n
+        LET j = i + 1
+        WHILE j < n
+            IF la_abs(A[i][j] - A[j][i]) > tol THEN
+                RETURN FALSE
+            ENDIF
+            j = j + 1
+        ENDWHILE
+        i = i + 1
+    ENDWHILE
+    RETURN TRUE
+ENDFUNC
+
+# Checks that two matrices have the same size. Gives an error if not.
+EXPORT FUNC la_same_shape(A, B)
+    LET da = la_dims(A)
+    LET db = la_dims(B)
+    IF da[0] != db[0] OR da[1] != db[1] THEN
+        la_fail("the matrices must have the same shape")
+    ENDIF
+    RETURN da
+ENDFUNC

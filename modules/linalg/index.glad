@@ -1,0 +1,35 @@
+#  linalg.glad - vectors and matrices, written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Data      A vector is a list of numbers; a matrix is a list of rows, for example
+#            [[1, 2], [3, 4]].
+#  Notes     Whole-number inputs stay whole numbers when the result is exact (sums,
+#            products, powers, det).
+#
+#  Make       la_zeros(r, c)  la_ones(r, c)  la_identity(n)  la_diag(v)  la_copy(A)
+#  Look at    la_shape(A) -> [rows, cols]  la_trace(A)  la_is_symmetric(A, tol)
+#  Matrices   la_add  la_sub  la_scale(A, k)  la_hadamard  la_transpose  la_mul(A, B)
+#             la_mul_vec(A, v)  la_pow(A, n)  la_frobenius(A)
+#  Solving    la_det(A)  la_inverse(A)  la_solve(A, b)  la_rank(A)  la_rref(A)
+#             la_lstsq(A, b)   best-fit answer when there is no exact one
+#             la_eigh(A)       symmetric matrix -> {"values": [...small to big], "vectors": V}
+#                              column j of V is the eigenvector for values[j]
+#  Vectors    la_vadd  la_vsub  la_vscale(v, k)  la_dot  la_cross  la_outer
+#             la_norm  la_norm1  la_norm_inf  la_normalize  la_angle  la_project(u, v)
+
+
+
+IMPORT la_copy, la_zeros, la_ones, la_identity, la_diag, la_shape, la_trace, la_is_symmetric FROM "./basics.glad"
+EXPORT la_copy, la_zeros, la_ones, la_identity, la_diag, la_shape, la_trace, la_is_symmetric
+
+IMPORT la_add, la_sub, la_hadamard, la_scale, la_transpose, la_mul, la_mul_vec, la_frobenius, la_det FROM "./products_and_determinant.glad"
+EXPORT la_add, la_sub, la_hadamard, la_scale, la_transpose, la_mul, la_mul_vec, la_frobenius, la_det
+
+IMPORT la_solve, la_inverse, la_pow FROM "./solving_and_inverse.glad"
+EXPORT la_solve, la_inverse, la_pow
+
+IMPORT la_rank, la_rref, la_lstsq, la_eigh FROM "./rank_and_eigenvalues.glad"
+EXPORT la_rank, la_rref, la_lstsq, la_eigh
+
+IMPORT la_vadd, la_vsub, la_vscale, la_dot, la_cross, la_outer, la_norm, la_norm1, la_norm_inf, la_normalize, la_angle, la_project FROM "./vectors.glad"
+EXPORT la_vadd, la_vsub, la_vscale, la_dot, la_cross, la_outer, la_norm, la_norm1, la_norm_inf, la_normalize, la_angle, la_project

@@ -1,0 +1,35 @@
+# Asks if a path exists, is a file or folder, and how big it is.
+
+IMPORT pt_fail FROM "./pieces.glad"
+
+# Says TRUE if the file or folder exists.
+EXPORT FUNC path_exists(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("exists needs a path (text)")
+    ENDIF
+    RETURN FILE_EXISTS(p)
+ENDFUNC
+
+# Says TRUE if the path is a folder.
+EXPORT FUNC path_is_dir(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("is_dir needs a path (text)")
+    ENDIF
+    RETURN FILE_EXISTS(p) AND IS_DIR(p)
+ENDFUNC
+
+# Says TRUE if the path is a file.
+EXPORT FUNC path_is_file(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("is_file needs a path (text)")
+    ENDIF
+    RETURN FILE_EXISTS(p) AND NOT IS_DIR(p)
+ENDFUNC
+
+# size of a normal file in bytes
+EXPORT FUNC path_size(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("size needs a path (text)")
+    ENDIF
+    RETURN FILE_SIZE(p)
+ENDFUNC

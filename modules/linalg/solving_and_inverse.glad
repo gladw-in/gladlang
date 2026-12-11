@@ -1,0 +1,291 @@
+# Solves equations, finds the inverse, and raises a matrix to a power.
+
+IMPORT la_transpose, la_mul, la_lu, la_all_whole, la_det FROM "./products_and_determinant.glad"
+IMPORT la_fail, la_abs, la_dims, la_vec, la_square, la_identity FROM "./basics.glad"
+
+# Solves the equations for one right side, using the split from la_lu.
+FUNC la_lu_solve(lu, b)
+    LET n = LEN(lu[0])
+    LET M = lu[0]
+    LET perm = lu[1]
+    LET y = []
+    LET i = 0
+    WHILE i < n
+        LET s = FLOAT(b[perm[i]])
+        LET j = 0
+        WHILE j < i
+            s = s - M[i][j] * y[j]
+            j = j + 1
+        ENDWHILE
+        y = y + [s]
+        i = i + 1
+    ENDWHILE
+    LET x = []
+    i = 0
+    WHILE i < n
+        x = x + [0.0]
+        i = i + 1
+    ENDWHILE
+    i = n - 1
+    WHILE i >= 0
+        LET s2 = y[i]
+        LET j2 = i + 1
+        WHILE j2 < n
+            s2 = s2 - M[i][j2] * x[j2]
+            j2 = j2 + 1
+        ENDWHILE
+        x[i] = s2 / M[i][i]
+        i = i - 1
+    ENDWHILE
+    RETURN x
+ENDFUNC
+
+# Solves A x = b and gives x.
+EXPORT FUNC la_solve(A, b)
+    LET n = la_square(A)
+    IF la_vec(b) != n THEN
+        la_fail("the right-hand side must have one entry per row")
+    ENDIF
+    LET lu = la_lu(A)
+    IF NOT lu[3] THEN
+        la_fail("singular matrix")
+    ENDIF
+    IF la_all_whole(A) AND la_det(A) == 0 THEN
+        la_fail("singular matrix")
+    ENDIF
+    RETURN la_lu_solve(lu, b)
+ENDFUNC
+
+# Gives the inverse of a matrix.
+EXPORT FUNC la_inverse(A)
+    LET n = la_square(A)
+    LET lu = la_lu(A)
+    IF NOT lu[3] THEN
+        la_fail("singular matrix")
+    ENDIF
+    IF la_all_whole(A) AND la_det(A) == 0 THEN
+        la_fail("singular matrix")
+    ENDIF
+    LET cols = []
+    LET j = 0
+    WHILE j < n
+        LET e = []
+        LET i = 0
+        WHILE i < n
+            IF i == j THEN
+                e = e + [1.0]
+            ELSE
+                e = e + [0.0]
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        cols = cols + [la_lu_solve(lu, e)]
+        j = j + 1
+    ENDWHILE
+    RETURN la_transpose(cols)
+ENDFUNC
+
+# whole number powers; a negative n uses the inverse
+EXPORT FUNC la_pow(A, n)
+    LET sz = la_square(A)
+    IF NOT (n INSTANCEOF Number) OR n != INT(n) THEN
+        la_fail("the exponent must be an integer")
+    ENDIF
+    LET base = A
+    LET e = INT(n)
+    IF e < 0 THEN
+        base = la_inverse(A)
+        e = -e
+    ENDIF
+    LET result = la_identity(sz)
+    WHILE e > 0
+        IF e % 2 == 1 THEN
+            result = la_mul(result, base)
+        ENDIF
+        e = e // 2
+        IF e > 0 THEN
+            base = la_mul(base, base)
+        ENDIF
+    ENDWHILE
+    RETURN result
+ENDFUNC
+
+# Gives the biggest absolute value in the matrix.
+EXPORT FUNC la_max_abs(A)
+    LET m = 0.0
+    FOR row IN A
+        FOR x IN row
+            IF la_abs(x) > m THEN
+                m = la_abs(x)
+            ENDIF
+        ENDFOR
+    ENDFOR
+    RETURN m
+ENDFUNC
+
+# Gives the bigger of two numbers.
+FUNC la_max(a, b)
+    IF a > b THEN
+        RETURN a
+    ENDIF
+    RETURN b
+ENDFUNC
+
+# Row-reduces using floats. Gives [reduced matrix, rank].
+EXPORT FUNC la_reduce(A)
+    LET d = la_dims(A)
+    LET M = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [FLOAT(x)]
+        ENDFOR
+        M = M + [r]
+    ENDFOR
+    LET tol = la_max_abs(M) * 2.220446049250313e-16 * la_max(d[0], d[1])
+    LET rank = 0
+    LET col = 0
+    WHILE col < d[1] AND rank < d[0]
+        LET p = rank
+        LET best = la_abs(M[rank][col])
+        LET i = rank + 1
+        WHILE i < d[0]
+            IF la_abs(M[i][col]) > best THEN
+                best = la_abs(M[i][col])
+                p = i
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        IF best <= tol THEN
+            i = rank
+            WHILE i < d[0]
+                M[i][col] = 0.0
+                i = i + 1
+            ENDWHILE
+        ELSE
+            LET tmp = M[rank]
+            M[rank] = M[p]
+            M[p] = tmp
+            LET pv = M[rank][col]
+            LET j = col
+            WHILE j < d[1]
+                M[rank][j] = M[rank][j] / pv
+                j = j + 1
+            ENDWHILE
+            i = 0
+            WHILE i < d[0]
+                IF i != rank THEN
+                    LET f = M[i][col]
+                    IF f != 0 THEN
+                        j = col
+                        WHILE j < d[1]
+                            M[i][j] = M[i][j] - f * M[rank][j]
+                            j = j + 1
+                        ENDWHILE
+                        M[i][col] = 0.0
+                    ENDIF
+                ENDIF
+                i = i + 1
+            ENDWHILE
+            rank = rank + 1
+        ENDIF
+        col = col + 1
+    ENDWHILE
+    RETURN [M, rank]
+ENDFUNC
+
+# Gives the biggest number that divides both a and b.
+FUNC la_gcd(a, b)
+    a = la_abs(a)
+    b = la_abs(b)
+    WHILE b != 0
+        LET t = a % b
+        a = b
+        b = t
+    ENDWHILE
+    RETURN a
+ENDFUNC
+
+# Row-reduces a whole-number matrix exactly. Gives [matrix of floats, rank].
+EXPORT FUNC la_reduce_exact(A)
+    LET d = la_dims(A)
+    LET M = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [INT(x)]
+        ENDFOR
+        M = M + [r]
+    ENDFOR
+    LET r0 = 0
+    LET pivcols = []
+    LET col = 0
+    WHILE col < d[1] AND r0 < d[0]
+        LET p = -1
+        LET i = r0
+        WHILE i < d[0] AND p == -1
+            IF M[i][col] != 0 THEN
+                p = i
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        IF p != -1 THEN
+            LET tmp = M[r0]
+            M[r0] = M[p]
+            M[p] = tmp
+            LET piv = M[r0][col]
+            i = 0
+            WHILE i < d[0]
+                IF i != r0 AND M[i][col] != 0 THEN
+                    LET f = M[i][col]
+                    LET newrow = []
+                    LET g = 0
+                    LET j = 0
+                    WHILE j < d[1]
+                        LET v = piv * M[i][j] - f * M[r0][j]
+                        newrow = newrow + [v]
+                        g = la_gcd(g, v)
+                        j = j + 1
+                    ENDWHILE
+                    IF g > 1 THEN
+                        j = 0
+                        WHILE j < d[1]
+                            newrow[j] = newrow[j] // g
+                            j = j + 1
+                        ENDWHILE
+                    ENDIF
+                    M[i] = newrow
+                ENDIF
+                i = i + 1
+            ENDWHILE
+            pivcols = pivcols + [col]
+            r0 = r0 + 1
+        ENDIF
+        col = col + 1
+    ENDWHILE
+    LET out = []
+    LET ri = 0
+    WHILE ri < d[0]
+        LET row = []
+        LET j2 = 0
+        IF ri < r0 THEN
+            LET pv = M[ri][pivcols[ri]]
+            WHILE j2 < d[1]
+                IF M[ri][j2] == 0 THEN
+                    row = row + [0.0]
+                ELSE
+                    row = row + [M[ri][j2] / pv]
+                ENDIF
+                j2 = j2 + 1
+            ENDWHILE
+        ELSE
+            WHILE j2 < d[1]
+                row = row + [0.0]
+                j2 = j2 + 1
+            ENDWHILE
+        ENDIF
+        out = out + [row]
+        ri = ri + 1
+    ENDWHILE
+    RETURN [out, r0]
+ENDFUNC

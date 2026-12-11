@@ -1,0 +1,40 @@
+#  path.glad - file path helpers, written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Access    Only four functions touch the disk: path_exists, path_is_file, path_is_dir
+#            and path_size (they use FILE_EXISTS, IS_DIR and FILE_SIZE). All other
+#            functions work on text only.
+#  Notes     The text functions follow the rules of POSIX paths. Paths use "/" to
+#            separate names. If a path is Windows style, like C:\Users\me\file.txt,
+#            call path_to_posix first.
+#
+#  Splitting
+#    path_basename(p)          "/a/b/c.txt" -> "c.txt"
+#    path_dirname(p)           "/a/b/c.txt" -> "/a/b"
+#    path_split(p)             -> [dirname, basename]
+#    path_splitext(p)          "a/b.tar.gz" -> ["a/b.tar", ".gz"]
+#    path_ext(p)               "a/b.tar.gz" -> ".gz"       ("" if there is none)
+#    path_stem(p)              "a/b.tar.gz" -> "b.tar"
+#    path_parts(p)             "/a//b/./c" -> ["/", "a", "b", "c"]
+#  Building and changing
+#    path_join(a, b)           if b is absolute, b is used
+#    path_join_list(parts)     joins a list of parts
+#    path_normalize(p)         removes "." and "//", and solves ".." where it can
+#    path_relative(p, start)   p as seen from start (both absolute or both relative)
+#    path_common(paths)        the longest folder that all paths share
+#    path_with_ext(p, ext)     changes the extension (ext is "" or starts with ".")
+#    path_to_posix(p)          changes "\" to "/"
+#  Questions
+#    path_is_absolute(p)
+#    path_exists(p)  path_is_file(p)  path_is_dir(p)  path_size(p)   (these use the disk)
+
+
+
+IMPORT path_to_posix, path_is_absolute, path_split, path_basename, path_dirname, path_splitext, path_ext, path_stem, path_with_ext, path_join, path_join_list, path_normalize, path_parts FROM "./pieces.glad"
+EXPORT path_to_posix, path_is_absolute, path_split, path_basename, path_dirname, path_splitext, path_ext, path_stem, path_with_ext, path_join, path_join_list, path_normalize, path_parts
+
+IMPORT path_relative, path_common FROM "./relative_and_common.glad"
+EXPORT path_relative, path_common
+
+IMPORT path_exists, path_is_dir, path_is_file, path_size FROM "./file_queries.glad"
+EXPORT path_exists, path_is_dir, path_is_file, path_size

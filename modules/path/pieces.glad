@@ -1,0 +1,280 @@
+# Splits a path into parts (name, folder, extension) and checks if it is absolute.
+
+
+# Stops the program and shows an error message that starts with "path:".
+EXPORT FUNC pt_fail(msg)
+    THROW "path: " + msg
+ENDFUNC
+
+# Checks that the path is text. Gives an error if not.
+FUNC pt_need(p, name)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail(name + " needs a path (text)")
+    ENDIF
+ENDFUNC
+
+# Adds one item to the end of a list.
+FUNC pt_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# the last place of ch in s, or -1 if it is not there
+FUNC pt_rfind(s, ch)
+    LET i = LEN(s) - 1
+    WHILE i >= 0
+        IF s[i] == ch THEN
+            RETURN i
+        ENDIF
+        i = i - 1
+    ENDWHILE
+    RETURN -1
+ENDFUNC
+
+# TRUE if s has only slashes in it (and it is not empty)
+FUNC pt_all_slashes(s)
+    IF LEN(s) == 0 THEN
+        RETURN FALSE
+    ENDIF
+    FOR ch IN s
+        IF ch != "/" THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Removes "/" characters from the end of the text.
+FUNC pt_rstrip_slashes(s)
+    LET j = LEN(s)
+    WHILE j > 0 AND s[j - 1] == "/"
+        j = j - 1
+    ENDWHILE
+    RETURN s[0:j]
+ENDFUNC
+
+# Joins a list of path parts into one path with "/" between them.
+FUNC pt_join_comps(comps)
+    LET out = ""
+    LET first = TRUE
+    FOR c IN comps
+        IF first THEN
+            out = c
+            first = FALSE
+        ELSE
+            out = out + "/" + c
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Splits the text into pieces at each "/".
+EXPORT FUNC pt_split_slash(s)
+    LET parts = []
+    LET cur = ""
+    FOR ch IN s
+        IF ch == "/" THEN
+            INSERT(parts, LEN(parts), cur)
+            cur = ""
+        ELSE
+            cur = cur + ch
+        ENDIF
+    ENDFOR
+    INSERT(parts, LEN(parts), cur)
+    RETURN parts
+ENDFUNC
+
+# Changes "\" to "/" so the path uses the same style everywhere.
+EXPORT FUNC path_to_posix(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("to_posix needs a path (text)")
+    ENDIF
+    LET out = ""
+    FOR ch IN p
+        IF ch == "\\" THEN
+            out = out + "/"
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Says TRUE if the path starts from the root (it starts with "/").
+EXPORT FUNC path_is_absolute(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("is_absolute needs a path (text)")
+    ENDIF
+    RETURN LEN(p) > 0 AND p[0] == "/"
+ENDFUNC
+
+# Splits a path into the folder part and the last name.
+EXPORT FUNC path_split(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("split needs a path (text)")
+    ENDIF
+    LET i = pt_rfind(p, "/") + 1
+    LET head = p[0:i]
+    LET tail = p[i:]
+    IF LEN(head) > 0 AND NOT pt_all_slashes(head) THEN
+        head = pt_rstrip_slashes(head)
+    ENDIF
+    RETURN [head, tail]
+ENDFUNC
+
+# Gives the last name in a path (the file name).
+EXPORT FUNC path_basename(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("basename needs a path (text)")
+    ENDIF
+    RETURN p[pt_rfind(p, "/") + 1:]
+ENDFUNC
+
+# Gives the folder part of a path (everything before the last name).
+EXPORT FUNC path_dirname(p)
+    RETURN path_split(p)[0]
+ENDFUNC
+
+# Splits a path into the name part and the extension (like ".txt").
+EXPORT FUNC path_splitext(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("splitext needs a path (text)")
+    ENDIF
+    LET sep = pt_rfind(p, "/")
+    LET dot = pt_rfind(p, ".")
+    IF dot > sep THEN
+        LET k = sep + 1
+        WHILE k < dot
+            IF p[k] != "." THEN
+                RETURN [p[0:dot], p[dot:]]
+            ENDIF
+            k = k + 1
+        ENDWHILE
+    ENDIF
+    RETURN [p, ""]
+ENDFUNC
+
+# Gives the file extension, like ".txt".
+EXPORT FUNC path_ext(p)
+    RETURN path_splitext(p)[1]
+ENDFUNC
+
+# Gives the file name without the folder and without the extension.
+EXPORT FUNC path_stem(p)
+    RETURN path_splitext(path_basename(p))[0]
+ENDFUNC
+
+# Gives the path with its extension changed to a new one.
+EXPORT FUNC path_with_ext(p, ext)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("with_ext needs a path (text)")
+    ENDIF
+    IF NOT (ext INSTANCEOF String) THEN
+        pt_fail("with_ext needs a path (text)")
+    ENDIF
+    IF LEN(ext) > 0 AND (ext[0] != "." OR LEN(ext) == 1 OR pt_rfind(ext, "/") >= 0) THEN
+        pt_fail("with_ext: an extension must be \"\" or start with \".\" and have a name after it")
+    ENDIF
+    LET name = path_basename(p)
+    IF name == "" OR name == "." OR name == ".." THEN
+        pt_fail("with_ext: the path has no file name")
+    ENDIF
+    RETURN path_splitext(p)[0] + ext
+ENDFUNC
+
+# Joins two paths into one.
+EXPORT FUNC path_join(a, b)
+    IF NOT (a INSTANCEOF String) THEN
+        pt_fail("join needs a path (text)")
+    ENDIF
+    IF NOT (b INSTANCEOF String) THEN
+        pt_fail("join needs a path (text)")
+    ENDIF
+    IF LEN(b) > 0 AND b[0] == "/" THEN
+        RETURN b
+    ENDIF
+    IF LEN(a) == 0 OR a[LEN(a) - 1] == "/" THEN
+        RETURN a + b
+    ENDIF
+    RETURN a + "/" + b
+ENDFUNC
+
+# Joins a list of path parts into one path.
+EXPORT FUNC path_join_list(parts)
+    IF NOT (parts INSTANCEOF List) OR LEN(parts) == 0 THEN
+        pt_fail("join_list needs a list with at least one part")
+    ENDIF
+    LET out = parts[0]
+    IF NOT (out INSTANCEOF String) THEN
+        pt_fail("join_list needs a path (text)")
+    ENDIF
+    LET i = 1
+    WHILE i < LEN(parts)
+        out = path_join(out, parts[i])
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Cleans a path: removes extra "/", ".", and resolves "..".
+EXPORT FUNC path_normalize(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("normalize needs a path (text)")
+    ENDIF
+    LET initial = 0
+    IF LEN(p) > 0 AND p[0] == "/" THEN
+        initial = 1
+        IF LEN(p) > 1 AND p[1] == "/" AND NOT (LEN(p) > 2 AND p[2] == "/") THEN
+            initial = 2
+        ENDIF
+    ENDIF
+    LET comps = []
+    FOR comp IN pt_split_slash(p)
+        IF comp != "" AND comp != "." THEN
+            IF comp != ".." OR (initial == 0 AND LEN(comps) == 0) OR (LEN(comps) > 0 AND comps[LEN(comps) - 1] == "..") THEN
+                INSERT(comps, LEN(comps), comp)
+            ELSE IF LEN(comps) > 0 THEN
+                POP(comps)
+            ENDIF
+        ENDIF
+    ENDFOR
+    LET out = pt_join_comps(comps)
+    IF initial > 0 THEN
+        out = "/" * initial + out
+    ENDIF
+    IF out == "" THEN
+        RETURN "."
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# the parts of a path: the root ("/" or "//") comes first, if there is one
+EXPORT FUNC path_parts(p)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("parts needs a path (text)")
+    ENDIF
+    LET out = []
+    IF LEN(p) > 0 AND p[0] == "/" THEN
+        IF LEN(p) > 1 AND p[1] == "/" AND NOT (LEN(p) > 2 AND p[2] == "/") THEN
+            INSERT(out, LEN(out), "//")
+        ELSE
+            INSERT(out, LEN(out), "/")
+        ENDIF
+    ENDIF
+    FOR comp IN pt_split_slash(p)
+        IF comp != "" AND comp != "." THEN
+            INSERT(out, LEN(out), comp)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# the parts of a clean path, without the root
+EXPORT FUNC pt_comps(p)
+    LET out = []
+    FOR comp IN pt_split_slash(path_normalize(p))
+        IF comp != "" AND comp != "." THEN
+            INSERT(out, LEN(out), comp)
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC

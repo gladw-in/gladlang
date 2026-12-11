@@ -1,0 +1,101 @@
+# Finds a relative path and the shared start of many paths.
+
+IMPORT pt_fail, pt_split_slash, path_is_absolute, pt_comps FROM "./pieces.glad"
+
+# p as seen from start; both must be absolute, or both must be relative
+EXPORT FUNC path_relative(p, start)
+    IF NOT (p INSTANCEOF String) THEN
+        pt_fail("relative needs a path (text)")
+    ENDIF
+    IF NOT (start INSTANCEOF String) THEN
+        pt_fail("relative needs a path (text)")
+    ENDIF
+    IF LEN(p) == 0 THEN
+        pt_fail("relative needs a path that is not empty")
+    ENDIF
+    IF path_is_absolute(p) != path_is_absolute(start) THEN
+        pt_fail("relative needs two absolute paths or two relative paths")
+    ENDIF
+    LET a = pt_comps(start)
+    LET b = pt_comps(p)
+    LET i = 0
+    WHILE i < LEN(a) AND i < LEN(b) AND a[i] == b[i]
+        i = i + 1
+    ENDWHILE
+    LET rel = []
+    LET k = i
+    WHILE k < LEN(a)
+        IF a[k] == ".." THEN
+            pt_fail("relative cannot go up out of a start path that begins with ..")
+        ENDIF
+        INSERT(rel, LEN(rel), "..")
+        k = k + 1
+    ENDWHILE
+    WHILE i < LEN(b)
+        INSERT(rel, LEN(rel), b[i])
+        i = i + 1
+    ENDWHILE
+    IF LEN(rel) == 0 THEN
+        RETURN "."
+    ENDIF
+    LET out = ""
+    LET j = 0
+    WHILE j < LEN(rel)
+        IF j > 0 THEN
+            out = out + "/"
+        ENDIF
+        out = out + rel[j]
+        j = j + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# the longest folder that every path shares (all absolute or all relative)
+EXPORT FUNC path_common(paths)
+    IF NOT (paths INSTANCEOF List) OR LEN(paths) == 0 THEN
+        pt_fail("common needs a list with at least one path")
+    ENDIF
+    FOR p IN paths
+        IF NOT (p INSTANCEOF String) THEN
+            pt_fail("common needs a path (text)")
+        ENDIF
+    ENDFOR
+    LET absolute = path_is_absolute(paths[0])
+    FOR p IN paths
+        IF path_is_absolute(p) != absolute THEN
+            pt_fail("common cannot mix absolute and relative paths")
+        ENDIF
+    ENDFOR
+    LET common = []
+    FOR comp IN pt_split_slash(paths[0])
+        IF comp != "" AND comp != "." THEN
+            INSERT(common, LEN(common), comp)
+        ENDIF
+    ENDFOR
+    FOR p IN paths
+        LET other = []
+        FOR comp IN pt_split_slash(p)
+            IF comp != "" AND comp != "." THEN
+                INSERT(other, LEN(other), comp)
+            ENDIF
+        ENDFOR
+        LET i = 0
+        WHILE i < LEN(common) AND i < LEN(other) AND common[i] == other[i]
+            i = i + 1
+        ENDWHILE
+        common = common[0:i]
+    ENDFOR
+    LET out = ""
+    LET j = 0
+    WHILE j < LEN(common)
+        IF j > 0 THEN
+            out = out + "/"
+        ENDIF
+        out = out + common[j]
+        j = j + 1
+    ENDWHILE
+    IF absolute THEN
+        RETURN "/" + out
+    ENDIF
+    RETURN out
+ENDFUNC

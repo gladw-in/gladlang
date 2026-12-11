@@ -1,0 +1,284 @@
+# Matrix add, subtract, multiply, transpose, LU split and determinant.
+
+IMPORT la_fail, la_abs, la_dims, la_vec, la_square, la_same_shape FROM "./basics.glad"
+
+# Adds two matrices.
+EXPORT FUNC la_add(A, B)
+    LET d = la_same_shape(A, B)
+    LET out = []
+    LET i = 0
+    WHILE i < d[0]
+        LET row = []
+        LET j = 0
+        WHILE j < d[1]
+            row = row + [A[i][j] + B[i][j]]
+            j = j + 1
+        ENDWHILE
+        out = out + [row]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Subtracts matrix B from matrix A.
+EXPORT FUNC la_sub(A, B)
+    LET d = la_same_shape(A, B)
+    LET out = []
+    LET i = 0
+    WHILE i < d[0]
+        LET row = []
+        LET j = 0
+        WHILE j < d[1]
+            row = row + [A[i][j] - B[i][j]]
+            j = j + 1
+        ENDWHILE
+        out = out + [row]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Multiplies two matrices item by item.
+EXPORT FUNC la_hadamard(A, B)
+    LET d = la_same_shape(A, B)
+    LET out = []
+    LET i = 0
+    WHILE i < d[0]
+        LET row = []
+        LET j = 0
+        WHILE j < d[1]
+            row = row + [A[i][j] * B[i][j]]
+            j = j + 1
+        ENDWHILE
+        out = out + [row]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Multiplies every item of the matrix by k.
+EXPORT FUNC la_scale(A, k)
+    LET d = la_dims(A)
+    LET out = []
+    FOR r IN A
+        LET row = []
+        FOR x IN r
+            row = row + [x * k]
+        ENDFOR
+        out = out + [row]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Swaps rows and columns.
+EXPORT FUNC la_transpose(A)
+    LET d = la_dims(A)
+    LET out = []
+    LET j = 0
+    WHILE j < d[1]
+        LET row = []
+        LET i = 0
+        WHILE i < d[0]
+            row = row + [A[i][j]]
+            i = i + 1
+        ENDWHILE
+        out = out + [row]
+        j = j + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Multiplies two matrices.
+EXPORT FUNC la_mul(A, B)
+    LET da = la_dims(A)
+    LET db = la_dims(B)
+    IF da[1] != db[0] THEN
+        la_fail("inner dimensions do not match for a matrix product")
+    ENDIF
+    LET out = []
+    LET i = 0
+    WHILE i < da[0]
+        LET row = []
+        LET j = 0
+        WHILE j < db[1]
+            LET s = 0
+            LET k = 0
+            WHILE k < da[1]
+                s = s + A[i][k] * B[k][j]
+                k = k + 1
+            ENDWHILE
+            row = row + [s]
+            j = j + 1
+        ENDWHILE
+        out = out + [row]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Multiplies a matrix by a vector.
+EXPORT FUNC la_mul_vec(A, v)
+    LET d = la_dims(A)
+    IF la_vec(v) != d[1] THEN
+        la_fail("the vector length must equal the number of columns")
+    ENDIF
+    LET out = []
+    FOR row IN A
+        LET s = 0
+        LET k = 0
+        WHILE k < d[1]
+            s = s + row[k] * v[k]
+            k = k + 1
+        ENDWHILE
+        out = out + [s]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the Frobenius norm (square root of the sum of all squares).
+EXPORT FUNC la_frobenius(A)
+    la_dims(A)
+    LET s = 0
+    FOR row IN A
+        FOR x IN row
+            s = s + x * x
+        ENDFOR
+    ENDFOR
+    RETURN FLOAT(s) ** 0.5
+ENDFUNC
+
+# Splits a matrix into lower and upper triangle parts for solving. Gives [LU, perm, sign, ok].
+EXPORT FUNC la_lu(A)
+    LET n = LEN(A)
+    LET M = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [FLOAT(x)]
+        ENDFOR
+        M = M + [r]
+    ENDFOR
+    LET perm = []
+    LET i = 0
+    WHILE i < n
+        perm = perm + [i]
+        i = i + 1
+    ENDWHILE
+    LET sign = 1
+    LET k = 0
+    WHILE k < n
+        LET p = k
+        LET best = la_abs(M[k][k])
+        i = k + 1
+        WHILE i < n
+            IF la_abs(M[i][k]) > best THEN
+                best = la_abs(M[i][k])
+                p = i
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        IF best == 0 THEN
+            RETURN [M, perm, sign, FALSE]
+        ENDIF
+        IF p != k THEN
+            LET tmp = M[k]
+            M[k] = M[p]
+            M[p] = tmp
+            LET tp = perm[k]
+            perm[k] = perm[p]
+            perm[p] = tp
+            sign = -sign
+        ENDIF
+        i = k + 1
+        WHILE i < n
+            LET f = M[i][k] / M[k][k]
+            M[i][k] = f
+            LET j = k + 1
+            WHILE j < n
+                M[i][j] = M[i][j] - f * M[k][j]
+                j = j + 1
+            ENDWHILE
+            i = i + 1
+        ENDWHILE
+        k = k + 1
+    ENDWHILE
+    RETURN [M, perm, sign, TRUE]
+ENDFUNC
+
+# Says TRUE if all items of the matrix are whole numbers.
+EXPORT FUNC la_all_whole(A)
+    FOR row IN A
+        FOR x IN row
+            IF x != INT(x) THEN
+                RETURN FALSE
+            ENDIF
+        ENDFOR
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# exact determinant of a whole-number matrix (elimination without fractions)
+FUNC la_bareiss(A)
+    LET n = LEN(A)
+    LET M = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [INT(x)]
+        ENDFOR
+        M = M + [r]
+    ENDFOR
+    LET sign = 1
+    LET prev = 1
+    LET k = 0
+    WHILE k < n - 1
+        IF M[k][k] == 0 THEN
+            LET swap = -1
+            LET i = k + 1
+            WHILE i < n AND swap == -1
+                IF M[i][k] != 0 THEN
+                    swap = i
+                ENDIF
+                i = i + 1
+            ENDWHILE
+            IF swap == -1 THEN
+                RETURN 0
+            ENDIF
+            LET tmp = M[k]
+            M[k] = M[swap]
+            M[swap] = tmp
+            sign = -sign
+        ENDIF
+        LET r = k + 1
+        WHILE r < n
+            LET c = k + 1
+            WHILE c < n
+                M[r][c] = (M[r][c] * M[k][k] - M[r][k] * M[k][c]) // prev
+                c = c + 1
+            ENDWHILE
+            r = r + 1
+        ENDWHILE
+        prev = M[k][k]
+        k = k + 1
+    ENDWHILE
+    RETURN sign * M[n - 1][n - 1]
+ENDFUNC
+
+# Gives the determinant of a square matrix.
+EXPORT FUNC la_det(A)
+    LET n = la_square(A)
+    IF la_all_whole(A) THEN
+        RETURN la_bareiss(A)
+    ENDIF
+    LET lu = la_lu(A)
+    IF NOT lu[3] THEN
+        RETURN 0.0
+    ENDIF
+    LET d = FLOAT(lu[2])
+    LET i = 0
+    WHILE i < n
+        d = d * lu[0][i][i]
+        i = i + 1
+    ENDWHILE
+    RETURN d
+ENDFUNC

@@ -1,0 +1,241 @@
+# Matrix rank, row reduction, least squares and eigenvalues.
+
+IMPORT la_all_whole FROM "./products_and_determinant.glad"
+IMPORT la_max_abs, la_reduce, la_reduce_exact FROM "./solving_and_inverse.glad"
+IMPORT la_fail, la_abs, la_dims, la_vec, la_square, la_zeros, la_is_symmetric FROM "./basics.glad"
+
+# Gives the rank of the matrix (how many rows are independent).
+EXPORT FUNC la_rank(A)
+    la_dims(A)
+    IF la_all_whole(A) THEN
+        RETURN la_reduce_exact(A)[1]
+    ENDIF
+    RETURN la_reduce(A)[1]
+ENDFUNC
+
+# whole-number matrices are reduced exactly, so the entries come out clean: -1.0, 2.0, ...
+# Gives the reduced row echelon form.
+EXPORT FUNC la_rref(A)
+    la_dims(A)
+    IF la_all_whole(A) THEN
+        RETURN la_reduce_exact(A)[0]
+    ENDIF
+    RETURN la_reduce(A)[0]
+ENDFUNC
+
+# Gives the x that makes |A x - b| smallest (A needs at least as many rows as columns).
+EXPORT FUNC la_lstsq(A, b)
+    LET d = la_dims(A)
+    IF la_vec(b) != d[0] THEN
+        la_fail("b must have one entry per row of A")
+    ENDIF
+    IF d[0] < d[1] THEN
+        la_fail("least squares needs at least as many rows as columns")
+    ENDIF
+    LET m = d[0]
+    LET n = d[1]
+    LET R = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [FLOAT(x)]
+        ENDFOR
+        R = R + [r]
+    ENDFOR
+    LET y = []
+    FOR x IN b
+        y = y + [FLOAT(x)]
+    ENDFOR
+    LET scale = la_max_abs(R)
+    LET k = 0
+    WHILE k < n
+        LET nrm2 = 0.0
+        LET i = k
+        WHILE i < m
+            nrm2 = nrm2 + R[i][k] * R[i][k]
+            i = i + 1
+        ENDWHILE
+        LET nrm = nrm2 ** 0.5
+        IF nrm <= scale * 1e-14 THEN
+            la_fail("the matrix is rank deficient")
+        ENDIF
+        LET alpha = -nrm
+        IF R[k][k] < 0 THEN
+            alpha = nrm
+        ENDIF
+        LET v = []
+        i = k
+        WHILE i < m
+            v = v + [R[i][k]]
+            i = i + 1
+        ENDWHILE
+        v[0] = v[0] - alpha
+        LET vn = 0.0
+        FOR t IN v
+            vn = vn + t * t
+        ENDFOR
+        IF vn > 0 THEN
+            LET j = k
+            WHILE j < n
+                LET s = 0.0
+                i = 0
+                WHILE i < LEN(v)
+                    s = s + v[i] * R[k + i][j]
+                    i = i + 1
+                ENDWHILE
+                LET f = 2.0 * s / vn
+                i = 0
+                WHILE i < LEN(v)
+                    R[k + i][j] = R[k + i][j] - f * v[i]
+                    i = i + 1
+                ENDWHILE
+                j = j + 1
+            ENDWHILE
+            LET s2 = 0.0
+            i = 0
+            WHILE i < LEN(v)
+                s2 = s2 + v[i] * y[k + i]
+                i = i + 1
+            ENDWHILE
+            LET f2 = 2.0 * s2 / vn
+            i = 0
+            WHILE i < LEN(v)
+                y[k + i] = y[k + i] - f2 * v[i]
+                i = i + 1
+            ENDWHILE
+        ENDIF
+        k = k + 1
+    ENDWHILE
+    LET x = []
+    LET q = 0
+    WHILE q < n
+        x = x + [0.0]
+        q = q + 1
+    ENDWHILE
+    LET i2 = n - 1
+    WHILE i2 >= 0
+        LET s3 = y[i2]
+        LET j3 = i2 + 1
+        WHILE j3 < n
+            s3 = s3 - R[i2][j3] * x[j3]
+            j3 = j3 + 1
+        ENDWHILE
+        IF la_abs(R[i2][i2]) <= scale * 1e-14 THEN
+            la_fail("the matrix is rank deficient")
+        ENDIF
+        x[i2] = s3 / R[i2][i2]
+        i2 = i2 - 1
+    ENDWHILE
+    RETURN x
+ENDFUNC
+
+# Gives the eigenvalues and eigenvectors of a symmetric matrix (Jacobi method).
+EXPORT FUNC la_eigh(A)
+    LET n = la_square(A)
+    IF NOT la_is_symmetric(A, 1e-9 * (1.0 + la_max_abs(A))) THEN
+        la_fail("the matrix must be symmetric")
+    ENDIF
+    LET M = []
+    FOR row IN A
+        LET r = []
+        FOR x IN row
+            r = r + [FLOAT(x)]
+        ENDFOR
+        M = M + [r]
+    ENDFOR
+    LET V = la_zeros(n, n)
+    LET i = 0
+    WHILE i < n
+        V[i][i] = 1.0
+        V[i][i] = 1.0
+        i = i + 1
+    ENDWHILE
+    LET sweep = 0
+    WHILE sweep < 100
+        LET off = 0.0
+        i = 0
+        WHILE i < n
+            LET j = i + 1
+            WHILE j < n
+                off = off + M[i][j] * M[i][j]
+                j = j + 1
+            ENDWHILE
+            i = i + 1
+        ENDWHILE
+        LET total = 0.0
+        i = 0
+        WHILE i < n
+            total = total + M[i][i] * M[i][i]
+            i = i + 1
+        ENDWHILE
+        IF off <= 1e-34 * (total + off) OR off == 0 THEN
+            BREAK
+        ENDIF
+        LET p = 0
+        WHILE p < n - 1
+            LET q = p + 1
+            WHILE q < n
+                IF M[p][q] != 0 THEN
+                    LET theta = (M[q][q] - M[p][p]) / (2.0 * M[p][q])
+                    LET t = 1.0 / (la_abs(theta) + (theta * theta + 1.0) ** 0.5)
+                    IF theta < 0 THEN
+                        t = -t
+                    ENDIF
+                    LET c = 1.0 / (t * t + 1.0) ** 0.5
+                    LET s = t * c
+                    LET k = 0
+                    WHILE k < n
+                        LET akp = M[k][p]
+                        LET akq = M[k][q]
+                        M[k][p] = c * akp - s * akq
+                        M[k][q] = s * akp + c * akq
+                        k = k + 1
+                    ENDWHILE
+                    k = 0
+                    WHILE k < n
+                        LET apk = M[p][k]
+                        LET aqk = M[q][k]
+                        M[p][k] = c * apk - s * aqk
+                        M[q][k] = s * apk + c * aqk
+                        k = k + 1
+                    ENDWHILE
+                    k = 0
+                    WHILE k < n
+                        LET vkp = V[k][p]
+                        LET vkq = V[k][q]
+                        V[k][p] = c * vkp - s * vkq
+                        V[k][q] = s * vkp + c * vkq
+                        k = k + 1
+                    ENDWHILE
+                ENDIF
+                q = q + 1
+            ENDWHILE
+            p = p + 1
+        ENDWHILE
+        sweep = sweep + 1
+    ENDWHILE
+    LET order = []
+    i = 0
+    WHILE i < n
+        LET pos = 0
+        WHILE pos < LEN(order) AND M[order[pos]][order[pos]] <= M[i][i]
+            pos = pos + 1
+        ENDWHILE
+        INSERT(order, pos, i)
+        i = i + 1
+    ENDWHILE
+    LET values = []
+    LET vectors = la_zeros(n, n)
+    LET jj = 0
+    WHILE jj < n
+        LET src = order[jj]
+        values = values + [M[src][src]]
+        LET ii = 0
+        WHILE ii < n
+            vectors[ii][jj] = V[ii][src]
+            ii = ii + 1
+        ENDWHILE
+        jj = jj + 1
+    ENDWHILE
+    RETURN {"values": values, "vectors": vectors}
+ENDFUNC

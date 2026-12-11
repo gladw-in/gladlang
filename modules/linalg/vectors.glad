@@ -1,0 +1,151 @@
+# Vector maths (add, dot, cross, length, angle, project).
+
+IMPORT cm_acos, la_fail, la_abs, la_vec FROM "./basics.glad"
+
+# Checks that two vectors have the same length. Gives an error if not.
+FUNC la_same_len(u, v)
+    LET n = la_vec(u)
+    IF la_vec(v) != n THEN
+        la_fail("the vectors must have the same length")
+    ENDIF
+    RETURN n
+ENDFUNC
+
+# Adds two vectors.
+EXPORT FUNC la_vadd(u, v)
+    LET n = la_same_len(u, v)
+    LET out = []
+    LET i = 0
+    WHILE i < n
+        out = out + [u[i] + v[i]]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Subtracts vector v from vector u.
+EXPORT FUNC la_vsub(u, v)
+    LET n = la_same_len(u, v)
+    LET out = []
+    LET i = 0
+    WHILE i < n
+        out = out + [u[i] - v[i]]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Multiplies every item of the vector by k.
+EXPORT FUNC la_vscale(v, k)
+    la_vec(v)
+    LET out = []
+    FOR x IN v
+        out = out + [x * k]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the dot product of two vectors.
+EXPORT FUNC la_dot(u, v)
+    LET n = la_same_len(u, v)
+    LET s = 0
+    LET i = 0
+    WHILE i < n
+        s = s + u[i] * v[i]
+        i = i + 1
+    ENDWHILE
+    RETURN s
+ENDFUNC
+
+# Gives the cross product of two 3-item vectors.
+EXPORT FUNC la_cross(u, v)
+    IF la_vec(u) != 3 OR la_vec(v) != 3 THEN
+        la_fail("the cross product needs two vectors of length 3")
+    ENDIF
+    RETURN [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+ENDFUNC
+
+# Gives the outer product of two vectors (a matrix).
+EXPORT FUNC la_outer(u, v)
+    la_vec(u)
+    la_vec(v)
+    LET out = []
+    FOR a IN u
+        LET row = []
+        FOR b IN v
+            row = row + [a * b]
+        ENDFOR
+        out = out + [row]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the length of a vector.
+EXPORT FUNC la_norm(v)
+    la_vec(v)
+    LET s = 0
+    FOR x IN v
+        s = s + x * x
+    ENDFOR
+    RETURN FLOAT(s) ** 0.5
+ENDFUNC
+
+# Gives the sum of the absolute values of a vector.
+EXPORT FUNC la_norm1(v)
+    la_vec(v)
+    LET s = 0
+    FOR x IN v
+        s = s + la_abs(x)
+    ENDFOR
+    RETURN s
+ENDFUNC
+
+# Gives the biggest absolute value in a vector.
+EXPORT FUNC la_norm_inf(v)
+    la_vec(v)
+    LET m = 0
+    FOR x IN v
+        IF la_abs(x) > m THEN
+            m = la_abs(x)
+        ENDIF
+    ENDFOR
+    RETURN m
+ENDFUNC
+
+# Gives the vector made to have length 1.
+EXPORT FUNC la_normalize(v)
+    LET n = la_norm(v)
+    IF n == 0 THEN
+        la_fail("cannot normalize the zero vector")
+    ENDIF
+    LET out = []
+    FOR x IN v
+        out = out + [x / n]
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the angle between two vectors in radians.
+EXPORT FUNC la_angle(u, v)
+    LET nu = la_norm(u)
+    LET nv = la_norm(v)
+    IF nu == 0 OR nv == 0 THEN
+        la_fail("the angle with a zero vector is undefined")
+    ENDIF
+    LET c = la_dot(u, v) / (nu * nv)
+    IF c > 1.0 THEN
+        c = 1.0
+    ELSE IF c < -1.0 THEN
+        c = -1.0
+    ENDIF
+    RETURN cm_acos(c)
+ENDFUNC
+
+# Gives the part of vector u that points along vector v.
+EXPORT FUNC la_project(u, v)
+    LET vv = la_dot(v, v)
+    IF vv == 0 THEN
+        la_fail("cannot project onto the zero vector")
+    ENDIF
+    RETURN la_vscale(v, la_dot(u, v) / vv)
+ENDFUNC
