@@ -1,0 +1,307 @@
+# Basic complex number maths (make, add, subtract, multiply, divide, power, exp, log, square root).
+
+IMPORT cm_max, cm_hypot, cm_pow, cm_exp, cm_ln, cm_log1p, cm_sin, cm_cos, cm_atan2, cm_sinh, cm_cosh, cx_fail FROM "./real_math.glad"
+IMPORT cmp_ldexp, cm_abs, cm_min, cm_sqrt FROM "./constants_and_helpers.glad"
+
+# Checks a number in full. Gives an error if it is not a normal number.
+FUNC cx_num_slow(x)
+    IF NOT (x INSTANCEOF Number) THEN
+        cx_fail("expected a number")
+    ENDIF
+    LET bad = FALSE
+    TRY
+        bad = ISNAN(x) OR ISINFINITY(x)
+    CATCH err
+        cx_fail("expected a number, got NULL")
+    ENDTRY
+    IF bad THEN
+        cx_fail("NAN and INFINITY are not supported (GladLang numbers are finite)")
+    ENDIF
+    RETURN FLOAT(x)
+ENDFUNC
+
+# quick test: x - x works for every normal number and is rejected for NAN and INFINITY;
+# anything else goes to the detailed checks above
+FUNC cx_num(x)
+    IF x INSTANCEOF Number THEN
+        LET fine = TRUE
+        TRY
+            LET probe = x - x
+        CATCH err
+            fine = FALSE
+        ENDTRY
+        IF fine THEN
+            RETURN FLOAT(x)
+        ENDIF
+    ENDIF
+    RETURN cx_num_slow(x)
+ENDFUNC
+
+# Says TRUE if the number is below zero or is -0.0.
+FUNC cx_neg_zero(x)
+    RETURN x < 0 OR STR(x) == "-0.0"
+ENDFUNC
+
+# Makes a complex number from a real part and an imaginary part.
+EXPORT FUNC cx(re, im)
+    RETURN {"re": cx_num(re), "im": cx_num(im)}
+ENDFUNC
+
+# Makes a complex number from a real number (the imaginary part is 0).
+EXPORT FUNC cx_real(x)
+    RETURN {"re": cx_num(x), "im": 0.0}
+ENDFUNC
+
+# Makes a complex number from a length r and an angle theta.
+EXPORT FUNC cx_polar(r, theta)
+    LET rr = cx_num(r)
+    LET tt = cx_num(theta)
+    RETURN {"re": rr * cm_cos(tt), "im": rr * cm_sin(tt)}
+ENDFUNC
+
+# Turns one part of a complex number into text, in the cx_str style.
+FUNC cx_fmt(x)
+    LET s = STR(x)
+    IF LEN(s) > 2 AND s[LEN(s) - 2:] == ".0" THEN
+        s = s[0:LEN(s) - 2]
+    ENDIF
+    RETURN s
+ENDFUNC
+
+# Gives the complex number as text like (1+2j).
+EXPORT FUNC cx_str(z)
+    LET re = z["re"]
+    LET im = z["im"]
+    LET ims = cx_fmt(im)
+    IF STR(re) == "0.0" THEN
+        RETURN ims + "j"
+    ENDIF
+    LET sep = "+"
+    IF cx_neg_zero(im) THEN
+        sep = ""
+    ENDIF
+    RETURN "(" + cx_fmt(re) + sep + ims + "j)"
+ENDFUNC
+
+# Adds two complex numbers.
+EXPORT FUNC cx_add(a, b)
+    RETURN {"re": a["re"] + b["re"], "im": a["im"] + b["im"]}
+ENDFUNC
+
+# Subtracts b from a.
+EXPORT FUNC cx_sub(a, b)
+    RETURN {"re": a["re"] - b["re"], "im": a["im"] - b["im"]}
+ENDFUNC
+
+# Multiplies two complex numbers.
+EXPORT FUNC cx_mul(a, b)
+    RETURN {"re": a["re"] * b["re"] - a["im"] * b["im"], "im": a["re"] * b["im"] + a["im"] * b["re"]}
+ENDFUNC
+
+# Divides a by b the same way cmath does (this avoids overly large numbers).
+EXPORT FUNC cx_div(a, b)
+    LET abr = cm_abs(b["re"])
+    LET abi = cm_abs(b["im"])
+    IF abr >= abi THEN
+        IF abr == 0 THEN
+            cx_fail("division by zero")
+        ENDIF
+        LET ratio = b["im"] / b["re"]
+        LET denom = b["re"] + b["im"] * ratio
+        RETURN {"re": (a["re"] + a["im"] * ratio) / denom, "im": (a["im"] - a["re"] * ratio) / denom}
+    ENDIF
+    LET ratio2 = b["re"] / b["im"]
+    LET denom2 = b["re"] * ratio2 + b["im"]
+    RETURN {"re": (a["re"] * ratio2 + a["im"]) / denom2, "im": (a["im"] * ratio2 - a["re"]) / denom2}
+ENDFUNC
+
+# Changes the sign of the complex number.
+EXPORT FUNC cx_neg(a)
+    RETURN {"re": -a["re"], "im": -a["im"]}
+ENDFUNC
+
+# Gives the conjugate (the imaginary part changes sign).
+EXPORT FUNC cx_conj(a)
+    RETURN {"re": a["re"], "im": -a["im"]}
+ENDFUNC
+
+# Says TRUE if both parts are equal.
+EXPORT FUNC cx_eq(a, b)
+    IF a["re"] == b["re"] AND a["im"] == b["im"] THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Gives the length of the complex number.
+EXPORT FUNC cx_abs(z)
+    RETURN cm_hypot(z["re"], z["im"])
+ENDFUNC
+
+# Gives the angle of the complex number.
+EXPORT FUNC cx_phase(z)
+    RETURN cm_atan2(z["im"], z["re"])
+ENDFUNC
+
+# Gives [length, angle] of the complex number.
+EXPORT FUNC cx_to_polar(z)
+    RETURN [cx_abs(z), cx_phase(z)]
+ENDFUNC
+
+# Says TRUE if two complex numbers are almost equal, within the tolerances.
+EXPORT FUNC cx_is_close(a, b, rel_tol, abs_tol)
+    IF cx_eq(a, b) THEN
+        RETURN TRUE
+    ENDIF
+    LET d = cx_abs(cx_sub(a, b))
+    LET big = cm_max(cx_abs(a), cx_abs(b))
+    IF d <= cm_max(rel_tol * big, abs_tol) THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# z ** n by repeated squaring (this gives exact results for whole number powers).
+FUNC cx_powu(x, n)
+    LET r = {"re": 1.0, "im": 0.0}
+    LET p = x
+    LET mask = 1
+    WHILE n >= mask
+        IF (n // mask) % 2 == 1 THEN
+            r = cx_mul(r, p)
+        ENDIF
+        mask = mask * 2
+        p = cx_mul(p, p)
+    ENDWHILE
+    RETURN r
+ENDFUNC
+
+# Raises a complex number to a whole number power n.
+EXPORT FUNC cx_powi(z, n)
+    IF NOT (n INSTANCEOF Number) OR n != INT(n) THEN
+        cx_fail("cx_powi needs an integer exponent")
+    ENDIF
+    IF n >= 0 THEN
+        RETURN cx_powu(z, INT(n))
+    ENDIF
+    RETURN cx_div({"re": 1.0, "im": 0.0}, cx_powu(z, -INT(n)))
+ENDFUNC
+
+# Works out e to the power z.
+EXPORT FUNC cx_exp(z)
+    LET l = cm_exp(z["re"])
+    RETURN {"re": l * cm_cos(z["im"]), "im": l * cm_sin(z["im"])}
+ENDFUNC
+
+# Works out the natural log of a complex number.
+EXPORT FUNC cx_log(z)
+    LET ax = cm_abs(z["re"])
+    LET ay = cm_abs(z["im"])
+    IF ax == 0 AND ay == 0 THEN
+        cx_fail("math domain error in log")
+    ENDIF
+    LET lr = 0.0
+    IF ax > 4.4942328371557893e307 OR ay > 4.4942328371557893e307 THEN
+        lr = cm_ln(cm_hypot(ax / 2.0, ay / 2.0)) + 0.6931471805599453
+    ELSE IF ax < 2.2250738585072014e-308 OR (ay < 2.2250738585072014e-308 AND ax < 1.0) THEN
+        IF ax < 2.2250738585072014e-308 AND ay < 2.2250738585072014e-308 THEN
+            lr = cm_ln(cm_hypot(ax * 9007199254740992.0, ay * 9007199254740992.0)) - 53 * 0.6931471805599453
+        ELSE
+            lr = cm_ln(cm_hypot(ax, ay))
+        ENDIF
+    ELSE
+        LET h = cm_hypot(ax, ay)
+        IF h >= 0.71 AND h <= 1.73 THEN
+            LET am = cm_max(ax, ay)
+            LET an = cm_min(ax, ay)
+            lr = cm_log1p((am - 1.0) * (am + 1.0) + an * an) / 2.0
+        ELSE
+            lr = cm_ln(h)
+        ENDIF
+    ENDIF
+    RETURN {"re": lr, "im": cm_atan2(z["im"], z["re"])}
+ENDFUNC
+
+# Works out the log base 10 of a complex number.
+EXPORT FUNC cx_log10(z)
+    LET r = cx_log(z)
+    RETURN {"re": r["re"] / 2.302585092994046, "im": r["im"] / 2.302585092994046}
+ENDFUNC
+
+# Works out the square root of a complex number.
+EXPORT FUNC cx_sqrt(z)
+    LET re = z["re"]
+    LET im = z["im"]
+    IF re == 0 AND im == 0 THEN
+        RETURN {"re": 0.0, "im": im}
+    ENDIF
+    LET ax = cm_abs(re)
+    LET ay = cm_abs(im)
+    LET s = 0.0
+    IF ax < 2.2250738585072014e-308 AND ay < 2.2250738585072014e-308 THEN
+        s = cmp_ldexp(cm_sqrt(cmp_ldexp(ax, 53) + cm_hypot(cmp_ldexp(ax, 53), cmp_ldexp(ay, 53))), -27)
+    ELSE
+        LET ax8 = ax / 8.0
+        s = 2.0 * cm_sqrt(ax8 + cm_hypot(ax8, ay / 8.0))
+    ENDIF
+    LET d = ay / (2.0 * s)
+    IF re >= 0 THEN
+        IF cx_neg_zero(im) THEN
+            RETURN {"re": s, "im": -d}
+        ENDIF
+        RETURN {"re": s, "im": d}
+    ENDIF
+    IF cx_neg_zero(im) THEN
+        RETURN {"re": d, "im": -s}
+    ENDIF
+    RETURN {"re": d, "im": s}
+ENDFUNC
+
+# Raises complex number z to the power of complex number w.
+EXPORT FUNC cx_pow(z, w)
+    IF w["im"] == 0 AND w["re"] == INT(w["re"]) AND cm_abs(w["re"]) <= 100 THEN
+        RETURN cx_powi(z, INT(w["re"]))
+    ENDIF
+    IF w["re"] == 0 AND w["im"] == 0 THEN
+        RETURN {"re": 1.0, "im": 0.0}
+    ENDIF
+    IF z["re"] == 0 AND z["im"] == 0 THEN
+        IF w["im"] != 0 OR w["re"] < 0 THEN
+            cx_fail("0.0 to a negative or complex power")
+        ENDIF
+        RETURN {"re": 0.0, "im": 0.0}
+    ENDIF
+    LET vabs = cm_hypot(z["re"], z["im"])
+    LET len = cm_pow(vabs, w["re"])
+    LET at = cm_atan2(z["im"], z["re"])
+    LET phase = at * w["re"]
+    IF w["im"] != 0 THEN
+        len = len / cm_exp(at * w["im"])
+        phase = phase + w["im"] * cm_ln(vabs)
+    ENDIF
+    RETURN {"re": len * cm_cos(phase), "im": len * cm_sin(phase)}
+ENDFUNC
+
+# Helper. Works out the hyperbolic sin from the two parts without checks.
+EXPORT FUNC cx_sinh_raw(x, y)
+    IF cm_abs(x) > 709.0895657128241 THEN
+        LET xm = x - 1.0
+        IF x < 0 THEN
+            xm = x + 1.0
+        ENDIF
+        RETURN {"re": cm_cos(y) * cm_sinh(xm) * 2.718281828459045, "im": cm_sin(y) * cm_cosh(xm) * 2.718281828459045}
+    ENDIF
+    RETURN {"re": cm_cos(y) * cm_sinh(x), "im": cm_sin(y) * cm_cosh(x)}
+ENDFUNC
+
+# Helper. Works out the hyperbolic cos from the two parts without checks.
+EXPORT FUNC cx_cosh_raw(x, y)
+    IF cm_abs(x) > 709.0895657128241 THEN
+        LET xm = x - 1.0
+        IF x < 0 THEN
+            xm = x + 1.0
+        ENDIF
+        RETURN {"re": cm_cos(y) * cm_cosh(xm) * 2.718281828459045, "im": cm_sin(y) * cm_sinh(xm) * 2.718281828459045}
+    ENDIF
+    RETURN {"re": cm_cos(y) * cm_cosh(x), "im": cm_sin(y) * cm_sinh(x)}
+ENDFUNC

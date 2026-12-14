@@ -1,0 +1,287 @@
+# Real-number maths (exp, log, sin, cos, pow) that the complex functions use.
+
+IMPORT CMM_PI, CMP_LN2_HI, CMP_LN2_LO, CMP_INV_LN2, CMP_PIO2_D, CMP_PIO2_LO, cmp_domain, cmp_range, cmp_rint, cmp_ldexp, cmp_ln, cmp_exp_r, cmp_sin_k, cmp_cos_k, cmp_reduce, cmp_atan_unit, cm_abs, cm_sqrt FROM "./constants_and_helpers.glad"
+
+# Gives the bigger of two numbers.
+EXPORT FUNC cm_max(a, b)
+    IF b > a THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Works out the square root of x*x + y*y (the length of the long side).
+EXPORT FUNC cm_hypot(x, y)
+    LET ax = FLOAT(cm_abs(x))
+    LET ay = FLOAT(cm_abs(y))
+    IF ax < ay THEN
+        LET t = ax
+        ax = ay
+        ay = t
+    ENDIF
+    IF ay == 0 THEN
+        RETURN ax
+    ENDIF
+    LET q = ay / ax
+    RETURN ax * cm_sqrt(1.0 + q * q)
+ENDFUNC
+
+# Works out e to the power x.
+EXPORT FUNC cm_exp(x)
+    LET v = FLOAT(x)
+    IF v > 709.782712893384 THEN
+        cmp_range("exp")
+    ENDIF
+    IF v < -745.1332191019412 THEN
+        RETURN 0.0
+    ENDIF
+    LET k = cmp_rint(v * CMP_INV_LN2)
+    LET r = (v - k * CMP_LN2_HI) - k * CMP_LN2_LO
+    RETURN cmp_ldexp(cmp_exp_r(r), k)
+ENDFUNC
+
+# Works out x to the power y.
+EXPORT FUNC cm_pow(x, y)
+    IF y == 0 THEN
+        RETURN 1.0
+    ENDIF
+    LET fx = FLOAT(x)
+    IF fx == 0 THEN
+        IF y < 0 THEN
+            cmp_domain("pow")
+        ENDIF
+        RETURN 0.0
+    ENDIF
+    LET integral = y == INT(y)
+    IF fx < 0 AND NOT integral THEN
+        cmp_domain("pow")
+    ENDIF
+    LET result = 1.0
+    LET failed = FALSE
+    TRY
+        IF integral AND (y > 1000 OR y < -1000) THEN
+            LET n = INT(y)
+            LET base = fx
+            IF n < 0 THEN
+                n = -n
+                base = 1.0 / fx
+            ENDIF
+            WHILE n > 0
+                LET digit = n % 1000
+                IF digit > 0 THEN
+                    result = result * (base ** digit)
+                ENDIF
+                n = n // 1000
+                IF n > 0 THEN
+                    base = base ** 1000
+                ENDIF
+            ENDWHILE
+        ELSE IF y > 1000 OR y < -1000 THEN
+            result = cm_exp(y * cmp_ln(fx))
+        ELSE
+            result = fx ** y
+        ENDIF
+    CATCH err
+        failed = TRUE
+    ENDTRY
+    IF failed THEN
+        cmp_range("pow")
+    ENDIF
+    RETURN result
+ENDFUNC
+
+# Works out e to the power x minus 1. It stays accurate for small x.
+FUNC cm_expm1(x)
+    LET v = FLOAT(x)
+    IF cm_abs(v) < 0.00001 THEN
+        RETURN v + v * v * 0.5 + v * v * v / 6.0 + v * v * v * v / 24.0
+    ENDIF
+    LET u = cm_exp(v)
+    IF u == 1.0 THEN
+        RETURN v
+    ENDIF
+    LET um1 = u - 1.0
+    IF um1 == -1.0 THEN
+        RETURN -1.0
+    ENDIF
+    RETURN um1 * (v / cmp_ln(u))
+ENDFUNC
+
+# Works out the natural log.
+EXPORT FUNC cm_ln(x)
+    IF x <= 0 THEN
+        cmp_domain("log")
+    ENDIF
+    RETURN cmp_ln(x)
+ENDFUNC
+
+# Works out ln(1 + x). It stays accurate for small x.
+EXPORT FUNC cm_log1p(x)
+    LET v = FLOAT(x)
+    IF v <= -1.0 THEN
+        cmp_domain("log1p")
+    ENDIF
+    IF cm_abs(v) < 0.0001 THEN
+        RETURN v - v * v * 0.5 + v * v * v / 3.0 - v * v * v * v * 0.25 + v * v * v * v * v * 0.2
+    ENDIF
+    LET u = 1.0 + v
+    IF u == 1.0 THEN
+        RETURN v
+    ENDIF
+    RETURN cmp_ln(u) * v / (u - 1.0)
+ENDFUNC
+
+# Works out sin of an angle in radians.
+EXPORT FUNC cm_sin(x)
+    LET pr = cmp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q == 0 THEN
+        RETURN cmp_sin_k(r)
+    ELSE IF q == 1 THEN
+        RETURN cmp_cos_k(r)
+    ELSE IF q == 2 THEN
+        RETURN -cmp_sin_k(r)
+    ENDIF
+    RETURN -cmp_cos_k(r)
+ENDFUNC
+
+# Works out cos of an angle in radians.
+EXPORT FUNC cm_cos(x)
+    LET pr = cmp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q == 0 THEN
+        RETURN cmp_cos_k(r)
+    ELSE IF q == 1 THEN
+        RETURN -cmp_sin_k(r)
+    ELSE IF q == 2 THEN
+        RETURN -cmp_cos_k(r)
+    ENDIF
+    RETURN cmp_sin_k(r)
+ENDFUNC
+
+# Works out tan of an angle in radians.
+EXPORT FUNC cm_tan(x)
+    LET pr = cmp_reduce(FLOAT(x))
+    LET q = pr[0]
+    LET r = pr[1]
+    IF q % 2 == 0 THEN
+        RETURN cmp_sin_k(r) / cmp_cos_k(r)
+    ENDIF
+    RETURN -cmp_cos_k(r) / cmp_sin_k(r)
+ENDFUNC
+
+# Gives the angle of the point (x, y), from -pi to pi.
+EXPORT FUNC cm_atan2(y, x)
+    LET fy = FLOAT(y)
+    LET fx = FLOAT(x)
+    IF fy == 0 THEN
+        IF fx < 0 THEN
+            RETURN CMM_PI
+        ENDIF
+        RETURN 0.0
+    ENDIF
+    IF fx == 0 THEN
+        IF fy > 0 THEN
+            RETURN CMP_PIO2_D
+        ENDIF
+        RETURN -CMP_PIO2_D
+    ENDIF
+    LET ay = cm_abs(fy)
+    LET ax = cm_abs(fx)
+    LET t = 0.0
+    IF ay <= ax THEN
+        t = cmp_atan_unit(ay / ax)
+    ELSE
+        t = (CMP_PIO2_D - cmp_atan_unit(ax / ay)) + CMP_PIO2_LO
+    ENDIF
+    IF fx < 0 THEN
+        t = (CMM_PI - t) + 2.0 * CMP_PIO2_LO
+    ENDIF
+    IF fy < 0 THEN
+        RETURN -t
+    ENDIF
+    RETURN t
+ENDFUNC
+
+# Works out the hyperbolic sin.
+EXPORT FUNC cm_sinh(x)
+    LET v = FLOAT(x)
+    LET ax = cm_abs(v)
+    IF ax < 0.0000000037252902984619140625 THEN
+        RETURN v
+    ENDIF
+    LET h = 0.5
+    IF v < 0 THEN
+        h = -0.5
+    ENDIF
+    IF ax < 22.0 THEN
+        LET t = cm_expm1(ax)
+        IF ax < 1.0 THEN
+            RETURN h * (2.0 * t - t * t / (t + 1.0))
+        ENDIF
+        RETURN h * (t + t / (t + 1.0))
+    ENDIF
+    IF ax < 709.782712893384 THEN
+        RETURN h * cm_exp(ax)
+    ENDIF
+    IF ax <= 710.4758600739439 THEN
+        LET w = cm_exp(0.5 * ax)
+        RETURN (h * w) * w
+    ENDIF
+    cmp_range("sinh")
+ENDFUNC
+
+# Works out the hyperbolic cos.
+EXPORT FUNC cm_cosh(x)
+    LET ax = cm_abs(FLOAT(x))
+    IF ax < 0.34657359027997264 THEN
+        IF ax < 0.0000000000000000277555756156289135 THEN
+            RETURN 1.0
+        ENDIF
+        LET t = cm_expm1(ax)
+        LET w = 1.0 + t
+        RETURN 1.0 + (t * t) / (w + w)
+    ENDIF
+    IF ax < 22.0 THEN
+        LET t = cm_exp(ax)
+        RETURN 0.5 * t + 0.5 / t
+    ENDIF
+    IF ax < 709.782712893384 THEN
+        RETURN 0.5 * cm_exp(ax)
+    ENDIF
+    IF ax <= 710.4758600739439 THEN
+        LET w = cm_exp(0.5 * ax)
+        RETURN (0.5 * w) * w
+    ENDIF
+    cmp_range("cosh")
+ENDFUNC
+
+# Works out the hyperbolic tan.
+EXPORT FUNC cm_tanh(x)
+    LET v = FLOAT(x)
+    LET ax = cm_abs(v)
+    LET z = 1.0
+    IF ax < 22.0 THEN
+        IF ax < 0.00000000000000002 THEN
+            RETURN v
+        ENDIF
+        IF ax >= 1.0 THEN
+            LET t = cm_expm1(2.0 * ax)
+            z = 1.0 - 2.0 / (t + 2.0)
+        ELSE
+            LET t = cm_expm1(-2.0 * ax)
+            z = -t / (t + 2.0)
+        ENDIF
+    ENDIF
+    IF v < 0 THEN
+        RETURN -z
+    ENDIF
+    RETURN z
+ENDFUNC
+
+# Stops the program and shows an error message that starts with "complex:".
+EXPORT FUNC cx_fail(msg)
+    THROW "complex: " + msg
+ENDFUNC

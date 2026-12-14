@@ -1,0 +1,99 @@
+# Complex sin, cos, tan, sinh, cosh, tanh, n-th roots and quadratic equations.
+
+IMPORT cx, cx_real, cx_polar, cx_add, cx_sub, cx_mul, cx_div, cx_neg, cx_abs, cx_phase, cx_sqrt, cx_sinh_raw, cx_cosh_raw FROM "./arithmetic.glad"
+IMPORT cm_abs FROM "./constants_and_helpers.glad"
+IMPORT cm_pow, cm_exp, cm_sin, cm_cos, cm_tan, cm_cosh, cm_tanh, cx_fail FROM "./real_math.glad"
+
+# Helper. Works out the hyperbolic tan from the two parts without checks.
+FUNC cx_tanh_raw(x, y)
+    IF cm_abs(x) > 354.5447828564120 THEN
+        LET sx = 1.0
+        IF x < 0 THEN
+            sx = -1.0
+        ENDIF
+        RETURN {"re": sx, "im": 4.0 * cm_sin(y) * cm_cos(y) * cm_exp(-2.0 * cm_abs(x))}
+    ENDIF
+    LET tx = cm_tanh(x)
+    LET ty = cm_tan(y)
+    LET cx = 1.0 / cm_cosh(x)
+    LET txty = tx * ty
+    LET denom = 1.0 + txty * txty
+    RETURN {"re": tx * (1.0 + ty * ty) / denom, "im": ((ty / denom) * cx) * cx}
+ENDFUNC
+
+# Works out the hyperbolic sin of a complex number.
+EXPORT FUNC cx_sinh(z)
+    RETURN cx_sinh_raw(z["re"], z["im"])
+ENDFUNC
+
+# Works out the hyperbolic cos of a complex number.
+EXPORT FUNC cx_cosh(z)
+    RETURN cx_cosh_raw(z["re"], z["im"])
+ENDFUNC
+
+# Works out the hyperbolic tan of a complex number.
+EXPORT FUNC cx_tanh(z)
+    RETURN cx_tanh_raw(z["re"], z["im"])
+ENDFUNC
+
+# Works out the sin of a complex number.
+EXPORT FUNC cx_sin(z)
+    LET s = cx_sinh_raw(-z["im"], z["re"])
+    RETURN {"re": s["im"], "im": -s["re"]}
+ENDFUNC
+
+# Works out the cos of a complex number.
+EXPORT FUNC cx_cos(z)
+    RETURN cx_cosh_raw(-z["im"], z["re"])
+ENDFUNC
+
+# Works out the tan of a complex number.
+EXPORT FUNC cx_tan(z)
+    LET s = cx_tanh_raw(-z["im"], z["re"])
+    RETURN {"re": s["im"], "im": -s["re"]}
+ENDFUNC
+
+# Gives all n roots of a complex number as a list.
+EXPORT FUNC cx_nth_roots(z, n)
+    IF NOT (n INSTANCEOF Number) OR n != INT(n) OR n < 1 THEN
+        cx_fail("n must be an integer >= 1")
+    ENDIF
+    LET out = []
+    LET r = cx_abs(z)
+    IF r == 0 THEN
+        FOR k0 IN [0] * INT(n)
+            INSERT(out, LEN(out), {"re": 0.0, "im": 0.0})
+        ENDFOR
+        RETURN out
+    ENDIF
+    LET phi = cx_phase(z)
+    LET rr = cm_pow(r, 1.0 / n)
+    LET k = 0
+    FOR q IN [0] * INT(n)
+        INSERT(out, k, cx_polar(rr, (phi + k * 6.283185307179586) / n))
+        k = k + 1
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Gives the two roots of a*x^2 + b*x + c = 0.
+EXPORT FUNC cx_quadratic(a, b, c)
+    LET ca = a
+    LET cb = b
+    LET cc = c
+    IF a INSTANCEOF Number THEN
+        ca = cx_real(a)
+    ENDIF
+    IF b INSTANCEOF Number THEN
+        cb = cx_real(b)
+    ENDIF
+    IF c INSTANCEOF Number THEN
+        cc = cx_real(c)
+    ENDIF
+    IF ca["re"] == 0 AND ca["im"] == 0 THEN
+        cx_fail("a must not be zero")
+    ENDIF
+    LET disc = cx_sqrt(cx_sub(cx_mul(cb, cb), cx_mul(cx_mul(cx_real(4), ca), cc)))
+    LET two_a = cx_mul(cx_real(2), ca)
+    RETURN [cx_div(cx_add(cx_neg(cb), disc), two_a), cx_div(cx_sub(cx_neg(cb), disc), two_a)]
+ENDFUNC

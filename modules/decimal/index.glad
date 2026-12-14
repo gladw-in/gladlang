@@ -1,0 +1,27 @@
+#  decimal.glad - exact decimal maths, written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Data      A decimal is a dict {"coef": whole number, "exp": whole number} that
+#            means  coef * 10^exp, and zeros at the end are kept, as in decimal
+#            arithmetic:  1.10 + 2.2 is 3.30.
+#
+#  Make       dec(text)  dec_int(n)  dec_from_float(x)
+#  Show       dec_str(d)   standard text form: 1.10  1E+3  1E-7
+#             dec_plain(d) never uses an exponent:  1000   0.0000001
+#             dec_to_float(d)
+#  Maths      dec_add  dec_sub  dec_mul  dec_neg  dec_abs  dec_pow(d, n)  dec_sum(list)
+#             dec_div(a, b, scale, mode)   the answer rounded to `scale` decimal places
+#             dec_sqrt(d, digits)          square root with `digits` important digits
+#  Rounding   dec_quantize(d, scale, mode)  dec_round_sig(d, digits, mode)
+#             dec_floor  dec_ceil  dec_to_int   (give plain whole numbers)
+#             modes: "half_even" "half_up" "half_down" "up" "down" "ceiling" "floor"
+#  Compare    dec_cmp(a, b) -> -1/0/1   dec_eq  dec_lt  dec_le  dec_min  dec_max
+#  Look at    dec_sign  dec_scale  dec_precision  dec_is_integer  dec_normalize
+
+
+
+IMPORT dec, dec_int, dec_from_float, dec_str, dec_plain, dec_to_float FROM "./construction.glad"
+EXPORT dec, dec_int, dec_from_float, dec_str, dec_plain, dec_to_float
+
+IMPORT dec_add, dec_sub, dec_mul, dec_neg, dec_abs, dec_pow, dec_sum, dec_cmp, dec_eq, dec_lt, dec_le, dec_min, dec_max, dec_div, dec_quantize, dec_round_sig, dec_normalize, dec_sign, dec_scale, dec_precision, dec_is_integer, dec_floor, dec_ceil, dec_to_int, dec_sqrt FROM "./arithmetic.glad"
+EXPORT dec_add, dec_sub, dec_mul, dec_neg, dec_abs, dec_pow, dec_sum, dec_cmp, dec_eq, dec_lt, dec_le, dec_min, dec_max, dec_div, dec_quantize, dec_round_sig, dec_normalize, dec_sign, dec_scale, dec_precision, dec_is_integer, dec_floor, dec_ceil, dec_to_int, dec_sqrt

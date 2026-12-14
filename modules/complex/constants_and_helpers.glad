@@ -1,0 +1,329 @@
+# Fixed numbers (like pi) and small real-number helpers (sqrt, abs, min) used by the complex maths.
+
+
+# The number pi.
+EXPORT LET CMM_PI = 3.141592653589793
+
+# The big part of ln(2), used in log and exp math.
+EXPORT LET CMP_LN2_HI = 0.6931471804855391
+
+# The small part of ln(2), used to make the result more exact.
+EXPORT LET CMP_LN2_LO = 7.440617110012397e-11
+
+# One divided by ln(2).
+EXPORT LET CMP_INV_LN2 = 1.4426950408889634
+
+# pi/2 split into three parts, to reduce angles exactly
+LET CMP_PIO2_1 = 1.5707963267341256
+
+LET CMP_PIO2_2 = 6.077100506303966e-11
+
+LET CMP_PIO2_3 = 2.0222662487959506e-21
+
+# 2 divided by pi. Used to reduce angles.
+LET CMP_INV_PIO2 = 0.6366197723675814
+
+# The number pi/2.
+EXPORT LET CMP_PIO2_D = 1.5707963267948966
+
+# The tiny part of pi/2 that does not fit in one float.
+EXPORT LET CMP_PIO2_LO = 6.123233995736766e-17
+
+# The number pi/4.
+LET CMP_PIO4_D = 0.7853981633974483
+
+# A size limit used when reducing very big angles.
+LET CMP_B = 1400
+
+# A very long whole number that holds the digits of 2/pi. Used to reduce very big angles.
+LET CMP_TWO_OVER_PI = 17614651391001721318545009081064157915019357024018369698753528196582697003571789374637841173875944068131316291024364385012144830659122402368074349903166034424958163281214860413761242847797737873799821680284346893658710946242947611316138249347860872447282536934655146769672475238362873969089529290391325470311186922640786174700618165025783611067713409951390387873547775209771479788188032334707802229864195570117132531572840
+
+# Polynomial numbers for sin, cos, exp, log and atan
+LET CMP_SIN_C = [-0.16666666666666666, 0.008333333333333333, -0.0001984126984126984, 2.7557319223985893e-06, -2.505210838544172e-08, 1.6059043836821613e-10, -7.647163731819816e-13, 2.8114572543455206e-15, -8.22063524662433e-18]
+
+LET CMP_COS_D = [0.041666666666666664, -0.001388888888888889, 2.48015873015873e-05, -2.755731922398589e-07, 2.08767569878681e-09, -1.1470745597729725e-11, 4.779477332387385e-14, -1.5619206968586225e-16, 4.110317623312165e-19]
+
+LET CMP_EXP_C = [0.5, 0.16666666666666666, 0.041666666666666664, 0.008333333333333333, 0.001388888888888889, 0.0001984126984126984, 2.48015873015873e-05, 2.7557319223985893e-06, 2.755731922398589e-07, 2.505210838544172e-08, 2.08767569878681e-09, 1.6059043836821613e-10, 1.1470745597729725e-11]
+
+LET CMP_LOG_C = [0.3333333333333333, 0.2, 0.14285714285714285, 0.1111111111111111, 0.09090909090909091, 0.07692307692307693, 0.06666666666666667, 0.058823529411764705, 0.05263157894736842, 0.047619047619047616, 0.043478260869565216, 0.04, 0.037037037037037035]
+
+LET CMP_ATAN_C = [-0.3333333333333333, 0.2, -0.14285714285714285, 0.1111111111111111, -0.09090909090909091, 0.07692307692307693, -0.06666666666666667, 0.058823529411764705, -0.05263157894736842, 0.047619047619047616, -0.043478260869565216, 0.04, -0.037037037037037035]
+
+# The same numbers in reverse order
+LET CMP_SIN_R = [CMP_SIN_C[8 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8]]
+
+LET CMP_COS_R = [CMP_COS_D[8 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8]]
+
+LET CMP_EXP_R = [CMP_EXP_C[12 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]
+
+LET CMP_LOG_R = [CMP_LOG_C[12 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]
+
+LET CMP_ATAN_R = [CMP_ATAN_C[12 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]
+
+# The list 0 to 8.
+LET CMP_N9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+# Powers of 2 used to scale numbers safely
+LET CMP_2P500 = 2.0 ** 500
+
+LET CMP_2M500 = 2.0 ** -500
+
+LET CMP_2P60 = 2.0 ** 60
+
+LET CMP_2P53 = 9007199254740992.0
+
+LET CMP_2P106 = 2.0 ** 106
+
+# Shift sizes 256, 128, ... 1 used to find the size of a number.
+LET CMP_SHIFTS = [256, 128, 64, 32, 16, 8, 4, 2, 1]
+
+# The powers of 2 that match the shift sizes.
+LET CMP_SHIFT_POW = [2.0 ** 256, 2.0 ** 128, 2.0 ** 64, 2.0 ** 32, 2.0 ** 16, 2.0 ** 8, 2.0 ** 4, 2.0 ** 2, 2.0]
+
+# A very big whole number, 10 to the power of 308.
+LET CMP_HUGE_INT = 10 ** 308
+
+# Stops with an error that says the input is outside what the function can use.
+EXPORT FUNC cmp_domain(name)
+    THROW "complex: domain error in " + name
+ENDFUNC
+
+# Stops with an error that says the result is too big to fit.
+EXPORT FUNC cmp_range(name)
+    THROW "complex: range error in " + name
+ENDFUNC
+
+# Rounds a number to the nearest whole number.
+EXPORT FUNC cmp_rint(y)
+    IF y >= 0 THEN
+        RETURN INT(y + 0.5)
+    ENDIF
+    RETURN INT(y - 0.5)
+ENDFUNC
+
+# Multiplies m by 2 to the power k.
+EXPORT FUNC cmp_ldexp(m, k)
+    WHILE k > 500
+        m = m * CMP_2P500
+        k = k - 500
+    ENDWHILE
+    WHILE k < -500
+        m = m * CMP_2M500
+        k = k + 500
+    ENDWHILE
+    RETURN m * (2.0 ** k)
+ENDFUNC
+
+# Gives 2 to the power of the whole number k.
+FUNC cmp_pow2_int(k)
+    IF k <= 1000 THEN
+        RETURN 2 ** k
+    ENDIF
+    RETURN (2 ** 1000) * (2 ** (k - 1000))
+ENDFUNC
+
+# Splits a number into a small part and a power of 2.
+FUNC cmp_decompose(x)
+    LET e = 0
+    LET m = x
+    WHILE m >= CMP_2P500
+        m = m / CMP_2P500
+        e = e + 500
+    ENDWHILE
+    WHILE m < CMP_2M500
+        m = m * CMP_2P500
+        e = e - 500
+    ENDWHILE
+    IF m >= 1.0 THEN
+        FOR i IN CMP_N9
+            IF m >= CMP_SHIFT_POW[i] THEN
+                m = m / CMP_SHIFT_POW[i]
+                e = e + CMP_SHIFTS[i]
+            ENDIF
+        ENDFOR
+    ELSE
+        FOR i IN CMP_N9
+            IF m * CMP_SHIFT_POW[i] < 2.0 THEN
+                m = m * CMP_SHIFT_POW[i]
+                e = e - CMP_SHIFTS[i]
+            ENDIF
+        ENDFOR
+    ENDIF
+    IF m > 1.4142135623730951 THEN
+        m = m * 0.5
+        e = e + 1
+    ENDIF
+    RETURN [m, e]
+ENDFUNC
+
+# Works out the natural log for a number near 1.
+FUNC cmp_ln_m(m)
+    LET s = (m - 1.0) / (m + 1.0)
+    LET z = s * s
+    LET p = 0.0
+    FOR cf IN CMP_LOG_R
+        p = p * z + cf
+    ENDFOR
+    RETURN 2.0 * s + 2.0 * s * z * p
+ENDFUNC
+
+# Works out the natural log of a number.
+EXPORT FUNC cmp_ln(x)
+    IF x > CMP_HUGE_INT THEN
+        LET digits = LEN(STR(x)) - 17
+        LET lead = x
+        LET d = digits
+        WHILE d > 900
+            lead = lead // (10 ** 900)
+            d = d - 900
+        ENDWHILE
+        lead = lead // (10 ** d)
+        RETURN cmp_ln(FLOAT(lead)) + digits * 2.302585092994046
+    ENDIF
+    LET parts = cmp_decompose(FLOAT(x))
+    LET e = parts[1]
+    IF e == 0 THEN
+        RETURN cmp_ln_m(parts[0])
+    ENDIF
+    RETURN e * CMP_LN2_HI + (cmp_ln_m(parts[0]) + e * CMP_LN2_LO)
+ENDFUNC
+
+# Works out exp for a small number r.
+EXPORT FUNC cmp_exp_r(r)
+    LET p = 0.0
+    FOR cf IN CMP_EXP_R
+        p = p * r + cf
+    ENDFOR
+    RETURN 1.0 + r + r * r * p
+ENDFUNC
+
+# Works out sin for a small angle.
+EXPORT FUNC cmp_sin_k(r)
+    LET z = r * r
+    LET p = 0.0
+    FOR cf IN CMP_SIN_R
+        p = p * z + cf
+    ENDFOR
+    RETURN r + r * z * p
+ENDFUNC
+
+# Works out cos for a small angle.
+EXPORT FUNC cmp_cos_k(r)
+    LET z = r * r
+    LET q = 0.0
+    FOR cf IN CMP_COS_R
+        q = q * z + cf
+    ENDFOR
+    LET hz = 0.5 * z
+    LET w = 1.0 - hz
+    RETURN w + (((1.0 - w) - hz) + z * z * q)
+ENDFUNC
+
+# Brings an angle into a small range and tells which part of the circle it was in.
+EXPORT FUNC cmp_reduce(x)
+    LET ax = x
+    IF x < 0 THEN
+        ax = -x
+    ENDIF
+    IF ax <= CMP_PIO4_D THEN
+        RETURN [0, x]
+    ENDIF
+    IF ax < 1600000.0 THEN
+        LET n = cmp_rint(x * CMP_INV_PIO2)
+        LET fn = FLOAT(n)
+        LET r = x - fn * CMP_PIO2_1
+        r = r - fn * CMP_PIO2_2
+        r = r - fn * CMP_PIO2_3
+        RETURN [n % 4, r]
+    ENDIF
+
+    LET big_m = 0
+    LET sh = 0
+    IF ax >= CMP_2P53 THEN
+        big_m = INT(ax)
+    ELSE
+        big_m = INT(ax * CMP_2P60)
+        sh = 60
+    ENDIF
+    LET denom = cmp_pow2_int(CMP_B + sh)
+    LET prod = big_m * CMP_TWO_OVER_PI
+    LET q = prod // denom
+    LET rem = prod - q * denom
+    IF rem * 2 >= denom THEN
+        q = q + 1
+        rem = rem - denom
+    ENDIF
+    LET sgn = 1.0
+    IF rem < 0 THEN
+        sgn = -1.0
+        rem = -rem
+    ENDIF
+    LET scaled = rem * 9007199254740992
+    LET t1 = scaled // denom
+    LET t2 = (scaled - t1 * denom) * 9007199254740992 // denom
+    LET f_hi = FLOAT(t1) / CMP_2P53
+    LET f_lo = FLOAT(t2) / CMP_2P106
+    LET rr = sgn * (f_hi * CMP_PIO2_D + (f_lo * CMP_PIO2_D + f_hi * CMP_PIO2_LO))
+    IF x < 0 THEN
+        RETURN [(-q) % 4, -rr]
+    ENDIF
+    RETURN [q % 4, rr]
+ENDFUNC
+
+# Works out the square root.
+EXPORT FUNC cm_sqrt(x)
+    IF x < 0 THEN
+        cmp_domain("sqrt")
+    ENDIF
+    IF x == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET v = FLOAT(x)
+    IF v > 1.0e300 THEN
+        RETURN 2.0 * cm_sqrt(v * 0.25)
+    ENDIF
+    LET r = v ** 0.5
+
+    LET c = 134217729.0 * r
+    LET rh = c - (c - r)
+    LET rl = r - rh
+    LET p = r * r
+    LET perr = ((rh * rh - p) + 2.0 * rh * rl) + rl * rl
+    LET resid = (v - p) - perr
+    RETURN r + resid / (2.0 * r)
+ENDFUNC
+
+# Works out atan for a number between 0 and 1.
+EXPORT FUNC cmp_atan_unit(t)
+    LET off = 0.0
+    LET offlo = 0.0
+    IF t > 0.4142135623730950 THEN
+        t = (t - 1.0) / (t + 1.0)
+        off = CMP_PIO4_D
+        offlo = CMP_PIO2_LO * 0.5
+    ENDIF
+    LET u = t / (1.0 + cm_sqrt(1.0 + t * t))
+    LET z = u * u
+    LET p = 0.0
+    FOR cf IN CMP_ATAN_R
+        p = p * z + cf
+    ENDFOR
+    LET a = u + u * z * p
+    RETURN off + (offlo + 2.0 * a)
+ENDFUNC
+
+# Gives the number without its minus sign.
+EXPORT FUNC cm_abs(x)
+    IF x < 0 THEN
+        RETURN -x
+    ENDIF
+    RETURN x + 0
+ENDFUNC
+
+# Gives the smaller of two numbers.
+EXPORT FUNC cm_min(a, b)
+    IF b < a THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC

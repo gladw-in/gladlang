@@ -1,0 +1,295 @@
+# Decimal maths (add, subtract, multiply, divide, compare, round, square root).
+
+IMPORT dc_fail, dc_is_int, dc_pow10, dc_ipow, dc_abs_int, dc_ndigits, dc_make, dc_check_mode, dc_round_div, dc_align FROM "./construction.glad"
+
+# Adds two decimals.
+EXPORT FUNC dec_add(a, b)
+    LET p = dc_align(a, b)
+    RETURN dc_make(p[0] + p[1], p[2])
+ENDFUNC
+
+# Subtracts b from a.
+EXPORT FUNC dec_sub(a, b)
+    LET p = dc_align(a, b)
+    RETURN dc_make(p[0] - p[1], p[2])
+ENDFUNC
+
+# Multiplies two decimals.
+EXPORT FUNC dec_mul(a, b)
+    RETURN dc_make(a["coef"] * b["coef"], a["exp"] + b["exp"])
+ENDFUNC
+
+# Changes the sign of the decimal.
+EXPORT FUNC dec_neg(a)
+    RETURN dc_make(-a["coef"], a["exp"])
+ENDFUNC
+
+# Gives the decimal without its minus sign.
+EXPORT FUNC dec_abs(a)
+    RETURN dc_make(dc_abs_int(a["coef"]), a["exp"])
+ENDFUNC
+
+# Raises the decimal to the whole number power n.
+EXPORT FUNC dec_pow(a, n)
+    IF NOT dc_is_int(n) OR n < 0 THEN
+        dc_fail("dec_pow needs a non-negative integer exponent")
+    ENDIF
+    IF a["coef"] == 0 AND n > 0 THEN
+        RETURN dc_make(0, 0)
+    ENDIF
+    RETURN dc_make(dc_ipow(a["coef"], n), a["exp"] * n)
+ENDFUNC
+
+# Adds all decimals in a list.
+EXPORT FUNC dec_sum(items)
+    LET total = dc_make(0, 0)
+    FOR d IN items
+        total = dec_add(total, d)
+    ENDFOR
+    RETURN total
+ENDFUNC
+
+# Gives -1 if a is smaller than b, 0 if equal, 1 if bigger.
+EXPORT FUNC dec_cmp(a, b)
+    LET p = dc_align(a, b)
+    IF p[0] < p[1] THEN
+        RETURN -1
+    ELSE IF p[0] > p[1] THEN
+        RETURN 1
+    ENDIF
+    RETURN 0
+ENDFUNC
+
+# Says TRUE if the two decimals have the same value.
+EXPORT FUNC dec_eq(a, b)
+    IF dec_cmp(a, b) == 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Says TRUE if a is smaller than b.
+EXPORT FUNC dec_lt(a, b)
+    IF dec_cmp(a, b) < 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Says TRUE if a is smaller than or equal to b.
+EXPORT FUNC dec_le(a, b)
+    IF dec_cmp(a, b) <= 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Gives the smaller of the two decimals.
+EXPORT FUNC dec_min(a, b)
+    IF dec_cmp(b, a) < 0 THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Gives the bigger of the two decimals.
+EXPORT FUNC dec_max(a, b)
+    IF dec_cmp(b, a) > 0 THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Divides a by b and rounds to `scale` decimal places (-2 rounds to hundreds).
+EXPORT FUNC dec_div(a, b, scale, mode)
+    dc_check_mode(mode)
+    IF b["coef"] == 0 THEN
+        dc_fail("division by zero")
+    ENDIF
+    IF NOT dc_is_int(scale) THEN
+        dc_fail("scale must be an integer")
+    ENDIF
+    LET e = a["exp"] - b["exp"] + scale
+    LET num = a["coef"]
+    LET den = b["coef"]
+    IF e >= 0 THEN
+        num = num * dc_pow10(e)
+    ELSE
+        den = den * dc_pow10(-e)
+    ENDIF
+    IF den < 0 THEN
+        num = -num
+        den = -den
+    ENDIF
+    RETURN dc_make(dc_round_div(num, den, mode), -scale)
+ENDFUNC
+
+# the same value with exactly `scale` decimal places (zeros are added, or digits are rounded away)
+EXPORT FUNC dec_quantize(d, scale, mode)
+    dc_check_mode(mode)
+    IF NOT dc_is_int(scale) THEN
+        dc_fail("scale must be an integer")
+    ENDIF
+    LET shift = d["exp"] + scale
+    IF shift >= 0 THEN
+        RETURN dc_make(d["coef"] * dc_pow10(shift), -scale)
+    ENDIF
+    RETURN dc_make(dc_round_div(d["coef"], dc_pow10(-shift), mode), -scale)
+ENDFUNC
+
+# rounds to `digits` important digits (no change if it already has fewer)
+EXPORT FUNC dec_round_sig(d, digits, mode)
+    dc_check_mode(mode)
+    IF NOT dc_is_int(digits) OR digits < 1 THEN
+        dc_fail("digits must be an integer >= 1")
+    ENDIF
+    LET n = dc_ndigits(d["coef"])
+    IF n <= digits THEN
+        RETURN d
+    ENDIF
+    LET drop = n - digits
+    LET coef = dc_round_div(d["coef"], dc_pow10(drop), mode)
+    LET exp = d["exp"] + drop
+    IF dc_ndigits(coef) > digits THEN
+        coef = coef // 10
+        exp = exp + 1
+    ENDIF
+    RETURN dc_make(coef, exp)
+ENDFUNC
+
+# removes zeros at the end: 1.10 -> 1.1, 100 -> 1E+2, 0.00 -> 0
+EXPORT FUNC dec_normalize(d)
+    LET coef = d["coef"]
+    LET exp = d["exp"]
+    IF coef == 0 THEN
+        RETURN dc_make(0, 0)
+    ENDIF
+    WHILE coef % 10 == 0
+        coef = coef // 10
+        exp = exp + 1
+    ENDWHILE
+    RETURN dc_make(coef, exp)
+ENDFUNC
+
+# Gives -1, 0 or 1 for a negative, zero or positive decimal.
+EXPORT FUNC dec_sign(d)
+    IF d["coef"] > 0 THEN
+        RETURN 1
+    ELSE IF d["coef"] < 0 THEN
+        RETURN -1
+    ENDIF
+    RETURN 0
+ENDFUNC
+
+# digits after the decimal point (negative for values like 1E+3)
+EXPORT FUNC dec_scale(d)
+    RETURN -d["exp"]
+ENDFUNC
+
+# Gives how many digits the decimal has in total.
+EXPORT FUNC dec_precision(d)
+    RETURN dc_ndigits(d["coef"])
+ENDFUNC
+
+# Says TRUE if the decimal has no fraction part.
+EXPORT FUNC dec_is_integer(d)
+    IF d["exp"] >= 0 OR d["coef"] % dc_pow10(-d["exp"]) == 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Rounds down to a whole number.
+EXPORT FUNC dec_floor(d)
+    IF d["exp"] >= 0 THEN
+        RETURN d["coef"] * dc_pow10(d["exp"])
+    ENDIF
+    RETURN d["coef"] // dc_pow10(-d["exp"])
+ENDFUNC
+
+# Rounds up to a whole number.
+EXPORT FUNC dec_ceil(d)
+    IF d["exp"] >= 0 THEN
+        RETURN d["coef"] * dc_pow10(d["exp"])
+    ENDIF
+    RETURN -((-d["coef"]) // dc_pow10(-d["exp"]))
+ENDFUNC
+
+# Cuts off the fraction part and gives a whole number.
+EXPORT FUNC dec_to_int(d)
+    IF d["coef"] < 0 THEN
+        RETURN dec_ceil(d)
+    ENDIF
+    RETURN dec_floor(d)
+ENDFUNC
+
+# Gives the whole-number square root (rounded down) of a whole number.
+FUNC dc_isqrt(n)
+    IF n < 2 THEN
+        RETURN n
+    ENDIF
+    LET x = n
+    IF n < 10 ** 300 THEN
+        x = INT(FLOAT(n) ** 0.5 * 1.0000000000000009) + 2
+    ENDIF
+    LET y = (x + n // x) // 2
+    WHILE y < x
+        x = y
+        y = (x + n // x) // 2
+    ENDWHILE
+    RETURN x
+ENDFUNC
+
+# square root rounded half-even to `digits` important digits; exact roots keep
+# the smallest exponent that stays exact
+EXPORT FUNC dec_sqrt(d, digits)
+    IF NOT dc_is_int(digits) OR digits < 1 THEN
+        dc_fail("digits must be an integer >= 1")
+    ENDIF
+    IF d["coef"] < 0 THEN
+        dc_fail("square root of a negative number")
+    ENDIF
+    IF d["coef"] == 0 THEN
+        RETURN dc_make(0, d["exp"] // 2)
+    ENDIF
+    LET coef = d["coef"]
+    LET exp = d["exp"]
+    IF exp % 2 != 0 THEN
+        coef = coef * 10
+        exp = exp - 1
+    ENDIF
+    LET need = 2 * (digits + 2) - dc_ndigits(coef)
+    IF need < 0 THEN
+        need = 0
+    ENDIF
+    IF need % 2 == 1 THEN
+        need = need + 1
+    ENDIF
+    LET n = coef * dc_pow10(need)
+    LET q = dc_isqrt(n)
+    LET rexp = exp // 2 - need // 2
+    IF q * q == n THEN
+        LET ideal = d["exp"] // 2
+        WHILE rexp < ideal AND q % 10 == 0
+            q = q // 10
+            rexp = rexp + 1
+        ENDWHILE
+        IF dc_ndigits(q) <= digits THEN
+            RETURN dc_make(q, rexp)
+        ENDIF
+    ENDIF
+    LET have = dc_ndigits(q)
+    LET drop = have - digits
+    LET sticky = 0
+    IF q * q != n THEN
+        sticky = 1
+    ENDIF
+    LET scaled = q * 10 + sticky
+    LET rq = dc_round_div(scaled, dc_pow10(drop + 1), "half_even")
+    LET nexp = rexp + drop
+    IF dc_ndigits(rq) > digits THEN
+        rq = rq // 10
+        nexp = nexp + 1
+    ENDIF
+    RETURN dc_make(rq, nexp)
+ENDFUNC

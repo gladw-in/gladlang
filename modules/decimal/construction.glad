@@ -1,0 +1,298 @@
+# Makes decimals from text, whole numbers or floats, and turns them back into text.
+
+
+# Stops the program and shows an error message that starts with "decimal:".
+EXPORT FUNC dc_fail(msg)
+    THROW "decimal: " + msg
+ENDFUNC
+
+# Says TRUE if the value is a whole number.
+EXPORT FUNC dc_is_int(x)
+    RETURN x INSTANCEOF Number AND x == INT(x)
+ENDFUNC
+
+# 10 ** n for any n >= 0 (the ** operator only accepts exponents up to 1000)
+EXPORT FUNC dc_pow10(n)
+    LET result = 1
+    WHILE n >= 1000
+        result = result * (10 ** 1000)
+        n = n - 1000
+    ENDWHILE
+    RETURN result * (10 ** n)
+ENDFUNC
+
+# Gives base to the power n, for whole numbers.
+EXPORT FUNC dc_ipow(base, n)
+    LET result = 1
+    WHILE n >= 1000
+        result = result * (base ** 1000)
+        n = n - 1000
+    ENDWHILE
+    RETURN result * (base ** n)
+ENDFUNC
+
+# Gives the absolute value of a whole number (no minus sign).
+EXPORT FUNC dc_abs_int(n)
+    IF n < 0 THEN
+        RETURN -n
+    ENDIF
+    RETURN n
+ENDFUNC
+
+# Counts the digits of a whole number.
+EXPORT FUNC dc_ndigits(coef)
+    RETURN LEN(STR(dc_abs_int(coef)))
+ENDFUNC
+
+# Makes a decimal from a coefficient and an exponent (coef times 10 to the power exp).
+EXPORT FUNC dc_make(coef, exp)
+    RETURN {"coef": coef, "exp": exp}
+ENDFUNC
+
+# Finds where the run of digits ends in the text.
+FUNC dc_digits_end(text, i)
+    LET j = i
+    WHILE j < LEN(text) AND text[j] >= "0" AND text[j] <= "9"
+        j = j + 1
+    ENDWHILE
+    RETURN j
+ENDFUNC
+
+# "123.45", "-0.5", "1e3", "2.50E-2", ".5", "5."  (spaces around are allowed)
+# Makes a decimal from text like "1.10".
+EXPORT FUNC dec(text)
+    IF NOT (text INSTANCEOF String) THEN
+        dc_fail("dec needs text; use dec_int or dec_from_float for numbers")
+    ENDIF
+    LET a = 0
+    LET b = LEN(text)
+    WHILE a < b AND (text[a] == " " OR text[a] == "\t" OR text[a] == "\n")
+        a = a + 1
+    ENDWHILE
+    WHILE b > a AND (text[b - 1] == " " OR text[b - 1] == "\t" OR text[b - 1] == "\n")
+        b = b - 1
+    ENDWHILE
+    LET s = text[a:b]
+    LET i = 0
+    LET sgn = 1
+    IF LEN(s) > 0 AND (s[0] == "-" OR s[0] == "+") THEN
+        IF s[0] == "-" THEN
+            sgn = -1
+        ENDIF
+        i = 1
+    ENDIF
+    LET j = dc_digits_end(s, i)
+    LET whole = s[i:j]
+    LET frac_part = ""
+    LET exp10 = 0
+    IF j < LEN(s) AND s[j] == "." THEN
+        LET k1 = dc_digits_end(s, j + 1)
+        frac_part = s[j + 1:k1]
+        j = k1
+    ENDIF
+    IF LEN(whole) == 0 AND LEN(frac_part) == 0 THEN
+        dc_fail("invalid literal for a decimal: '" + text + "'")
+    ENDIF
+    IF j < LEN(s) AND (s[j] == "e" OR s[j] == "E") THEN
+        LET q = j + 1
+        LET esgn = 1
+        IF q < LEN(s) AND (s[q] == "-" OR s[q] == "+") THEN
+            IF s[q] == "-" THEN
+                esgn = -1
+            ENDIF
+            q = q + 1
+        ENDIF
+        LET k2 = dc_digits_end(s, q)
+        IF k2 == q THEN
+            dc_fail("invalid literal for a decimal: '" + text + "'")
+        ENDIF
+        exp10 = esgn * INT(s[q:k2])
+        j = k2
+    ENDIF
+    IF j != LEN(s) THEN
+        dc_fail("invalid literal for a decimal: '" + text + "'")
+    ENDIF
+    RETURN dc_make(sgn * INT(whole + frac_part), exp10 - LEN(frac_part))
+ENDFUNC
+
+# Makes a decimal from a whole number.
+EXPORT FUNC dec_int(n)
+    IF NOT dc_is_int(n) THEN
+        dc_fail("dec_int needs an integer")
+    ENDIF
+    RETURN dc_make(INT(n), 0)
+ENDFUNC
+
+# the exact value of a float (so 0.1 gives its long binary value, not 0.1).
+EXPORT FUNC dec_from_float(x)
+    IF NOT (x INSTANCEOF Number) THEN
+        dc_fail("dec_from_float needs a number")
+    ENDIF
+    LET bad = FALSE
+    TRY
+        bad = ISNAN(x) OR ISINFINITY(x)
+    CATCH err
+        dc_fail("dec_from_float needs a number, got NULL")
+    ENDTRY
+    IF bad THEN
+        dc_fail("dec_from_float cannot convert NAN or INFINITY")
+    ENDIF
+    LET sgn = 1
+    LET ax = x
+    IF x < 0 THEN
+        sgn = -1
+        ax = -x
+    ENDIF
+    LET chunks = 0
+    WHILE ax != INT(ax)
+        ax = ax * 4294967296.0
+        chunks = chunks + 1
+    ENDWHILE
+    LET n = INT(ax)
+    LET k = 32 * chunks
+    WHILE k > 0 AND n % 2 == 0
+        n = n // 2
+        k = k - 1
+    ENDWHILE
+    RETURN dc_make(sgn * n * dc_ipow(5, k), -k)
+ENDFUNC
+
+# the standard text form: plain digits when the exponent is small, the E form if not.
+EXPORT FUNC dec_str(d)
+    LET coef = d["coef"]
+    LET exp = d["exp"]
+    LET digits = STR(dc_abs_int(coef))
+    LET sign = ""
+    IF coef < 0 THEN
+        sign = "-"
+    ENDIF
+    LET adjusted = exp + LEN(digits) - 1
+    IF exp <= 0 AND adjusted >= -6 THEN
+        IF exp == 0 THEN
+            RETURN sign + digits
+        ENDIF
+        LET point = LEN(digits) + exp
+        IF point > 0 THEN
+            RETURN sign + digits[0:point] + "." + digits[point:]
+        ENDIF
+        LET zeros = ""
+        LET i = 0
+        WHILE i < -point
+            zeros = zeros + "0"
+            i = i + 1
+        ENDWHILE
+        RETURN sign + "0." + zeros + digits
+    ENDIF
+    LET body = digits[0:1]
+    IF LEN(digits) > 1 THEN
+        body = body + "." + digits[1:]
+    ENDIF
+    LET esign = "+"
+    IF adjusted < 0 THEN
+        esign = "-"
+        adjusted = -adjusted
+    ENDIF
+    RETURN sign + body + "E" + esign + STR(adjusted)
+ENDFUNC
+
+# no exponent, like format(Decimal, "f")
+EXPORT FUNC dec_plain(d)
+    LET coef = d["coef"]
+    LET exp = d["exp"]
+    LET digits = STR(dc_abs_int(coef))
+    LET sign = ""
+    IF coef < 0 THEN
+        sign = "-"
+    ENDIF
+    IF exp >= 0 THEN
+        LET zeros = ""
+        LET i = 0
+        WHILE i < exp
+            zeros = zeros + "0"
+            i = i + 1
+        ENDWHILE
+        RETURN sign + digits + zeros
+    ENDIF
+    LET point = LEN(digits) + exp
+    IF point > 0 THEN
+        RETURN sign + digits[0:point] + "." + digits[point:]
+    ENDIF
+    LET pad = ""
+    LET j = 0
+    WHILE j < -point
+        pad = pad + "0"
+        j = j + 1
+    ENDWHILE
+    RETURN sign + "0." + pad + digits
+ENDFUNC
+
+# Changes the decimal to a float.
+EXPORT FUNC dec_to_float(d)
+    IF d["exp"] >= 0 THEN
+        RETURN FLOAT(d["coef"] * dc_pow10(d["exp"]))
+    ENDIF
+    RETURN d["coef"] / dc_pow10(-d["exp"])
+ENDFUNC
+
+# every public function that takes a rounding mode checks it first, even when nothing needs rounding
+EXPORT FUNC dc_check_mode(mode)
+    FOR m IN ["half_even", "half_up", "half_down", "up", "down", "ceiling", "floor"]
+        IF mode INSTANCEOF String AND mode == m THEN
+            RETURN NULL
+        ENDIF
+    ENDFOR
+    dc_fail("unknown rounding mode '" + STR(mode) + "' (use half_even, half_up, half_down, up, down, ceiling or floor)")
+ENDFUNC
+
+# rounds num/den (den > 0) to a whole number with the given mode
+EXPORT FUNC dc_round_div(num, den, mode)
+    LET sgn = 1
+    LET a = num
+    IF num < 0 THEN
+        sgn = -1
+        a = -num
+    ENDIF
+    LET q = a // den
+    LET r = a - q * den
+    LET twice = r * 2
+    LET up = 0
+    IF mode == "down" THEN
+        up = 0
+    ELSE IF mode == "up" THEN
+        IF r > 0 THEN
+            up = 1
+        ENDIF
+    ELSE IF mode == "floor" THEN
+        IF sgn < 0 AND r > 0 THEN
+            up = 1
+        ENDIF
+    ELSE IF mode == "ceiling" THEN
+        IF sgn > 0 AND r > 0 THEN
+            up = 1
+        ENDIF
+    ELSE IF mode == "half_up" THEN
+        IF twice >= den THEN
+            up = 1
+        ENDIF
+    ELSE IF mode == "half_down" THEN
+        IF twice > den THEN
+            up = 1
+        ENDIF
+    ELSE IF mode == "half_even" THEN
+        IF twice > den OR (twice == den AND q % 2 == 1) THEN
+            up = 1
+        ENDIF
+    ELSE
+        dc_fail("unknown rounding mode '" + STR(mode) + "' (use half_even, half_up, half_down, up, down, ceiling or floor)")
+    ENDIF
+    RETURN sgn * (q + up)
+ENDFUNC
+
+# Gives two decimals the same exponent so they can be added or compared.
+EXPORT FUNC dc_align(a, b)
+    LET e = a["exp"]
+    IF b["exp"] < e THEN
+        e = b["exp"]
+    ENDIF
+    RETURN [a["coef"] * dc_pow10(a["exp"] - e), b["coef"] * dc_pow10(b["exp"] - e), e]
+ENDFUNC

@@ -1,0 +1,22 @@
+#  complex.glad - complex numbers, written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Data      A complex number is a dict {"re": float, "im": float}.
+#  Notes     The methods follow the usual cmath rules.
+#
+#  Make       cx(re, im)  cx_real(x)  cx_polar(r, theta)
+#  Show       cx_str(z)  prints like this:  (1+2j)  2j  (1.5-0j)
+#  Maths      cx_add  cx_sub  cx_mul  cx_div  cx_neg  cx_conj
+#  Measure    cx_abs(z)  cx_phase(z)  cx_to_polar(z) -> [r, theta]  cx_eq(a, b)
+#             cx_is_close(a, b, rel_tol, abs_tol)
+#  Powers     cx_pow(z, w)  cx_powi(z, n)  cx_sqrt  cx_nth_roots(z, n)
+#  Functions  cx_exp  cx_log  cx_log10  cx_sin  cx_cos  cx_tan  cx_sinh  cx_cosh  cx_tanh
+#  Equations  cx_quadratic(a, b, c) -> the two roots of a*x^2 + b*x + c
+
+
+
+IMPORT cx, cx_real, cx_polar, cx_str, cx_add, cx_sub, cx_mul, cx_div, cx_neg, cx_conj, cx_eq, cx_abs, cx_phase, cx_to_polar, cx_is_close, cx_powi, cx_exp, cx_log, cx_log10, cx_sqrt, cx_pow FROM "./arithmetic.glad"
+EXPORT cx, cx_real, cx_polar, cx_str, cx_add, cx_sub, cx_mul, cx_div, cx_neg, cx_conj, cx_eq, cx_abs, cx_phase, cx_to_polar, cx_is_close, cx_powi, cx_exp, cx_log, cx_log10, cx_sqrt, cx_pow
+
+IMPORT cx_sinh, cx_cosh, cx_tanh, cx_sin, cx_cos, cx_tan, cx_nth_roots, cx_quadratic FROM "./trig_and_roots.glad"
+EXPORT cx_sinh, cx_cosh, cx_tanh, cx_sin, cx_cos, cx_tan, cx_nth_roots, cx_quadratic
