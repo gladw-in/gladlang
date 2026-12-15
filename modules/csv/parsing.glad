@@ -1,0 +1,173 @@
+# Turns CSV text into rows or dictionaries.
+
+
+# Stops the program and shows an error message that starts with "csv:".
+EXPORT FUNC cs_fail(msg)
+    THROW "csv: " + msg
+ENDFUNC
+
+# Adds one item to the end of a list.
+EXPORT FUNC cs_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# Says TRUE if the dictionary has the key.
+EXPORT FUNC cs_has(d, k)
+    LET found = TRUE
+    TRY
+        LET probe = d[k]
+    CATCH err
+        found = FALSE
+    ENDTRY
+    RETURN found
+ENDFUNC
+
+# Checks that the separator is exactly one character. Gives an error if not.
+EXPORT FUNC cs_check_delim(delim)
+    IF NOT (delim INSTANCEOF String) OR LEN(delim) != 1 THEN
+        cs_fail("the delimiter must be exactly one character")
+    ENDIF
+    IF delim == "\"" OR delim == "\n" OR delim == "\r" THEN
+        cs_fail("the delimiter cannot be a quote or a line break")
+    ENDIF
+ENDFUNC
+
+# states: 0 start of a record, 1 start of a field, 2 inside a field,
+#         3 inside quotes, 4 just after a quote inside quotes
+# (the branches are in the order of how often they happen: normal characters first)
+# Turns CSV text into a list of rows, using the separator you choose.
+EXPORT FUNC csv_parse_delim(text, delim)
+    IF NOT (text INSTANCEOF String) THEN
+        cs_fail("parse needs text")
+    ENDIF
+    cs_check_delim(delim)
+    LET rows = []
+    LET row = []
+    LET field = ""
+    LET state = 0
+    LET skip_lf = FALSE
+    FOR c IN text
+        IF state == 2 THEN
+            IF c > "\r" AND c != delim THEN
+                field = field + c
+            ELSE IF c == delim THEN
+                INSERT(row, LEN(row), field)
+                field = ""
+                state = 1
+            ELSE IF c == "\n" OR c == "\r" THEN
+                INSERT(row, LEN(row), field)
+                INSERT(rows, LEN(rows), row)
+                row = []
+                field = ""
+                state = 0
+                skip_lf = c == "\r"
+            ELSE
+                field = field + c
+            ENDIF
+        ELSE IF state == 3 THEN
+            IF c == "\"" THEN
+                state = 4
+            ELSE
+                field = field + c
+            ENDIF
+        ELSE IF state == 1 THEN
+            IF c == "\n" OR c == "\r" THEN
+                INSERT(row, LEN(row), field)
+                INSERT(rows, LEN(rows), row)
+                row = []
+                field = ""
+                state = 0
+                skip_lf = c == "\r"
+            ELSE IF c == "\"" THEN
+                state = 3
+            ELSE IF c == delim THEN
+                INSERT(row, LEN(row), field)
+                field = ""
+            ELSE
+                field = field + c
+                state = 2
+            ENDIF
+        ELSE IF state == 4 THEN
+            IF c == "\"" THEN
+                field = field + "\""
+                state = 3
+            ELSE IF c == delim THEN
+                INSERT(row, LEN(row), field)
+                field = ""
+                state = 1
+            ELSE IF c == "\n" OR c == "\r" THEN
+                INSERT(row, LEN(row), field)
+                INSERT(rows, LEN(rows), row)
+                row = []
+                field = ""
+                state = 0
+                skip_lf = c == "\r"
+            ELSE
+                field = field + c
+                state = 2
+            ENDIF
+        ELSE
+            IF skip_lf AND c == "\n" THEN
+                skip_lf = FALSE
+            ELSE
+                skip_lf = FALSE
+                IF c == "\n" OR c == "\r" THEN
+                    INSERT(rows, LEN(rows), [])
+                    skip_lf = c == "\r"
+                ELSE
+                    state = 1
+                    IF c == "\"" THEN
+                        state = 3
+                    ELSE IF c == delim THEN
+                        INSERT(row, LEN(row), "")
+                    ELSE
+                        field = c
+                        state = 2
+                    ENDIF
+                ENDIF
+            ENDIF
+        ENDIF
+    ENDFOR
+    IF state != 0 THEN
+        INSERT(row, LEN(row), field)
+        INSERT(rows, LEN(rows), row)
+    ENDIF
+    RETURN rows
+ENDFUNC
+
+# Turns CSV text into a list of rows (separator is a comma).
+EXPORT FUNC csv_parse(text)
+    RETURN csv_parse_delim(text, ",")
+ENDFUNC
+
+# Turns CSV text into a list of dictionaries. The first row gives the key names.
+EXPORT FUNC csv_parse_dicts(text)
+    LET rows = csv_parse(text)
+    LET out = []
+    IF LEN(rows) == 0 THEN
+        RETURN out
+    ENDIF
+    LET headers = rows[0]
+    LET r = 1
+    WHILE r < LEN(rows)
+        LET row = rows[r]
+        IF LEN(row) > 0 THEN
+            IF LEN(row) > LEN(headers) THEN
+                cs_fail("row " + STR(r + 1) + " has more fields than the header row")
+            ENDIF
+            LET d = {}
+            LET c = 0
+            WHILE c < LEN(headers)
+                IF c < LEN(row) THEN
+                    d[headers[c]] = row[c]
+                ELSE
+                    d[headers[c]] = NULL
+                ENDIF
+                c = c + 1
+            ENDWHILE
+            cs_push(out, d)
+        ENDIF
+        r = r + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC

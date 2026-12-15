@@ -1,0 +1,157 @@
+# Reads ISO text like "2026-03-05T14:30:00" into a date-time.
+
+IMPORT dt_fail, dt_check, dt_pad, datetime_to_timestamp, datetime_from_timestamp FROM "./calendar_and_timestamps.glad"
+
+# Says TRUE if the character is 0 to 9.
+FUNC dt_is_digit(c)
+    RETURN c >= "0" AND c <= "9"
+ENDFUNC
+
+# reads exactly `count` digits at text[pos:]; gives the number, or -1
+EXPORT FUNC dt_digits_exact(text, pos, count)
+    IF pos + count > LEN(text) THEN
+        RETURN -1
+    ENDIF
+    LET sub = text[pos:pos + count]
+    LET v = -1
+    TRY
+        v = INT(sub)
+    CATCH err
+        RETURN -1
+    ENDTRY
+    IF v < 0 OR dt_pad(v, count) != sub THEN
+        RETURN -1
+    ENDIF
+    RETURN v
+ENDFUNC
+
+# Reads ISO text like "2024-03-05T14:30:00" and gives a date-time.
+EXPORT FUNC datetime_parse_iso(text)
+    IF NOT (text INSTANCEOF String) THEN
+        dt_fail("parse_iso needs text")
+    ENDIF
+    LET bad = "parse_iso: \"" + text + "\" is not a valid ISO date-time"
+    LET n = LEN(text)
+    IF n < 10 OR text[4] != "-" OR text[7] != "-" THEN
+        dt_fail(bad)
+    ENDIF
+    LET y = dt_digits_exact(text, 0, 4)
+    LET mo = dt_digits_exact(text, 5, 2)
+    LET d = dt_digits_exact(text, 8, 2)
+    IF y < 1 OR mo < 0 OR d < 0 THEN
+        dt_fail(bad)
+    ENDIF
+    LET h = 0
+    LET mi = 0
+    LET s = 0
+    LET offset = 0
+    IF n > 10 THEN
+        IF (text[10] != "T" AND text[10] != " ") OR n < 16 OR text[13] != ":" THEN
+            dt_fail(bad)
+        ENDIF
+        h = dt_digits_exact(text, 11, 2)
+        mi = dt_digits_exact(text, 14, 2)
+        IF h < 0 OR mi < 0 THEN
+            dt_fail(bad)
+        ENDIF
+        LET pos = 16
+        IF pos < n AND text[pos] == ":" THEN
+            s = dt_digits_exact(text, pos + 1, 2)
+            IF s < 0 THEN
+                dt_fail(bad)
+            ENDIF
+            pos = pos + 3
+            IF pos < n AND (text[pos] == "." OR text[pos] == ",") THEN
+                pos = pos + 1
+                LET start = pos
+                WHILE pos < n AND dt_is_digit(text[pos])
+                    pos = pos + 1
+                ENDWHILE
+                IF pos == start THEN
+                    dt_fail(bad)
+                ENDIF
+            ENDIF
+        ENDIF
+        IF pos < n THEN
+            IF text[pos] == "Z" AND pos + 1 == n THEN
+                pos = n
+            ELSE IF (text[pos] == "+" OR text[pos] == "-") AND n - pos == 6 AND text[pos + 3] == ":" THEN
+                LET oh = dt_digits_exact(text, pos + 1, 2)
+                LET om = dt_digits_exact(text, pos + 4, 2)
+                IF oh < 0 OR om < 0 OR oh > 23 OR om > 59 THEN
+                    dt_fail(bad)
+                ENDIF
+                offset = oh * 3600 + om * 60
+                IF text[pos] == "-" THEN
+                    offset = -offset
+                ENDIF
+                pos = n
+            ELSE
+                dt_fail(bad)
+            ENDIF
+        ENDIF
+    ENDIF
+    LET result = {"year": y, "month": mo, "day": d, "hour": h, "minute": mi, "second": s}
+    LET checked = FALSE
+    TRY
+        dt_check(result, "parse_iso")
+        checked = TRUE
+    CATCH err
+        checked = FALSE
+    ENDTRY
+    IF NOT checked THEN
+        dt_fail(bad)
+    ENDIF
+    IF offset != 0 THEN
+        RETURN datetime_from_timestamp(datetime_to_timestamp(result) - offset)
+    ENDIF
+    RETURN result
+ENDFUNC
+
+# reads up to maxd digits (at least 1) at text[pos:]; gives [value, new_pos] or [-1, pos]
+EXPORT FUNC dt_digits_upto(text, pos, maxd)
+    LET v = 0
+    LET i = 0
+    WHILE i < maxd AND pos + i < LEN(text) AND dt_is_digit(text[pos + i])
+        v = v * 10 + INT(text[pos + i])
+        i = i + 1
+    ENDWHILE
+    IF i == 0 THEN
+        RETURN [-1, pos]
+    ENDIF
+    RETURN [v, pos + i]
+ENDFUNC
+
+# Changes the text to small letters.
+EXPORT FUNC dt_lower(s)
+    LET out = ""
+    FOR ch IN s
+        IF ch >= "A" AND ch <= "Z" THEN
+            out = out + UNICODE(UNICODE(ch) + 32)
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# finds a name (full or 3 letters) from names at text[pos:]; gives [index, new_pos] or [-1, pos]
+EXPORT FUNC dt_name_at(text, pos, names)
+    LET best = -1
+    LET best_len = 0
+    LET i = 0
+    WHILE i < LEN(names)
+        FOR candidate IN [names[i], names[i][0:3]]
+            LET m = LEN(candidate)
+            IF m > best_len AND pos + m <= LEN(text) AND dt_lower(text[pos:pos + m]) == dt_lower(candidate) THEN
+                best = i
+                best_len = m
+            ENDIF
+        ENDFOR
+        i = i + 1
+    ENDWHILE
+    IF best < 0 THEN
+        RETURN [-1, pos]
+    ENDIF
+    RETURN [best, pos + best_len]
+ENDFUNC

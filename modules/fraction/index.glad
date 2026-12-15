@@ -1,0 +1,24 @@
+#  fraction.glad - exact fractions (rational numbers), written in GladLang
+#
+#  Uses      Only the existing language features.
+#  Data      A fraction is a dict {"num": n, "den": d} that is always in lowest
+#            terms with d > 0, so two fractions are equal exactly when  a == b
+#            is TRUE.
+#
+#  Make       frac(n, d)  frac_int(n)  frac_parse(text)  frac_from_float(x)
+#  Show       frac_str(f)  frac_to_float(f)  frac_to_decimal(f, places)
+#  Maths      frac_add  frac_sub  frac_mul  frac_div  frac_neg  frac_abs  frac_pow(f, n)
+#             frac_sum(list)  frac_product(list)
+#  Compare    frac_cmp(a, b) -> -1/0/1   frac_eq  frac_lt  frac_le  frac_min  frac_max
+#  Rounding   frac_floor  frac_ceil  frac_trunc  frac_round(f, digits)
+#  Other      frac_limit_denominator(f, max_den)  frac_is_integer(f)
+#             frac_continued(f) -> list of continued fraction terms
+#             frac_from_continued(list)
+
+
+
+IMPORT frac, frac_int, frac_from_float, frac_parse, frac_str, frac_to_float, frac_to_decimal, frac_add, frac_sub, frac_mul, frac_div, frac_neg, frac_abs, frac_pow, frac_sum, frac_product FROM "./construction_and_arithmetic.glad"
+EXPORT frac, frac_int, frac_from_float, frac_parse, frac_str, frac_to_float, frac_to_decimal, frac_add, frac_sub, frac_mul, frac_div, frac_neg, frac_abs, frac_pow, frac_sum, frac_product
+
+IMPORT frac_cmp, frac_eq, frac_lt, frac_le, frac_min, frac_max, frac_is_integer, frac_floor, frac_ceil, frac_trunc, frac_round, frac_limit_denominator, frac_continued, frac_from_continued FROM "./comparison_and_rounding.glad"
+EXPORT frac_cmp, frac_eq, frac_lt, frac_le, frac_min, frac_max, frac_is_integer, frac_floor, frac_ceil, frac_trunc, frac_round, frac_limit_denominator, frac_continued, frac_from_continued

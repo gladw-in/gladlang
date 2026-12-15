@@ -1,0 +1,84 @@
+# Turns a date-time into ISO text or text in your own format.
+
+IMPORT DT_MONTHS, DT_DAYS, dt_fail, dt_check, dt_pad FROM "./calendar_and_timestamps.glad"
+IMPORT datetime_weekday, datetime_yearday FROM "./calendar_facts.glad"
+
+# Gives the date-time as text like "2024-03-05T14:30:00".
+EXPORT FUNC datetime_to_iso(dt)
+    dt_check(dt, "to_iso")
+    RETURN dt_pad(dt["year"], 4) + "-" + dt_pad(dt["month"], 2) + "-" + dt_pad(dt["day"], 2) + "T" + dt_pad(dt["hour"], 2) + ":" + dt_pad(dt["minute"], 2) + ":" + dt_pad(dt["second"], 2)
+ENDFUNC
+
+# Gives the date-time as text using a format like "%Y-%m-%d".
+EXPORT FUNC datetime_format(dt, fmt)
+    dt_check(dt, "format")
+    IF NOT (fmt INSTANCEOF String) THEN
+        dt_fail("format needs a format string")
+    ENDIF
+    LET out = ""
+    LET i = 0
+    LET n = LEN(fmt)
+    WHILE i < n
+        LET ch = fmt[i]
+        IF ch != "%" THEN
+            out = out + ch
+            i = i + 1
+        ELSE
+            IF i + 1 >= n THEN
+                dt_fail("format ends with a lone %")
+            ENDIF
+            LET c = fmt[i + 1]
+            IF c == "Y" THEN
+                out = out + dt_pad(dt["year"], 4)
+            ELSE IF c == "y" THEN
+                out = out + dt_pad(dt["year"] % 100, 2)
+            ELSE IF c == "m" THEN
+                out = out + dt_pad(dt["month"], 2)
+            ELSE IF c == "d" THEN
+                out = out + dt_pad(dt["day"], 2)
+            ELSE IF c == "H" THEN
+                out = out + dt_pad(dt["hour"], 2)
+            ELSE IF c == "M" THEN
+                out = out + dt_pad(dt["minute"], 2)
+            ELSE IF c == "S" THEN
+                out = out + dt_pad(dt["second"], 2)
+            ELSE IF c == "I" THEN
+                LET h12 = dt["hour"] % 12
+                IF h12 == 0 THEN
+                    h12 = 12
+                ENDIF
+                out = out + dt_pad(h12, 2)
+            ELSE IF c == "p" THEN
+                IF dt["hour"] < 12 THEN
+                    out = out + "AM"
+                ELSE
+                    out = out + "PM"
+                ENDIF
+            ELSE IF c == "B" THEN
+                out = out + DT_MONTHS[dt["month"] - 1]
+            ELSE IF c == "b" THEN
+                out = out + DT_MONTHS[dt["month"] - 1][0:3]
+            ELSE IF c == "A" THEN
+                out = out + DT_DAYS[datetime_weekday(dt)]
+            ELSE IF c == "a" THEN
+                out = out + DT_DAYS[datetime_weekday(dt)][0:3]
+            ELSE IF c == "j" THEN
+                out = out + dt_pad(datetime_yearday(dt), 3)
+            ELSE IF c == "w" THEN
+                out = out + STR((datetime_weekday(dt) + 1) % 7)
+            ELSE IF c == "u" THEN
+                out = out + STR(datetime_weekday(dt) + 1)
+            ELSE IF c == "F" THEN
+                out = out + dt_pad(dt["year"], 4) + "-" + dt_pad(dt["month"], 2) + "-" + dt_pad(dt["day"], 2)
+            ELSE IF c == "T" THEN
+                out = out + dt_pad(dt["hour"], 2) + ":" + dt_pad(dt["minute"], 2) + ":" + dt_pad(dt["second"], 2)
+            ELSE IF c == "%" THEN
+                out = out + "%"
+            ELSE
+                dt_fail("format: unknown directive %" + c)
+            ENDIF
+            i = i + 2
+        ENDIF
+    ENDWHILE
+    RETURN out
+ENDFUNC

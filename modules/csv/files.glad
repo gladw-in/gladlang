@@ -1,0 +1,35 @@
+# Load and save CSV files.
+
+IMPORT csv_parse, csv_parse_dicts FROM "./parsing.glad"
+IMPORT csv_stringify, csv_stringify_dicts FROM "./writing.glad"
+
+# Helper. Reads a whole file as text.
+FUNC cs_read(path)
+    LET text = READ_FILE(path)
+    IF LEN(text) > 0 AND UNICODE(text[0]) == 65279 THEN
+        RETURN text[1:]
+    ENDIF
+    RETURN text
+ENDFUNC
+
+# Reads a CSV file and gives a list of rows.
+EXPORT FUNC csv_load_file(path)
+    RETURN csv_parse(cs_read(path))
+ENDFUNC
+
+# Reads a CSV file and gives a list of dictionaries.
+EXPORT FUNC csv_load_dicts_file(path)
+    RETURN csv_parse_dicts(cs_read(path))
+ENDFUNC
+
+# Writes rows to a CSV file.
+EXPORT FUNC csv_save_file(path, rows)
+    WRITE_FILE(path, csv_stringify(rows))
+    RETURN NULL
+ENDFUNC
+
+# Writes a list of dictionaries to a CSV file with a header row.
+EXPORT FUNC csv_save_dicts_file(path, dicts, fieldnames)
+    WRITE_FILE(path, csv_stringify_dicts(dicts, fieldnames))
+    RETURN NULL
+ENDFUNC

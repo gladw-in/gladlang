@@ -1,0 +1,70 @@
+#  datetime.glad - dates and times, written in GladLang
+#
+#  Uses      Only the existing language features, plus the built-ins TIME, TIME_SECONDS
+#            and LOCAL_TIME (only for "now").
+#  Data      A date-time is a dict with whole-number fields (no time zone inside):
+#              {"year": 2024, "month": 3, "day": 5, "hour": 14, "minute": 30, "second": 0}
+#            The functions never change a date-time that you pass in; they give back
+#            new ones.
+#  Notes     All calendar maths is done here with exact whole-number maths (Gregorian
+#            calendar, years 1 to 9999), so it works the same on every platform and
+#            for dates before 1970.
+#
+#  Making and reading
+#    datetime_make(year, month, day, hour, minute, second)
+#    datetime_date(year, month, day)              -> midnight of that day
+#    datetime_now()                               -> the current time in UTC
+#    datetime_now_local()                         -> the current local time
+#    datetime_utc_offset()                        -> local time minus UTC, in seconds
+#    datetime_from_timestamp(ts)                  -> UTC date-time from seconds since 1970
+#    datetime_to_timestamp(dt)                    -> seconds since 1970, dt is taken as UTC
+#    datetime_is_valid(dt)                        -> TRUE or FALSE
+#  Calendar facts
+#    datetime_is_leap(year)       datetime_days_in_month(year, month)
+#    datetime_weekday(dt)         -> 0 Monday ... 6 Sunday
+#    datetime_yearday(dt)         -> 1 ... 366
+#    datetime_iso_week(dt)        -> [iso_year, iso_week, iso_weekday 1..7]
+#    datetime_month_name(month)   datetime_day_name(weekday)       (English)
+#  Maths with dates
+#    datetime_add_seconds(dt, n)  datetime_add_minutes(dt, n)  datetime_add_hours(dt, n)
+#    datetime_add_days(dt, n)     datetime_add_months(dt, n)   datetime_add_years(dt, n)
+#                                 (months and years keep the day, or use the last day
+#                                  of the month if it does not exist: Jan 31 + 1 month = Feb 28/29)
+#    datetime_diff_seconds(a, b)  -> a minus b in seconds
+#    datetime_diff_days(a, b)     -> whole calendar days from b to a (the time is ignored)
+#    datetime_compare(a, b)       -> -1, 0 or 1
+#  Text
+#    datetime_to_iso(dt)          -> "2024-03-05T14:30:00"
+#    datetime_parse_iso(text)     -> date-time; accepts "2024-03-05",
+#                                    "2024-03-05T14:30[:00[.fraction]]" (T or a space) and an
+#                                    optional "Z" / "+hh:mm" / "-hh:mm" which is changed to UTC
+#    datetime_format(dt, fmt)     -> text; the codes are below
+#    datetime_parse(text, fmt)    -> date-time (missing parts become 1900-01-01 00:00:00)
+#       format codes: %Y %y %m %d %H %M %S %I %p %B %b %A %a %j %w %u
+#                     %F (%Y-%m-%d)  %T (%H:%M:%S)  %%
+#  Durations
+#    datetime_duration(seconds)   -> {"negative", "days", "hours", "minutes", "seconds"}
+#    datetime_format_duration(seconds)  -> "2d 03:04:05" (days only if not 0)
+
+
+
+IMPORT datetime_is_leap, datetime_days_in_month, datetime_make, datetime_date, datetime_is_valid, datetime_to_timestamp, datetime_from_timestamp, datetime_now, datetime_now_local, datetime_utc_offset FROM "./calendar_and_timestamps.glad"
+EXPORT datetime_is_leap, datetime_days_in_month, datetime_make, datetime_date, datetime_is_valid, datetime_to_timestamp, datetime_from_timestamp, datetime_now, datetime_now_local, datetime_utc_offset
+
+IMPORT datetime_weekday, datetime_yearday, datetime_iso_week, datetime_month_name, datetime_day_name FROM "./calendar_facts.glad"
+EXPORT datetime_weekday, datetime_yearday, datetime_iso_week, datetime_month_name, datetime_day_name
+
+IMPORT datetime_add_seconds, datetime_add_minutes, datetime_add_hours, datetime_add_days, datetime_add_months, datetime_add_years, datetime_diff_seconds, datetime_diff_days, datetime_compare FROM "./arithmetic.glad"
+EXPORT datetime_add_seconds, datetime_add_minutes, datetime_add_hours, datetime_add_days, datetime_add_months, datetime_add_years, datetime_diff_seconds, datetime_diff_days, datetime_compare
+
+IMPORT datetime_to_iso, datetime_format FROM "./text_out.glad"
+EXPORT datetime_to_iso, datetime_format
+
+IMPORT datetime_parse_iso FROM "./iso_parsing.glad"
+EXPORT datetime_parse_iso
+
+IMPORT datetime_parse FROM "./format_parsing.glad"
+EXPORT datetime_parse
+
+IMPORT datetime_duration, datetime_format_duration FROM "./durations.glad"
+EXPORT datetime_duration, datetime_format_duration

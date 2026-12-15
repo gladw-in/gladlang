@@ -1,0 +1,60 @@
+# Weekday, day of the year, ISO week, and month and day names.
+
+IMPORT DT_MONTHS, DT_DAYS, DT_CUM, dt_fail, dt_check, dt_is_int, datetime_is_leap, dt_to_days FROM "./calendar_and_timestamps.glad"
+
+# Gives the day of the week: 0 is Monday and 6 is Sunday.
+EXPORT FUNC datetime_weekday(dt)
+    dt_check(dt, "weekday")
+    RETURN (dt_to_days(dt["year"], dt["month"], dt["day"]) + 3) % 7
+ENDFUNC
+
+# Gives the day number in the year, from 1 to 366.
+EXPORT FUNC datetime_yearday(dt)
+    dt_check(dt, "yearday")
+    LET n = DT_CUM[dt["month"] - 1] + dt["day"]
+    IF dt["month"] > 2 AND datetime_is_leap(dt["year"]) THEN
+        n = n + 1
+    ENDIF
+    RETURN n
+ENDFUNC
+
+# Gives how many ISO weeks the year has (52 or 53).
+FUNC dt_weeks_in_year(y)
+    LET jan1 = (dt_to_days(y, 1, 1) + 3) % 7
+    IF jan1 == 3 OR (jan1 == 2 AND datetime_is_leap(y)) THEN
+        RETURN 53
+    ENDIF
+    RETURN 52
+ENDFUNC
+
+# Gives [iso year, iso week, iso weekday].
+EXPORT FUNC datetime_iso_week(dt)
+    dt_check(dt, "iso_week")
+    LET wd = datetime_weekday(dt) + 1
+    LET week = (datetime_yearday(dt) - wd + 10) // 7
+    LET year = dt["year"]
+    IF week < 1 THEN
+        year = year - 1
+        week = dt_weeks_in_year(year)
+    ELSE IF week > dt_weeks_in_year(year) THEN
+        year = year + 1
+        week = 1
+    ENDIF
+    RETURN [year, week, wd]
+ENDFUNC
+
+# Gives the English name of the month (1 to 12).
+EXPORT FUNC datetime_month_name(month)
+    IF NOT dt_is_int(month) OR month < 1 OR month > 12 THEN
+        dt_fail("month_name needs a month from 1 to 12")
+    ENDIF
+    RETURN DT_MONTHS[month - 1]
+ENDFUNC
+
+# Gives the English name of the weekday (0 is Monday).
+EXPORT FUNC datetime_day_name(weekday)
+    IF NOT dt_is_int(weekday) OR weekday < 0 OR weekday > 6 THEN
+        dt_fail("day_name needs a weekday from 0 (Monday) to 6 (Sunday)")
+    ENDIF
+    RETURN DT_DAYS[weekday]
+ENDFUNC

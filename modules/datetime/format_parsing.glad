@@ -1,0 +1,161 @@
+# Reads text into a date-time using a format like "%Y-%m-%d".
+
+IMPORT DT_MONTHS, DT_DAYS, dt_fail, dt_check, dt_to_days, dt_from_days FROM "./calendar_and_timestamps.glad"
+IMPORT dt_digits_exact, dt_digits_upto, dt_lower, dt_name_at FROM "./iso_parsing.glad"
+
+# Reads text using a format like "%Y-%m-%d" and gives a date-time.
+EXPORT FUNC datetime_parse(text, fmt)
+    IF NOT (text INSTANCEOF String) OR NOT (fmt INSTANCEOF String) THEN
+        dt_fail("parse needs text and a format string")
+    ENDIF
+    LET bad = "parse: \"" + text + "\" does not match the format \"" + fmt + "\""
+    LET y = 1900
+    LET mo = 1
+    LET d = 1
+    LET h = 0
+    LET mi = 0
+    LET s = 0
+    LET pm = -1
+    LET yday = -1
+    LET got_md = FALSE
+    LET pos = 0
+    LET i = 0
+    LET n = LEN(fmt)
+    WHILE i < n
+        LET ch = fmt[i]
+        IF ch == "%" THEN
+            IF i + 1 >= n THEN
+                dt_fail("parse: the format ends with a lone %")
+            ENDIF
+            LET c = fmt[i + 1]
+            LET r = [0, pos]
+            IF c == "Y" THEN
+                LET v = dt_digits_exact(text, pos, 4)
+                IF v < 0 THEN
+                    dt_fail(bad)
+                ENDIF
+                y = v
+                pos = pos + 4
+            ELSE IF c == "y" THEN
+                LET v = dt_digits_exact(text, pos, 2)
+                IF v < 0 THEN
+                    dt_fail(bad)
+                ENDIF
+                IF v >= 69 THEN
+                    y = 1900 + v
+                ELSE
+                    y = 2000 + v
+                ENDIF
+                pos = pos + 2
+            ELSE IF c == "m" OR c == "d" OR c == "H" OR c == "M" OR c == "S" OR c == "I" THEN
+                r = dt_digits_upto(text, pos, 2)
+                IF r[0] < 0 THEN
+                    dt_fail(bad)
+                ENDIF
+                pos = r[1]
+                IF c == "m" THEN
+                    mo = r[0]
+                    got_md = TRUE
+                ELSE IF c == "d" THEN
+                    d = r[0]
+                    got_md = TRUE
+                ELSE IF c == "H" THEN
+                    h = r[0]
+                ELSE IF c == "M" THEN
+                    mi = r[0]
+                ELSE IF c == "S" THEN
+                    s = r[0]
+                ELSE
+                    IF r[0] < 1 OR r[0] > 12 THEN
+                        dt_fail(bad)
+                    ENDIF
+                    h = r[0] % 12
+                ENDIF
+            ELSE IF c == "j" THEN
+                r = dt_digits_upto(text, pos, 3)
+                IF r[0] < 1 OR r[0] > 366 THEN
+                    dt_fail(bad)
+                ENDIF
+                yday = r[0]
+                pos = r[1]
+            ELSE IF c == "p" THEN
+                IF pos + 2 > LEN(text) THEN
+                    dt_fail(bad)
+                ENDIF
+                LET ap = dt_lower(text[pos:pos + 2])
+                IF ap == "am" THEN
+                    pm = 0
+                ELSE IF ap == "pm" THEN
+                    pm = 1
+                ELSE
+                    dt_fail(bad)
+                ENDIF
+                pos = pos + 2
+            ELSE IF c == "B" OR c == "b" THEN
+                r = dt_name_at(text, pos, DT_MONTHS)
+                IF r[0] < 0 THEN
+                    dt_fail(bad)
+                ENDIF
+                mo = r[0] + 1
+                got_md = TRUE
+                pos = r[1]
+            ELSE IF c == "A" OR c == "a" THEN
+                r = dt_name_at(text, pos, DT_DAYS)
+                IF r[0] < 0 THEN
+                    dt_fail(bad)
+                ENDIF
+                pos = r[1]
+            ELSE IF c == "%" THEN
+                IF pos >= LEN(text) OR text[pos] != "%" THEN
+                    dt_fail(bad)
+                ENDIF
+                pos = pos + 1
+            ELSE
+                dt_fail("parse: unknown directive %" + c)
+            ENDIF
+            i = i + 2
+        ELSE IF ch == " " OR ch == "\t" OR ch == "\n" THEN
+            LET start = pos
+            WHILE pos < LEN(text) AND (text[pos] == " " OR text[pos] == "\t" OR text[pos] == "\n")
+                pos = pos + 1
+            ENDWHILE
+            IF pos == start THEN
+                dt_fail(bad)
+            ENDIF
+            WHILE i < n AND (fmt[i] == " " OR fmt[i] == "\t" OR fmt[i] == "\n")
+                i = i + 1
+            ENDWHILE
+        ELSE
+            IF pos >= LEN(text) OR text[pos] != ch THEN
+                dt_fail(bad)
+            ENDIF
+            pos = pos + 1
+            i = i + 1
+        ENDIF
+    ENDWHILE
+    IF pos != LEN(text) THEN
+        dt_fail("parse: unconverted data remains: \"" + text[pos:] + "\"")
+    ENDIF
+    IF pm == 1 THEN
+        h = h + 12
+    ENDIF
+    IF yday > 0 AND NOT got_md THEN
+        LET ymd = dt_from_days(dt_to_days(y, 1, 1) + yday - 1)
+        IF ymd[0] != y THEN
+            dt_fail(bad)
+        ENDIF
+        mo = ymd[1]
+        d = ymd[2]
+    ENDIF
+    LET result = {"year": y, "month": mo, "day": d, "hour": h, "minute": mi, "second": s}
+    LET ok = TRUE
+    TRY
+        dt_check(result, "parse")
+    CATCH err
+        ok = FALSE
+    ENDTRY
+    IF NOT ok THEN
+        dt_fail(bad)
+    ENDIF
+    RETURN result
+ENDFUNC

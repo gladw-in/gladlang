@@ -1,0 +1,111 @@
+# Turns rows or dictionaries into CSV text.
+
+IMPORT cs_fail, cs_push, cs_has, cs_check_delim FROM "./parsing.glad"
+
+# Turns one value into text so it can be written in a CSV field.
+FUNC cs_field_text(v)
+    IF v INSTANCEOF String THEN
+        RETURN v
+    ENDIF
+    IF v INSTANCEOF Number THEN
+        IF v == NULL THEN
+            RETURN ""
+        ENDIF
+        RETURN STR(v)
+    ENDIF
+    cs_fail("a field must be text, a number or NULL")
+ENDFUNC
+
+# Says TRUE if the text must be put in quotes (it has a separator, quote or new line).
+FUNC cs_needs_quotes(s, delim)
+    FOR ch IN s
+        IF ch == delim OR ch == "\"" OR ch == "\n" OR ch == "\r" THEN
+            RETURN TRUE
+        ENDIF
+    ENDFOR
+    RETURN FALSE
+ENDFUNC
+
+# Puts text in quotes and doubles any quote marks inside it.
+FUNC cs_quote(s)
+    LET out = "\""
+    FOR ch IN s
+        IF ch == "\"" THEN
+            out = out + "\"\""
+        ELSE
+            out = out + ch
+        ENDIF
+    ENDFOR
+    RETURN out + "\""
+ENDFUNC
+
+# Turns rows into CSV text. You choose the separator and the line ending.
+EXPORT FUNC csv_stringify_ex(rows, delim, newline)
+    IF NOT (rows INSTANCEOF List) THEN
+        cs_fail("stringify needs a list of rows")
+    ENDIF
+    cs_check_delim(delim)
+    IF NOT (newline INSTANCEOF String) THEN
+        cs_fail("the line ending must be text")
+    ENDIF
+    LET out = ""
+    FOR row IN rows
+        IF NOT (row INSTANCEOF List) THEN
+            cs_fail("every row must be a list")
+        ENDIF
+        LET first = TRUE
+        FOR v IN row
+            LET s = cs_field_text(v)
+            IF NOT first THEN
+                out = out + delim
+            ENDIF
+            first = FALSE
+            IF cs_needs_quotes(s, delim) OR (LEN(row) == 1 AND s == "") THEN
+                out = out + cs_quote(s)
+            ELSE
+                out = out + s
+            ENDIF
+        ENDFOR
+        out = out + newline
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Turns rows into CSV text (comma separator).
+EXPORT FUNC csv_stringify(rows)
+    RETURN csv_stringify_ex(rows, ",", "\r\n")
+ENDFUNC
+
+# Turns a list of dictionaries into CSV text with a header row.
+EXPORT FUNC csv_stringify_dicts(dicts, fieldnames)
+    IF NOT (dicts INSTANCEOF List) OR NOT (fieldnames INSTANCEOF List) THEN
+        cs_fail("stringify_dicts needs a list of dicts and a list of field names")
+    ENDIF
+    LET rows = [fieldnames]
+    FOR d IN dicts
+        IF NOT (d INSTANCEOF Dict) THEN
+            cs_fail("stringify_dicts needs a list of dicts")
+        ENDIF
+        FOR k IN d
+            LET known = FALSE
+            FOR f IN fieldnames
+                IF f == k THEN
+                    known = TRUE
+                ENDIF
+            ENDFOR
+            IF NOT known THEN
+                cs_fail("the dict has a key (" + STR(k) + ") that is not in the field names")
+            ENDIF
+        ENDFOR
+        LET row = []
+        FOR f IN fieldnames
+            IF cs_has(d, f) THEN
+                cs_push(row, d[f])
+            ELSE
+                cs_push(row, "")
+            ENDIF
+        ENDFOR
+        cs_push(rows, row)
+    ENDFOR
+    RETURN csv_stringify(rows)
+ENDFUNC

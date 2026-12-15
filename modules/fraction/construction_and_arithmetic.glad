@@ -1,0 +1,305 @@
+# Makes fractions, turns them into text, and does add, subtract, multiply and divide.
+
+
+# Stops the program and shows an error message that starts with "fraction:".
+EXPORT FUNC fr_fail(msg)
+    THROW "fraction: " + msg
+ENDFUNC
+
+# Says TRUE if the value is a whole number.
+EXPORT FUNC fr_is_int(x)
+    RETURN x INSTANCEOF Number AND x == INT(x)
+ENDFUNC
+
+# Gives the biggest number that divides both a and b.
+FUNC fr_gcd(a, b)
+    IF a < 0 THEN
+        a = -a
+    ENDIF
+    IF b < 0 THEN
+        b = -b
+    ENDIF
+    WHILE b != 0
+        LET t = a % b
+        a = b
+        b = t
+    ENDWHILE
+    RETURN a
+ENDFUNC
+
+# base ** n for any n >= 0 (the ** operator only accepts exponents up to 1000)
+EXPORT FUNC fr_ipow(base, n)
+    LET result = 1
+    WHILE n >= 1000
+        result = result * (base ** 1000)
+        n = n - 1000
+    ENDWHILE
+    RETURN result * (base ** n)
+ENDFUNC
+
+# Makes a fraction in lowest terms from a top number and a bottom number.
+EXPORT FUNC fr_make(n, d)
+    IF d < 0 THEN
+        n = -n
+        d = -d
+    ENDIF
+    LET g = fr_gcd(n, d)
+    IF g > 1 THEN
+        n = n // g
+        d = d // g
+    ENDIF
+    RETURN {"num": n, "den": d}
+ENDFUNC
+
+# Makes a fraction n/d in lowest terms.
+EXPORT FUNC frac(n, d)
+    IF NOT fr_is_int(n) OR NOT fr_is_int(d) THEN
+        fr_fail("numerator and denominator must be integers")
+    ENDIF
+    IF d == 0 THEN
+        fr_fail("denominator cannot be zero")
+    ENDIF
+    RETURN fr_make(INT(n), INT(d))
+ENDFUNC
+
+# Makes a fraction from a whole number.
+EXPORT FUNC frac_int(n)
+    RETURN frac(n, 1)
+ENDFUNC
+
+# the exact value of a float, for example 0.1 is 3602879701896397/36028797018963968
+EXPORT FUNC frac_from_float(x)
+    IF NOT (x INSTANCEOF Number) THEN
+        fr_fail("frac_from_float needs a number")
+    ENDIF
+    LET bad = FALSE
+    TRY
+        bad = ISNAN(x) OR ISINFINITY(x)
+    CATCH err
+        fr_fail("frac_from_float needs a number, got NULL")
+    ENDTRY
+    IF bad THEN
+        fr_fail("frac_from_float cannot convert NAN or INFINITY")
+    ENDIF
+    LET sgn = 1
+    LET ax = x
+    IF x < 0 THEN
+        sgn = -1
+        ax = -x
+    ENDIF
+    LET chunks = 0
+    WHILE ax != INT(ax)
+        ax = ax * 4294967296.0
+        chunks = chunks + 1
+    ENDWHILE
+    RETURN fr_make(sgn * INT(ax), fr_ipow(4294967296, chunks))
+ENDFUNC
+
+# Reads a run of digits from the text and gives where it ends.
+FUNC fr_digits(text, i)
+    LET j = i
+    WHILE j < LEN(text) AND text[j] >= "0" AND text[j] <= "9"
+        j = j + 1
+    ENDWHILE
+    RETURN j
+ENDFUNC
+
+# "3/4", "-7", "1.25", "2e3", "-1.5E-3" (spaces around are allowed)
+# Makes a fraction from text like "3/4" or "1.25".
+EXPORT FUNC frac_parse(text)
+    LET s = text
+    LET a = 0
+    LET b = LEN(s)
+    WHILE a < b AND (s[a] == " " OR s[a] == "\t" OR s[a] == "\n")
+        a = a + 1
+    ENDWHILE
+    WHILE b > a AND (s[b - 1] == " " OR s[b - 1] == "\t" OR s[b - 1] == "\n")
+        b = b - 1
+    ENDWHILE
+    s = s[a:b]
+    LET i = 0
+    LET sgn = 1
+    IF LEN(s) > 0 AND (s[0] == "-" OR s[0] == "+") THEN
+        IF s[0] == "-" THEN
+            sgn = -1
+        ENDIF
+        i = 1
+    ENDIF
+    LET j = fr_digits(s, i)
+    LET whole = s[i:j]
+    LET frac_part = ""
+    LET exp10 = 0
+    LET js = j
+    WHILE js < LEN(s) AND (s[js] == " " OR s[js] == "\t" OR s[js] == "\n")
+        js = js + 1
+    ENDWHILE
+    IF js < LEN(s) AND s[js] == "/" THEN
+        LET ds = js + 1
+        WHILE ds < LEN(s) AND (s[ds] == " " OR s[ds] == "\t" OR s[ds] == "\n")
+            ds = ds + 1
+        ENDWHILE
+        LET k1 = fr_digits(s, ds)
+        IF j == i OR k1 == ds OR k1 != LEN(s) THEN
+            fr_fail("invalid literal for a fraction: '" + text + "'")
+        ENDIF
+        LET den = INT(s[ds:k1])
+        IF den == 0 THEN
+            fr_fail("denominator cannot be zero")
+        ENDIF
+        RETURN fr_make(sgn * INT(whole), den)
+    ENDIF
+    IF j < LEN(s) AND s[j] == "." THEN
+        LET k2 = fr_digits(s, j + 1)
+        frac_part = s[j + 1:k2]
+        j = k2
+    ENDIF
+    IF LEN(whole) == 0 AND LEN(frac_part) == 0 THEN
+        fr_fail("invalid literal for a fraction: '" + text + "'")
+    ENDIF
+    IF j < LEN(s) AND (s[j] == "e" OR s[j] == "E") THEN
+        LET q = j + 1
+        LET esgn = 1
+        IF q < LEN(s) AND (s[q] == "-" OR s[q] == "+") THEN
+            IF s[q] == "-" THEN
+                esgn = -1
+            ENDIF
+            q = q + 1
+        ENDIF
+        LET k3 = fr_digits(s, q)
+        IF k3 == q THEN
+            fr_fail("invalid literal for a fraction: '" + text + "'")
+        ENDIF
+        exp10 = esgn * INT(s[q:k3])
+        j = k3
+    ENDIF
+    IF j != LEN(s) THEN
+        fr_fail("invalid literal for a fraction: '" + text + "'")
+    ENDIF
+    LET digits = whole + frac_part
+    IF LEN(digits) == 0 THEN
+        digits = "0"
+    ENDIF
+    LET n = INT(digits)
+    LET scale = exp10 - LEN(frac_part)
+    IF scale >= 0 THEN
+        RETURN fr_make(sgn * n * fr_ipow(10, scale), 1)
+    ENDIF
+    RETURN fr_make(sgn * n, fr_ipow(10, -scale))
+ENDFUNC
+
+# Gives the fraction as text like "3/4".
+EXPORT FUNC frac_str(f)
+    IF f["den"] == 1 THEN
+        RETURN STR(f["num"])
+    ENDIF
+    RETURN STR(f["num"]) + "/" + STR(f["den"])
+ENDFUNC
+
+# Changes the fraction to a float.
+EXPORT FUNC frac_to_float(f)
+    RETURN f["num"] / f["den"]
+ENDFUNC
+
+# Divides two whole numbers and rounds to the nearest whole number (halves go to even).
+EXPORT FUNC fr_round_div(num, den)
+    LET q = num // den
+    LET twice = (num - q * den) * 2
+    IF twice > den THEN
+        RETURN q + 1
+    ELSE IF twice == den THEN
+        RETURN q + q % 2
+    ENDIF
+    RETURN q
+ENDFUNC
+
+# a decimal text with exactly `places` digits after the point (halves round to even)
+EXPORT FUNC frac_to_decimal(f, places)
+    IF NOT fr_is_int(places) OR places < 0 THEN
+        fr_fail("places must be a non-negative integer")
+    ENDIF
+    LET scaled = fr_round_div(f["num"] * fr_ipow(10, places), f["den"])
+    LET neg = scaled < 0
+    IF neg THEN
+        scaled = -scaled
+    ENDIF
+    LET digits = STR(scaled)
+    WHILE LEN(digits) <= places
+        digits = "0" + digits
+    ENDWHILE
+    LET out = digits
+    IF places > 0 THEN
+        out = digits[0:LEN(digits) - places] + "." + digits[LEN(digits) - places:]
+    ENDIF
+    IF neg THEN
+        out = "-" + out
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# Adds two fractions.
+EXPORT FUNC frac_add(a, b)
+    RETURN fr_make(a["num"] * b["den"] + b["num"] * a["den"], a["den"] * b["den"])
+ENDFUNC
+
+# Subtracts b from a.
+EXPORT FUNC frac_sub(a, b)
+    RETURN fr_make(a["num"] * b["den"] - b["num"] * a["den"], a["den"] * b["den"])
+ENDFUNC
+
+# Multiplies two fractions.
+EXPORT FUNC frac_mul(a, b)
+    RETURN fr_make(a["num"] * b["num"], a["den"] * b["den"])
+ENDFUNC
+
+# Divides a by b.
+EXPORT FUNC frac_div(a, b)
+    IF b["num"] == 0 THEN
+        fr_fail("division by zero")
+    ENDIF
+    RETURN fr_make(a["num"] * b["den"], a["den"] * b["num"])
+ENDFUNC
+
+# Changes the sign of the fraction.
+EXPORT FUNC frac_neg(a)
+    RETURN {"num": -a["num"], "den": a["den"]}
+ENDFUNC
+
+# Gives the fraction without its minus sign.
+EXPORT FUNC frac_abs(a)
+    IF a["num"] < 0 THEN
+        RETURN frac_neg(a)
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# n must be a whole number; a negative n gives the power of the reciprocal
+EXPORT FUNC frac_pow(a, n)
+    IF NOT fr_is_int(n) THEN
+        fr_fail("the exponent must be an integer")
+    ENDIF
+    IF n >= 0 THEN
+        RETURN {"num": fr_ipow(a["num"], n), "den": fr_ipow(a["den"], n)}
+    ENDIF
+    IF a["num"] == 0 THEN
+        fr_fail("zero cannot be raised to a negative power")
+    ENDIF
+    RETURN fr_make(fr_ipow(a["den"], -n), fr_ipow(a["num"], -n))
+ENDFUNC
+
+# Adds all fractions in a list.
+EXPORT FUNC frac_sum(items)
+    LET total = frac(0, 1)
+    FOR f IN items
+        total = frac_add(total, f)
+    ENDFOR
+    RETURN total
+ENDFUNC
+
+# Multiplies all fractions in a list.
+EXPORT FUNC frac_product(items)
+    LET total = frac(1, 1)
+    FOR f IN items
+        total = frac_mul(total, f)
+    ENDFOR
+    RETURN total
+ENDFUNC

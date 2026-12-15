@@ -1,0 +1,235 @@
+# Make and check date-times, leap years, days in a month, the current time, and timestamps.
+
+
+# The English names of the 12 months.
+EXPORT LET DT_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+# The English names of the 7 days, Monday first.
+EXPORT LET DT_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+# How many days come before each month in a normal (not leap) year.
+EXPORT LET DT_CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+
+# Stops the program and shows an error message that starts with "datetime:".
+EXPORT FUNC dt_fail(msg)
+    THROW "datetime: " + msg
+ENDFUNC
+
+# Says TRUE if the value is a whole number.
+EXPORT FUNC dt_is_int(x)
+    IF NOT (x INSTANCEOF Number) THEN
+        RETURN FALSE
+    ENDIF
+    LET ok = TRUE
+    TRY
+        ok = (x == INT(x))
+    CATCH err
+        ok = FALSE
+    ENDTRY
+    RETURN ok
+ENDFUNC
+
+# Says TRUE if the year is a leap year.
+EXPORT FUNC datetime_is_leap(year)
+    RETURN year % 4 == 0 AND (year % 100 != 0 OR year % 400 == 0)
+ENDFUNC
+
+# Gives how many days the month has in that year.
+EXPORT FUNC datetime_days_in_month(year, month)
+    IF NOT dt_is_int(year) OR NOT dt_is_int(month) OR month < 1 OR month > 12 THEN
+        dt_fail("days_in_month needs a year and a month from 1 to 12")
+    ENDIF
+    IF month == 2 THEN
+        IF datetime_is_leap(year) THEN
+            RETURN 29
+        ENDIF
+        RETURN 28
+    ENDIF
+    IF month == 4 OR month == 6 OR month == 9 OR month == 11 THEN
+        RETURN 30
+    ENDIF
+    RETURN 31
+ENDFUNC
+
+# Says TRUE if the dictionary has the key.
+FUNC dt_has(d, k)
+    LET found = TRUE
+    TRY
+        LET probe = d[k]
+    CATCH err
+        found = FALSE
+    ENDTRY
+    RETURN found
+ENDFUNC
+
+# the detailed checks; only used to make the error message when the fast check fails
+FUNC dt_check_slow(dt, name)
+    IF NOT (dt INSTANCEOF Dict) THEN
+        dt_fail(name + " needs a date-time (a dict)")
+    ENDIF
+    FOR k IN ["year", "month", "day", "hour", "minute", "second"]
+        IF NOT dt_has(dt, k) THEN
+            dt_fail(name + ": the date-time has no \"" + k + "\" field")
+        ENDIF
+        IF NOT dt_is_int(dt[k]) THEN
+            dt_fail(name + ": the \"" + k + "\" field must be a whole number")
+        ENDIF
+    ENDFOR
+    IF dt["year"] < 1 OR dt["year"] > 9999 THEN
+        dt_fail(name + ": year must be from 1 to 9999")
+    ENDIF
+    IF dt["month"] < 1 OR dt["month"] > 12 THEN
+        dt_fail(name + ": month must be from 1 to 12")
+    ENDIF
+    IF dt["day"] < 1 OR dt["day"] > datetime_days_in_month(dt["year"], dt["month"]) THEN
+        dt_fail(name + ": day is out of range for that month")
+    ENDIF
+    IF dt["hour"] < 0 OR dt["hour"] > 23 THEN
+        dt_fail(name + ": hour must be from 0 to 23")
+    ENDIF
+    IF dt["minute"] < 0 OR dt["minute"] > 59 THEN
+        dt_fail(name + ": minute must be from 0 to 59")
+    ENDIF
+    IF dt["second"] < 0 OR dt["second"] > 59 THEN
+        dt_fail(name + ": second must be from 0 to 59")
+    ENDIF
+    RETURN dt
+ENDFUNC
+
+# checks a date-time and gives it back (throws a clear error if it is wrong).
+# The quick test below works for every valid date-time; dt_check_slow explains what is wrong.
+EXPORT FUNC dt_check(dt, name)
+    IF NOT (dt INSTANCEOF Dict) THEN
+        dt_fail(name + " needs a date-time (a dict)")
+    ENDIF
+    LET good = FALSE
+    TRY
+        LET y = dt["year"]
+        LET mo = dt["month"]
+        LET d = dt["day"]
+        LET h = dt["hour"]
+        LET mi = dt["minute"]
+        LET sec = dt["second"]
+        good = y == INT(y) AND mo == INT(mo) AND d == INT(d) AND h == INT(h) AND mi == INT(mi) AND sec == INT(sec) AND y >= 1 AND y <= 9999 AND mo >= 1 AND mo <= 12 AND d >= 1 AND d <= 31 AND h >= 0 AND h <= 23 AND mi >= 0 AND mi <= 59 AND sec >= 0 AND sec <= 59
+        IF good AND d > 28 THEN
+            good = d <= datetime_days_in_month(y, mo)
+        ENDIF
+    CATCH err
+        good = FALSE
+    ENDTRY
+    IF good THEN
+        RETURN dt
+    ENDIF
+    RETURN dt_check_slow(dt, name)
+ENDFUNC
+
+# Adds zeros on the left of a number until it has the given width.
+EXPORT FUNC dt_pad(n, width)
+    LET s = STR(n)
+    IF LEN(s) < width THEN
+        RETURN "0" * (width - LEN(s)) + s
+    ENDIF
+    RETURN s
+ENDFUNC
+
+# Changes a year, month and day into days since 1970-01-01 (negative before that).
+EXPORT FUNC dt_to_days(y, m, d)
+    LET yy = y
+    IF m <= 2 THEN
+        yy = y - 1
+    ENDIF
+    LET era = yy // 400
+    LET yoe = yy - era * 400
+    LET mp = m + 9
+    IF m > 2 THEN
+        mp = m - 3
+    ENDIF
+    LET doy = (153 * mp + 2) // 5 + d - 1
+    LET doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    RETURN era * 146097 + doe - 719468
+ENDFUNC
+
+# Changes days since 1970-01-01 back into [year, month, day].
+EXPORT FUNC dt_from_days(z)
+    LET zz = z + 719468
+    LET era = zz // 146097
+    LET doe = zz - era * 146097
+    LET yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    LET y = yoe + era * 400
+    LET doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    LET mp = (5 * doy + 2) // 153
+    LET d = doy - (153 * mp + 2) // 5 + 1
+    LET m = mp - 9
+    IF mp < 10 THEN
+        m = mp + 3
+    ENDIF
+    IF m <= 2 THEN
+        y = y + 1
+    ENDIF
+    RETURN [y, m, d]
+ENDFUNC
+
+# Makes a date-time from year, month, day, hour, minute and second.
+EXPORT FUNC datetime_make(year, month, day, hour, minute, second)
+    RETURN dt_check({"year": year, "month": month, "day": day, "hour": hour, "minute": minute, "second": second}, "make")
+ENDFUNC
+
+# Makes a date-time for midnight of that day.
+EXPORT FUNC datetime_date(year, month, day)
+    RETURN datetime_make(year, month, day, 0, 0, 0)
+ENDFUNC
+
+# Says TRUE if the value is a real date-time.
+EXPORT FUNC datetime_is_valid(dt)
+    LET ok = TRUE
+    TRY
+        dt_check(dt, "is_valid")
+    CATCH err
+        ok = FALSE
+    ENDTRY
+    RETURN ok
+ENDFUNC
+
+# Gives the seconds since 1970-01-01 (the date-time is taken as UTC).
+EXPORT FUNC datetime_to_timestamp(dt)
+    dt_check(dt, "to_timestamp")
+    RETURN dt_to_days(dt["year"], dt["month"], dt["day"]) * 86400 + dt["hour"] * 3600 + dt["minute"] * 60 + dt["second"]
+ENDFUNC
+
+# Makes a UTC date-time from seconds since 1970-01-01.
+EXPORT FUNC datetime_from_timestamp(ts)
+    IF NOT (ts INSTANCEOF Number) THEN
+        dt_fail("from_timestamp needs a number")
+    ENDIF
+    LET secs = 0
+    TRY
+        secs = INT(ts // 1)
+    CATCH err
+        dt_fail("from_timestamp needs a finite number")
+    ENDTRY
+    LET days = secs // 86400
+    LET rem = secs - days * 86400
+    LET ymd = dt_from_days(days)
+    IF ymd[0] < 1 OR ymd[0] > 9999 THEN
+        dt_fail("from_timestamp: the date is outside years 1 to 9999")
+    ENDIF
+    RETURN {"year": ymd[0], "month": ymd[1], "day": ymd[2], "hour": rem // 3600, "minute": (rem % 3600) // 60, "second": rem % 60}
+ENDFUNC
+
+# Gives the current date and time in UTC.
+EXPORT FUNC datetime_now()
+    RETURN datetime_from_timestamp(TIME_SECONDS())
+ENDFUNC
+
+# Gives the current date and time on this computer (local time).
+EXPORT FUNC datetime_now_local()
+    LET lt = LOCAL_TIME(TIME_SECONDS())
+    RETURN datetime_make(lt["year"], lt["month"], lt["day"], lt["hour"], lt["minute"], lt["second"])
+ENDFUNC
+
+# seconds that the local clock is ahead of UTC (negative if it is behind)
+EXPORT FUNC datetime_utc_offset()
+    LET t = TIME_SECONDS()
+    LET lt = LOCAL_TIME(t)
+    RETURN datetime_to_timestamp(datetime_make(lt["year"], lt["month"], lt["day"], lt["hour"], lt["minute"], lt["second"])) - t
+ENDFUNC

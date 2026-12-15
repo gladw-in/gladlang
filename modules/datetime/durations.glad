@@ -1,0 +1,29 @@
+# Turns a number of seconds into a duration and into readable text.
+
+IMPORT dt_fail, dt_is_int, dt_pad FROM "./calendar_and_timestamps.glad"
+
+# Splits a number of seconds into days, hours, minutes and seconds.
+EXPORT FUNC datetime_duration(seconds)
+    IF NOT dt_is_int(seconds) THEN
+        dt_fail("duration needs a whole number of seconds")
+    ENDIF
+    LET neg = seconds < 0
+    LET t = seconds
+    IF neg THEN
+        t = -seconds
+    ENDIF
+    RETURN {"negative": neg, "days": t // 86400, "hours": (t % 86400) // 3600, "minutes": (t % 3600) // 60, "seconds": t % 60}
+ENDFUNC
+
+# Gives seconds as text like "2d 03:04:05".
+EXPORT FUNC datetime_format_duration(seconds)
+    LET d = datetime_duration(seconds)
+    LET out = dt_pad(d["hours"], 2) + ":" + dt_pad(d["minutes"], 2) + ":" + dt_pad(d["seconds"], 2)
+    IF d["days"] > 0 THEN
+        out = STR(d["days"]) + "d " + out
+    ENDIF
+    IF d["negative"] THEN
+        out = "-" + out
+    ENDIF
+    RETURN out
+ENDFUNC

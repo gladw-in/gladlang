@@ -1,0 +1,31 @@
+#  csv.glad - read and write CSV, written in GladLang
+#
+#  Uses      Only the existing language features, plus INSERT, and READ_FILE and
+#            WRITE_FILE for the four file helpers.
+#  Access    The file helpers need file access (GLADLANG_FILE_ACCESS=1).
+#  Notes     The reader follows the standard csv rules with its default ("excel")
+#            style, so it accepts the same files.
+#
+#  Reading
+#    csv_parse(text)                  -> list of rows (each row is a list of texts)
+#    csv_parse_delim(text, delim)     -> the same, with another one-character separator
+#                                        (for example ";" or "\t")
+#    csv_parse_dicts(text)            -> list of dicts, the first row gives the keys
+#  Writing
+#    csv_stringify(rows)              -> text, each row ends with \r\n
+#    csv_stringify_ex(rows, delim, newline)
+#    csv_stringify_dicts(dicts, fieldnames)   -> a header row, then one row for each dict
+#  Files (UTF-8; a byte-order mark at the start is ignored when reading)
+#    csv_load_file(path)              csv_load_dicts_file(path)
+#    csv_save_file(path, rows)        csv_save_dicts_file(path, dicts, fieldnames)
+
+
+
+IMPORT csv_parse_delim, csv_parse, csv_parse_dicts FROM "./parsing.glad"
+EXPORT csv_parse_delim, csv_parse, csv_parse_dicts
+
+IMPORT csv_stringify_ex, csv_stringify, csv_stringify_dicts FROM "./writing.glad"
+EXPORT csv_stringify_ex, csv_stringify, csv_stringify_dicts
+
+IMPORT csv_load_file, csv_load_dicts_file, csv_save_file, csv_save_dicts_file FROM "./files.glad"
+EXPORT csv_load_file, csv_load_dicts_file, csv_save_file, csv_save_dicts_file

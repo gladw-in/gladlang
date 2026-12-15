@@ -1,0 +1,88 @@
+# Add time to a date-time, find the difference, and compare two date-times.
+
+IMPORT dt_fail, dt_check, dt_is_int, datetime_days_in_month, dt_to_days, datetime_to_timestamp, datetime_from_timestamp FROM "./calendar_and_timestamps.glad"
+
+# Gives a new date-time with n seconds added.
+EXPORT FUNC datetime_add_seconds(dt, n)
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_seconds needs a whole number of seconds")
+    ENDIF
+    RETURN datetime_from_timestamp(datetime_to_timestamp(dt) + n)
+ENDFUNC
+
+# Gives a new date-time with n minutes added.
+EXPORT FUNC datetime_add_minutes(dt, n)
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_minutes needs a whole number of minutes")
+    ENDIF
+    RETURN datetime_add_seconds(dt, n * 60)
+ENDFUNC
+
+# Gives a new date-time with n hours added.
+EXPORT FUNC datetime_add_hours(dt, n)
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_hours needs a whole number of hours")
+    ENDIF
+    RETURN datetime_add_seconds(dt, n * 3600)
+ENDFUNC
+
+# Gives a new date-time with n days added.
+EXPORT FUNC datetime_add_days(dt, n)
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_days needs a whole number of days")
+    ENDIF
+    RETURN datetime_add_seconds(dt, n * 86400)
+ENDFUNC
+
+# Gives a new date-time with n months added. If the day does not exist, it uses the last day of the month.
+EXPORT FUNC datetime_add_months(dt, n)
+    dt_check(dt, "add_months")
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_months needs a whole number of months")
+    ENDIF
+    LET total = dt["year"] * 12 + (dt["month"] - 1) + n
+    LET y = total // 12
+    LET m = total % 12 + 1
+    IF y < 1 OR y > 9999 THEN
+        dt_fail("add_months: the result is outside years 1 to 9999")
+    ENDIF
+    LET d = dt["day"]
+    LET last = datetime_days_in_month(y, m)
+    IF d > last THEN
+        d = last
+    ENDIF
+    RETURN {"year": y, "month": m, "day": d, "hour": dt["hour"], "minute": dt["minute"], "second": dt["second"]}
+ENDFUNC
+
+# Gives a new date-time with n years added.
+EXPORT FUNC datetime_add_years(dt, n)
+    IF NOT dt_is_int(n) THEN
+        dt_fail("add_years needs a whole number of years")
+    ENDIF
+    RETURN datetime_add_months(dt, n * 12)
+ENDFUNC
+
+# Gives a minus b in seconds.
+EXPORT FUNC datetime_diff_seconds(a, b)
+    RETURN datetime_to_timestamp(a) - datetime_to_timestamp(b)
+ENDFUNC
+
+# Gives the whole days from b to a. The time of day is ignored.
+EXPORT FUNC datetime_diff_days(a, b)
+    dt_check(a, "diff_days")
+    dt_check(b, "diff_days")
+    RETURN dt_to_days(a["year"], a["month"], a["day"]) - dt_to_days(b["year"], b["month"], b["day"])
+ENDFUNC
+
+# Gives -1 if a is before b, 0 if the same, 1 if a is after b.
+EXPORT FUNC datetime_compare(a, b)
+    LET x = datetime_to_timestamp(a)
+    LET y = datetime_to_timestamp(b)
+    IF x < y THEN
+        RETURN -1
+    ENDIF
+    IF x > y THEN
+        RETURN 1
+    ENDIF
+    RETURN 0
+ENDFUNC

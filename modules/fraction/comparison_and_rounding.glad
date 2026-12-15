@@ -1,0 +1,165 @@
+# Compares fractions and rounds them (floor, ceil, round, continued fractions).
+
+IMPORT fr_fail, fr_is_int, fr_ipow, fr_make, frac, fr_round_div, frac_add, frac_sub, frac_div, frac_abs FROM "./construction_and_arithmetic.glad"
+
+# Gives -1 if a is smaller than b, 0 if equal, 1 if bigger.
+EXPORT FUNC frac_cmp(a, b)
+    LET x = a["num"] * b["den"]
+    LET y = b["num"] * a["den"]
+    IF x < y THEN
+        RETURN -1
+    ELSE IF x > y THEN
+        RETURN 1
+    ENDIF
+    RETURN 0
+ENDFUNC
+
+# Says TRUE if the two fractions are equal.
+EXPORT FUNC frac_eq(a, b)
+    IF frac_cmp(a, b) == 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Says TRUE if a is smaller than b.
+EXPORT FUNC frac_lt(a, b)
+    IF frac_cmp(a, b) < 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Says TRUE if a is smaller than or equal to b.
+EXPORT FUNC frac_le(a, b)
+    IF frac_cmp(a, b) <= 0 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Gives the smaller of the two fractions.
+EXPORT FUNC frac_min(a, b)
+    IF frac_cmp(b, a) < 0 THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Gives the bigger of the two fractions.
+EXPORT FUNC frac_max(a, b)
+    IF frac_cmp(b, a) > 0 THEN
+        RETURN b
+    ENDIF
+    RETURN a
+ENDFUNC
+
+# Says TRUE if the fraction is a whole number.
+EXPORT FUNC frac_is_integer(a)
+    IF a["den"] == 1 THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# the whole-number results below are plain whole numbers, not fractions
+# Rounds down.
+EXPORT FUNC frac_floor(a)
+    RETURN a["num"] // a["den"]
+ENDFUNC
+
+# Rounds up to a whole number.
+EXPORT FUNC frac_ceil(a)
+    RETURN -((-a["num"]) // a["den"])
+ENDFUNC
+
+# Cuts off the fraction part (rounds toward zero).
+EXPORT FUNC frac_trunc(a)
+    IF a["num"] < 0 THEN
+        RETURN frac_ceil(a)
+    ENDIF
+    RETURN frac_floor(a)
+ENDFUNC
+
+# digits = 0 gives a whole number; other digits give a fraction rounded to that many places
+EXPORT FUNC frac_round(a, digits)
+    IF NOT fr_is_int(digits) THEN
+        fr_fail("digits must be an integer")
+    ENDIF
+    IF digits == 0 THEN
+        RETURN fr_round_div(a["num"], a["den"])
+    ENDIF
+    IF digits > 0 THEN
+        LET shift = fr_ipow(10, digits)
+        RETURN fr_make(fr_round_div(a["num"] * shift, a["den"]), shift)
+    ENDIF
+    LET unit = fr_ipow(10, -digits)
+    RETURN fr_make(fr_round_div(a["num"], a["den"] * unit) * unit, 1)
+ENDFUNC
+
+# the closest fraction to a whose bottom number is at most max_den
+EXPORT FUNC frac_limit_denominator(a, max_den)
+    IF NOT fr_is_int(max_den) OR max_den < 1 THEN
+        fr_fail("max_den must be an integer >= 1")
+    ENDIF
+    IF a["den"] <= max_den THEN
+        RETURN a
+    ENDIF
+    LET p0 = 0
+    LET q0 = 1
+    LET p1 = 1
+    LET q1 = 0
+    LET n = a["num"]
+    LET d = a["den"]
+    WHILE TRUE
+        LET t = n // d
+        LET q2 = q0 + t * q1
+        IF q2 > max_den THEN
+            BREAK
+        ENDIF
+        LET np = p0 + t * p1
+        p0 = p1
+        q0 = q1
+        p1 = np
+        q1 = q2
+        LET nn = d
+        d = n - t * d
+        n = nn
+    ENDWHILE
+    LET k = (max_den - q0) // q1
+    LET bound1 = fr_make(p0 + k * p1, q0 + k * q1)
+    LET bound2 = fr_make(p1, q1)
+    IF frac_cmp(frac_abs(frac_sub(bound2, a)), frac_abs(frac_sub(bound1, a))) <= 0 THEN
+        RETURN bound2
+    ENDIF
+    RETURN bound1
+ENDFUNC
+
+# [a0, a1, a2, ...] with  f = a0 + 1/(a1 + 1/(a2 + ...))
+EXPORT FUNC frac_continued(a)
+    LET out = []
+    LET n = a["num"]
+    LET d = a["den"]
+    WHILE d != 0
+        LET t = n // d
+        out = out + [t]
+        LET r = n - t * d
+        n = d
+        d = r
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Makes a fraction from a list of continued fraction terms.
+EXPORT FUNC frac_from_continued(terms)
+    IF LEN(terms) == 0 THEN
+        fr_fail("a continued fraction needs at least one term")
+    ENDIF
+    LET i = LEN(terms) - 1
+    LET result = frac(terms[i], 1)
+    WHILE i > 0
+        i = i - 1
+        result = frac_add(frac(terms[i], 1), frac_div(frac(1, 1), result))
+    ENDWHILE
+    RETURN result
+ENDFUNC
