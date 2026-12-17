@@ -1,0 +1,157 @@
+# Reads, writes, copies, renames and removes files.
+
+IMPORT os_fail FROM "./helpers.glad"
+
+# Reads a whole file as text.
+EXPORT FUNC os_read_text(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("read_text needs a path (text that is not empty)")
+    ENDIF
+    RETURN READ_FILE(path)
+ENDFUNC
+
+# Writes text to a file. Old content is replaced.
+EXPORT FUNC os_write_text(path, text)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("write_text needs a path (text that is not empty)")
+    ENDIF
+    IF NOT (text INSTANCEOF String) THEN
+        os_fail("write_text needs text")
+    ENDIF
+    WRITE_FILE(path, text)
+    RETURN NULL
+ENDFUNC
+
+# Adds text to the end of a file.
+EXPORT FUNC os_append_text(path, text)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("append_text needs a path (text that is not empty)")
+    ENDIF
+    IF NOT (text INSTANCEOF String) THEN
+        os_fail("append_text needs text")
+    ENDIF
+    WRITE_FILE(path, text, TRUE)
+    RETURN NULL
+ENDFUNC
+
+# Reads a file and gives its lines without the line breaks.
+EXPORT FUNC os_read_lines(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("read_lines needs a path (text that is not empty)")
+    ENDIF
+    LET text = READ_FILE(path)
+    LET out = []
+    LET start = 0
+    LET i = 0
+    LET n = LEN(text)
+    WHILE i < n
+        LET c = text[i]
+        IF c == "\n" OR c == "\r" THEN
+            INSERT(out, LEN(out), text[start:i])
+            IF c == "\r" AND i + 1 < n AND text[i + 1] == "\n" THEN
+                i = i + 1
+            ENDIF
+            start = i + 1
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    IF start < n THEN
+        INSERT(out, LEN(out), text[start:])
+    ENDIF
+    RETURN out
+ENDFUNC
+
+# Writes a list of lines to a file. Each line ends with a new line.
+EXPORT FUNC os_write_lines(path, lines)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("write_lines needs a path (text that is not empty)")
+    ENDIF
+    IF NOT (lines INSTANCEOF List) THEN
+        os_fail("write_lines needs a list of text lines")
+    ENDIF
+    LET text = ""
+    FOR line IN lines
+        IF NOT (line INSTANCEOF String) THEN
+            os_fail("write_lines needs a list of text lines")
+        ENDIF
+        text = text + line + "\n"
+    ENDFOR
+    WRITE_FILE(path, text)
+    RETURN NULL
+ENDFUNC
+
+# Reads a whole file as bytes.
+EXPORT FUNC os_read_bytes(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("read_bytes needs a path (text that is not empty)")
+    ENDIF
+    RETURN READ_BYTES(path)
+ENDFUNC
+
+# Writes bytes to a file.
+EXPORT FUNC os_write_bytes(path, data)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("write_bytes needs a path (text that is not empty)")
+    ENDIF
+    WRITE_BYTES(path, data)
+    RETURN NULL
+ENDFUNC
+
+# Makes an empty file if it does not exist yet.
+EXPORT FUNC os_touch(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("touch needs a path (text that is not empty)")
+    ENDIF
+    IF NOT FILE_EXISTS(path) THEN
+        WRITE_FILE(path, "")
+    ENDIF
+    RETURN NULL
+ENDFUNC
+
+# Deletes a file.
+EXPORT FUNC os_remove(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("remove needs a path (text that is not empty)")
+    ENDIF
+    DELETE_FILE(path)
+    RETURN NULL
+ENDFUNC
+
+# Deletes a file if it is there. Gives TRUE if it deleted something.
+EXPORT FUNC os_remove_if_exists(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("remove_if_exists needs a path (text that is not empty)")
+    ENDIF
+    IF FILE_EXISTS(path) AND NOT IS_DIR(path) THEN
+        DELETE_FILE(path)
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Renames or moves a file or folder.
+EXPORT FUNC os_rename(source, destination)
+    IF NOT (source INSTANCEOF String) OR LEN(source) == 0 THEN
+        os_fail("rename needs a path (text that is not empty)")
+    ENDIF
+    IF NOT (destination INSTANCEOF String) OR LEN(destination) == 0 THEN
+        os_fail("rename needs a path (text that is not empty)")
+    ENDIF
+    RENAME(source, destination)
+    RETURN NULL
+ENDFUNC
+
+# Copies a file by reading all its bytes and writing them.
+EXPORT FUNC os_copy_file(source, destination)
+    IF NOT (source INSTANCEOF String) OR LEN(source) == 0 THEN
+        os_fail("copy_file needs a path (text that is not empty)")
+    ENDIF
+    IF NOT (destination INSTANCEOF String) OR LEN(destination) == 0 THEN
+        os_fail("copy_file needs a path (text that is not empty)")
+    ENDIF
+    IF IS_DIR(source) THEN
+        os_fail("copy_file: " + source + " is a folder")
+    ENDIF
+    WRITE_BYTES(destination, READ_BYTES(source))
+    RETURN NULL
+ENDFUNC

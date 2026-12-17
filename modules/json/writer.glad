@@ -1,0 +1,170 @@
+# Turns values into JSON text, with indent and key sorting.
+
+IMPORT JP_HEX_LOWER, JP_MAX_DEPTH FROM "./constants.glad"
+
+# Gives the spaces needed to indent a line.
+FUNC jp_pad(indent, level)
+    IF indent * level <= 0 THEN
+        RETURN ""
+    ENDIF
+    RETURN " " * (indent * level)
+ENDFUNC
+
+# Puts text in quotes and escapes special characters for JSON.
+FUNC jp_quote(s)
+    LET out = "\""
+    FOR ch IN s
+        IF ch > "\\" THEN
+            out = out + ch
+        ELSE IF ch >= " " AND ch != "\"" AND ch != "\\" THEN
+            out = out + ch
+        ELSE IF ch == "\"" THEN
+            out = out + "\\\""
+        ELSE IF ch == "\\" THEN
+            out = out + "\\\\"
+        ELSE IF ch == "\n" THEN
+            out = out + "\\n"
+        ELSE IF ch == "\r" THEN
+            out = out + "\\r"
+        ELSE IF ch == "\t" THEN
+            out = out + "\\t"
+        ELSE IF ch == "\u0008" THEN
+            out = out + "\\b"
+        ELSE IF ch == "\u000c" THEN
+            out = out + "\\f"
+        ELSE
+            LET code = UNICODE(ch)
+            out = out + "\\u00" + JP_HEX_LOWER[code // 16] + JP_HEX_LOWER[code - (code // 16) * 16]
+        ENDIF
+    ENDFOR
+    RETURN out + "\""
+ENDFUNC
+
+# Makes a dictionary key ready to be written in JSON.
+FUNC jp_key(k)
+    IF k INSTANCEOF String THEN
+        RETURN k
+    ELSE IF k INSTANCEOF Number THEN
+        IF k == TRUE THEN
+            RETURN "true"
+        ELSE IF k == FALSE THEN
+            RETURN "false"
+        ENDIF
+        RETURN STR(k)
+    ELSE IF k == NULL THEN
+        RETURN "null"
+    ENDIF
+    THROW "json: keys must be strings, numbers, booleans or NULL"
+ENDFUNC
+
+# Puts the parts between an opening and closing bracket, with indent if needed.
+FUNC jp_wrap(parts, open, close, indent, level)
+    LET out = open
+    LET first = TRUE
+    FOR part IN parts
+        IF NOT first THEN
+            out = out + ","
+        ENDIF
+        IF indent >= 0 THEN
+            out = out + "\n" + jp_pad(indent, level + 1)
+        ENDIF
+        out = out + part
+        first = FALSE
+    ENDFOR
+    IF indent >= 0 THEN
+        out = out + "\n" + jp_pad(indent, level)
+    ENDIF
+    RETURN out + close
+ENDFUNC
+
+# Gives the keys in sorted order.
+FUNC jp_sorted(keys)
+    LET out = []
+    FOR k IN keys
+        LET lo = 0
+        LET hi = LEN(out)
+        WHILE lo < hi
+            LET mid = (lo + hi) // 2
+            IF out[mid] < k THEN
+                lo = mid + 1
+            ELSE
+                hi = mid
+            ENDIF
+        ENDWHILE
+        INSERT(out, lo, k)
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Turns any value into JSON text.
+EXPORT FUNC jp_encode(v, indent, sort_keys, level)
+    IF level >= JP_MAX_DEPTH THEN
+        THROW "json: nesting too deep (circular reference?)"
+    ENDIF
+    IF v INSTANCEOF String THEN
+        RETURN jp_quote(v)
+    ELSE IF v INSTANCEOF List THEN
+        IF LEN(v) == 0 THEN
+            RETURN "[]"
+        ENDIF
+        LET parts = []
+        FOR item IN v
+            INSERT(parts, LEN(parts), jp_encode(item, indent, sort_keys, level + 1))
+        ENDFOR
+        RETURN jp_wrap(parts, "[", "]", indent, level)
+    ELSE IF v INSTANCEOF Dict THEN
+        LET keys = []
+        FOR k IN v
+            INSERT(keys, LEN(keys), k)
+        ENDFOR
+        IF sort_keys THEN
+            keys = jp_sorted(keys)
+        ENDIF
+        IF LEN(keys) == 0 THEN
+            RETURN "{}"
+        ENDIF
+        LET sep = ":"
+        IF indent >= 0 THEN
+            sep = ": "
+        ENDIF
+        LET parts = []
+        FOR k IN keys
+            INSERT(parts, LEN(parts), jp_quote(jp_key(k)) + sep + jp_encode(v[k], indent, sort_keys, level + 1))
+        ENDFOR
+        RETURN jp_wrap(parts, "{", "}", indent, level)
+    ELSE IF v INSTANCEOF Number THEN
+        IF v == TRUE THEN
+            RETURN "true"
+        ELSE IF v == FALSE THEN
+            RETURN "false"
+        ENDIF
+        LET fine = TRUE
+        TRY
+            LET probe = v - v
+        CATCH err
+            fine = FALSE
+        ENDTRY
+        IF NOT fine THEN
+            LET non_finite = FALSE
+            TRY
+                non_finite = ISNAN(v) OR ISINFINITY(v)
+            CATCH err
+                non_finite = FALSE
+            ENDTRY
+            IF non_finite THEN
+                THROW "json: NAN and INFINITY cannot be serialized"
+            ENDIF
+        ENDIF
+        RETURN STR(v)
+    ENDIF
+    LET is_null = FALSE
+    TRY
+        is_null = v == NULL
+    CATCH err
+        is_null = FALSE
+    ENDTRY
+    IF is_null THEN
+        RETURN "null"
+    ENDIF
+    THROW "json: value of this type cannot be serialized"
+ENDFUNC

@@ -1,0 +1,35 @@
+# Asks if a path exists, is a file or folder, and how big it is.
+
+IMPORT os_fail FROM "./helpers.glad"
+
+# Says TRUE if the file or folder exists.
+EXPORT FUNC os_exists(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("exists needs a path (text that is not empty)")
+    ENDIF
+    RETURN FILE_EXISTS(path)
+ENDFUNC
+
+# Says TRUE if the path is a folder.
+EXPORT FUNC os_is_dir(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("is_dir needs a path (text that is not empty)")
+    ENDIF
+    RETURN FILE_EXISTS(path) AND IS_DIR(path)
+ENDFUNC
+
+# Says TRUE if the path is a file.
+EXPORT FUNC os_is_file(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("is_file needs a path (text that is not empty)")
+    ENDIF
+    RETURN FILE_EXISTS(path) AND NOT IS_DIR(path)
+ENDFUNC
+
+# Gives the size of a file in bytes.
+EXPORT FUNC os_size(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("size needs a path (text that is not empty)")
+    ENDIF
+    RETURN FILE_SIZE(path)
+ENDFUNC

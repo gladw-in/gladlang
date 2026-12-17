@@ -1,0 +1,113 @@
+# Keeps the test counts and small helpers for the checks.
+
+
+# Keeps the test counts: how many passed, how many failed, the failure messages, and the quiet switch.
+EXPORT LET TM_STATE = {"passed": 0, "failed": 0, "failures": [], "quiet": FALSE}
+
+# Adds one item to the end of a list.
+EXPORT FUNC tm_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# Says TRUE if the dictionary has the key.
+FUNC tm_has_key(d, k)
+    LET found = TRUE
+    TRY
+        LET probe = d[k]
+    CATCH err
+        found = FALSE
+    ENDTRY
+    RETURN found
+ENDFUNC
+
+# checks if two values are equal all the way down and never throws (different types are just not equal)
+EXPORT FUNC tm_eq(a, b)
+    IF a INSTANCEOF String THEN
+        RETURN (b INSTANCEOF String) AND a == b
+    ENDIF
+    IF b INSTANCEOF String THEN
+        RETURN FALSE
+    ENDIF
+    IF a INSTANCEOF List THEN
+        IF NOT (b INSTANCEOF List) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        LET i = 0
+        WHILE i < LEN(a)
+            IF NOT tm_eq(a[i], b[i]) THEN
+                RETURN FALSE
+            ENDIF
+            i = i + 1
+        ENDWHILE
+        RETURN TRUE
+    ENDIF
+    IF a INSTANCEOF Dict THEN
+        IF NOT (b INSTANCEOF Dict) OR LEN(a) != LEN(b) THEN
+            RETURN FALSE
+        ENDIF
+        FOR k IN a
+            IF NOT tm_has_key(b, k) THEN
+                RETURN FALSE
+            ENDIF
+            IF NOT tm_eq(a[k], b[k]) THEN
+                RETURN FALSE
+            ENDIF
+        ENDFOR
+        RETURN TRUE
+    ENDIF
+    IF (b INSTANCEOF List) OR (b INSTANCEOF Dict) THEN
+        RETURN FALSE
+    ENDIF
+    LET same = FALSE
+    TRY
+        same = (a == b)
+    CATCH err
+        same = FALSE
+    ENDTRY
+    RETURN same
+ENDFUNC
+
+# text for a value inside a message: text gets quotes, other values use STR
+EXPORT FUNC tm_show(v)
+    IF v INSTANCEOF String THEN
+        RETURN "\"" + v + "\""
+    ENDIF
+    IF v INSTANCEOF Function THEN
+        RETURN "<function>"
+    ENDIF
+    RETURN STR(v)
+ENDFUNC
+
+# Says TRUE if the text contains the part.
+EXPORT FUNC tm_contains(whole, part)
+    LET n = LEN(whole)
+    LET m = LEN(part)
+    LET i = 0
+    WHILE i <= n - m
+        IF whole[i:i + m] == part THEN
+            RETURN TRUE
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    RETURN FALSE
+ENDFUNC
+
+# Says TRUE if the value is NULL.
+EXPORT FUNC tm_is_null(x)
+    RETURN (x INSTANCEOF Number) AND x == NULL
+ENDFUNC
+
+# Checks that the value is a function. Gives an error if not.
+EXPORT FUNC tm_need_fn(fn, name)
+    IF NOT (fn INSTANCEOF Function) THEN
+        THROW "testing: " + name + " needs a function"
+    ENDIF
+ENDFUNC
+
+# throws the assertion error; msg (if not empty) goes in front
+EXPORT FUNC tm_raise(msg, detail)
+    IF msg INSTANCEOF String AND LEN(msg) > 0 THEN
+        THROW "AssertionError: " + msg + ": " + detail
+    ENDIF
+    THROW "AssertionError: " + detail
+ENDFUNC

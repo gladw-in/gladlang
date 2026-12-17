@@ -1,0 +1,11 @@
+# Fixed values used by the JSON reader and writer.
+
+
+# Hex digits in small letters.
+EXPORT LET JP_HEX_LOWER = "0123456789abcdef"
+
+# Hex digits in capital letters.
+EXPORT LET JP_HEX_UPPER = "0123456789ABCDEF"
+
+# The deepest nesting allowed when reading JSON (stops endless nesting).
+EXPORT LET JP_MAX_DEPTH = 100

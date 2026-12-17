@@ -1,0 +1,51 @@
+#  os.glad - helpers for the environment, arguments and files, written in GladLang
+#
+#  Uses      Small, safe wrappers around the built-ins ENV, ARGS, EXIT, READ_FILE,
+#            WRITE_FILE, READ_BYTES, WRITE_BYTES, DELETE_FILE, LIST_DIR, FILE_EXISTS,
+#            IS_DIR, FILE_SIZE, MKDIR and RENAME. It also has extra helpers made
+#            from them.
+#  Access    To use environment variables, set GLADLANG_ENV_ACCESS=1. To use files,
+#            set GLADLANG_FILE_ACCESS=1. These are switches of the interpreter.
+#
+#  Program
+#    os_args()                    -> list of command-line arguments
+#    os_exit(code)                -> ends the program (code 0 to 255)
+#    os_env(name, default)        -> value of an environment variable, or the default
+#    os_has_env(name)             -> TRUE or FALSE
+#    os_home()                    -> home folder (HOME or USERPROFILE), or NULL
+#    os_temp_dir()                -> TMPDIR, TEMP or TMP, if not set then "/tmp"
+#    os_is_windows()              -> TRUE if the OS variable says Windows_NT
+#  Questions
+#    os_exists(path)  os_is_dir(path)  os_is_file(path)  os_size(path)
+#  Folders
+#    os_listdir(path)             -> names in sorted order
+#    os_mkdir(path)               -> makes one new folder (the parent must exist)
+#    os_makedirs(path)            -> makes the whole chain of folders, fine if it exists
+#    os_walk(root)                -> [[dirpath, dirnames, filenames], ...] from top to bottom,
+#                                    names sorted
+#    os_list_files(root)          -> every file below root as a path
+#    os_total_size(root)          -> size in bytes of all files below root
+#  Files
+#    os_read_text(path)  os_write_text(path, text)  os_append_text(path, text)
+#    os_read_lines(path)          -> lines without the line breaks
+#    os_write_lines(path, lines)  -> writes each line followed by \n
+#    os_read_bytes(path)  os_write_bytes(path, bytes)
+#    os_touch(path)               -> makes an empty file if it is missing
+#    os_remove(path)              -> deletes a file
+#    os_remove_if_exists(path)    -> TRUE if it deleted something
+#    os_rename(source, destination)
+#    os_copy_file(source, destination)   -> copies the bytes (the 10 MB READ_BYTES limit applies)
+
+
+
+IMPORT os_args, os_exit, os_env, os_has_env, os_home, os_temp_dir, os_is_windows FROM "./program.glad"
+EXPORT os_args, os_exit, os_env, os_has_env, os_home, os_temp_dir, os_is_windows
+
+IMPORT os_exists, os_is_dir, os_is_file, os_size FROM "./questions.glad"
+EXPORT os_exists, os_is_dir, os_is_file, os_size
+
+IMPORT os_listdir, os_mkdir, os_makedirs, os_walk, os_list_files, os_total_size FROM "./folders.glad"
+EXPORT os_listdir, os_mkdir, os_makedirs, os_walk, os_list_files, os_total_size
+
+IMPORT os_read_text, os_write_text, os_append_text, os_read_lines, os_write_lines, os_read_bytes, os_write_bytes, os_touch, os_remove, os_remove_if_exists, os_rename, os_copy_file FROM "./files.glad"
+EXPORT os_read_text, os_write_text, os_append_text, os_read_lines, os_write_lines, os_read_bytes, os_write_bytes, os_touch, os_remove, os_remove_if_exists, os_rename, os_copy_file

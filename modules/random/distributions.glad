@@ -1,0 +1,83 @@
+# Random numbers in set shapes (normal, exponential, triangular, Pareto, Weibull) and random bytes.
+
+IMPORT RS_LE_DIV, rs_next32, random_random FROM "./generator_state.glad"
+IMPORT rs_range, rp_ln, rp_sqrt, rs_is_int FROM "./math_helpers.glad"
+
+# Gives a random number from a bell curve.
+EXPORT FUNC random_normalvariate(mu, sigma)
+    LET z = 0.0
+    WHILE TRUE
+        LET u1 = random_random()
+        LET u2 = 1.0 - random_random()
+        z = 1.7155277699214135 * (u1 - 0.5) / u2
+        LET zz = z * z / 4.0
+        IF zz <= -rp_ln(u2) THEN
+            BREAK
+        ENDIF
+    ENDWHILE
+    RETURN mu + z * sigma
+ENDFUNC
+
+# Gives a random number from an exponential distribution.
+EXPORT FUNC random_expovariate(lambd)
+    IF lambd == 0 THEN
+        THROW "random: expovariate needs lambd != 0"
+    ENDIF
+    RETURN -rp_ln(1.0 - random_random()) / lambd
+ENDFUNC
+
+# mode = NULL means the middle
+EXPORT FUNC random_triangular(low, high, mode)
+    LET u = random_random()
+    LET c = 0.5
+    IF mode != NULL THEN
+        IF high == low THEN
+            RETURN low
+        ENDIF
+        c = (mode - low) / (high - low)
+    ENDIF
+    IF u > c THEN
+        u = 1.0 - u
+        c = 1.0 - c
+        LET t = low
+        low = high
+        high = t
+    ENDIF
+    RETURN low + (high - low) * rp_sqrt(u * c)
+ENDFUNC
+
+# n random bytes (the same bytes for the same seed).
+EXPORT FUNC random_randbytes(n)
+    IF NOT rs_is_int(n) OR n < 0 THEN
+        THROW "random: randbytes needs a non-negative integer"
+    ENDIF
+    IF n == 0 THEN
+        RETURN []
+    ENDIF
+    LET full = (n - 1) // 4
+    LET out = [(r // dv) % 256 FOR r IN [rs_next32() FOR q IN rs_range(full)] FOR dv IN RS_LE_DIV]
+    LET rem = n - 4 * full
+    LET last = rs_next32()
+    IF rem < 4 THEN
+        last = last >> (32 - 8 * rem)
+    ENDIF
+    RETURN out + [(last // 256 ** q) % 256 FOR q IN rs_range(rem)]
+ENDFUNC
+
+# Pareto distribution; alpha is the shape number
+EXPORT FUNC random_paretovariate(alpha)
+    IF alpha == 0 THEN
+        THROW "random: paretovariate needs alpha != 0"
+    ENDIF
+    LET u = 1.0 - random_random()
+    RETURN u ** (-1.0 / alpha)
+ENDFUNC
+
+# Weibull distribution; alpha is the scale, beta is the shape
+EXPORT FUNC random_weibullvariate(alpha, beta)
+    IF beta == 0 THEN
+        THROW "random: weibullvariate needs beta != 0"
+    ENDIF
+    LET u = 1.0 - random_random()
+    RETURN alpha * (-rp_ln(u)) ** (1.0 / beta)
+ENDFUNC

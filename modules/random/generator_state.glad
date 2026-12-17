@@ -1,0 +1,122 @@
+# The random number engine, with seeding and saving or restoring its state.
+
+IMPORT rs_range, RS_MAG, RS_INV53, rp_ln, rp_sqrt, rp_sincos, rs_init_by_array, rs_is_int FROM "./math_helpers.glad"
+
+# The 624 numbers that the Mersenne Twister random generator keeps as its state.
+LET RS_MT = []
+
+# Which number of the state will be used next. 625 means not started yet.
+LET RS_INDEX = 625
+
+# Keeps the spare normal random number for the next call. NULL when empty.
+LET RS_GAUSS = NULL
+
+# three loops, so no place needs a % 624
+# Mixes the whole state to make the next 624 random numbers.
+FUNC rs_twist()
+    LET mt = RS_MT
+    LET cur = mt[0]
+    LET nxt = 0
+    FOR kk IN rs_range(227)
+        nxt = mt[kk + 1]
+        mt[kk] = (mt[kk + 397] ^ (((cur - cur % 2147483648) + nxt % 2147483648) // 2) ^ RS_MAG[nxt % 2]) % 4294967296
+        cur = nxt
+    ENDFOR
+    FOR kk IN rs_range(623)[227:]
+        nxt = mt[kk + 1]
+        mt[kk] = (mt[kk - 227] ^ (((cur - cur % 2147483648) + nxt % 2147483648) // 2) ^ RS_MAG[nxt % 2]) % 4294967296
+        cur = nxt
+    ENDFOR
+    nxt = mt[0]
+    mt[623] = (mt[396] ^ (((cur - cur % 2147483648) + nxt % 2147483648) // 2) ^ RS_MAG[nxt % 2]) % 4294967296
+ENDFUNC
+
+# Gives the next random 32-bit number.
+EXPORT FUNC rs_next32()
+    IF RS_INDEX >= 624 THEN
+        IF RS_INDEX == 625 THEN
+            random_seed_auto()
+        ENDIF
+        rs_twist()
+        RS_INDEX = 0
+    ENDIF
+    LET y = RS_MT[RS_INDEX]
+    RS_INDEX = RS_INDEX + 1
+    # extra bit mixing; ^ and & only use the low 32 bits, so only two % are needed
+    y = y ^ (y >> 11)
+    y = y ^ ((y << 7) & 2636928640)
+    y = (y ^ ((y << 15) & 4022730752)) % 4294967296
+    RETURN (y ^ (y >> 18)) % 4294967296
+ENDFUNC
+
+# Starts the random generator with a seed, so results can repeat.
+EXPORT FUNC random_seed(n)
+    IF NOT rs_is_int(n) THEN
+        THROW "random: the seed must be an integer"
+    ENDIF
+    LET m = n
+    IF m < 0 THEN
+        m = -m
+    ENDIF
+    LET key = []
+    IF m == 0 THEN
+        key = [0]
+    ENDIF
+    WHILE m > 0
+        key = key + [m % 4294967296]
+        m = m // 4294967296
+    ENDWHILE
+    RS_MT = rs_init_by_array(key)
+    RS_INDEX = 624
+    RS_GAUSS = NULL
+ENDFUNC
+
+# Starts the random generator with a seed made from the clock.
+EXPORT FUNC random_seed_auto()
+    random_seed(TIME_NANOS() * 1000003 + RANDOM() * 7919 + INT(RANDOM_FLOAT() * 4294967296))
+ENDFUNC
+
+# a copy of the whole generator state; give it to random_setstate later
+EXPORT FUNC random_getstate()
+    IF RS_INDEX == 625 THEN
+        random_seed_auto()
+    ENDIF
+    RETURN [RS_INDEX] + RS_MT + [RS_GAUSS]
+ENDFUNC
+
+# Puts back a saved generator state.
+EXPORT FUNC random_setstate(state)
+    IF LEN(state) != 626 THEN
+        THROW "random: state must come from random_getstate()"
+    ENDIF
+    RS_MT = state[1:625]
+    RS_INDEX = state[0]
+    RS_GAUSS = state[625]
+ENDFUNC
+
+# Gives a random float from 0 up to 1 (1 is not included).
+EXPORT FUNC random_random()
+    LET a = rs_next32() >> 5
+    LET b = rs_next32() >> 6
+    RETURN (a * 67108864.0 + b) * RS_INV53
+ENDFUNC
+
+# Gives a random number from a bell curve with mean mu and spread sigma.
+EXPORT FUNC random_gauss(mu, sigma)
+    LET z = RS_GAUSS
+    RS_GAUSS = NULL
+    IF z == NULL THEN
+        LET x2pi = random_random() * 6.283185307179586
+        LET g2rad = rp_sqrt(-2.0 * rp_ln(1.0 - random_random()))
+        LET sc = rp_sincos(x2pi)
+        z = sc[1] * g2rad
+        RS_GAUSS = sc[0] * g2rad
+    ENDIF
+    RETURN mu + z * sigma
+ENDFUNC
+
+# Numbers that split a value into bytes (little-endian order).
+EXPORT LET RS_LE_DIV = [1, 256, 65536, 16777216]
+
+# how many bits each number from 0 to 255 needs
+EXPORT LET RS_BITS8 = [0] + [1] + [2] * 2 + [3] * 4 + [4] * 8 + [5] * 16 + [6] * 32 + [7] * 64 + [8] * 128

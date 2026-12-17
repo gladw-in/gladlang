@@ -1,0 +1,139 @@
+# Random choices from a list (choice, shuffle, choices, sample).
+
+IMPORT random_randbelow FROM "./integers.glad"
+IMPORT rs_range, rs_is_int FROM "./math_helpers.glad"
+IMPORT random_random FROM "./generator_state.glad"
+
+# Picks one random item from a list or text.
+EXPORT FUNC random_choice(seq)
+    IF LEN(seq) == 0 THEN
+        THROW "random: cannot choose from an empty sequence"
+    ENDIF
+    RETURN seq[random_randbelow(LEN(seq))]
+ENDFUNC
+
+# Mixes the items of a list in place (it changes the list).
+EXPORT FUNC random_shuffle(items)
+    LET top = LEN(items) - 1
+    IF top >= 1 THEN
+        FOR i IN [top - k FOR k IN rs_range(top)]
+            LET j = random_randbelow(i + 1)
+            LET t = items[i]
+            items[i] = items[j]
+            items[j] = t
+        ENDFOR
+    ENDIF
+    RETURN items
+ENDFUNC
+
+# Changes a list or text into a list of items.
+FUNC rs_to_list(seq)
+    IF seq INSTANCEOF String THEN
+        RETURN [ch FOR ch IN seq]
+    ENDIF
+    RETURN seq[0:]
+ENDFUNC
+
+# Gives a new list with the items mixed. The old list stays the same.
+EXPORT FUNC random_shuffled(items)
+    RETURN random_shuffle(rs_to_list(items))
+ENDFUNC
+
+# k picks where an item can come again; weights is a list of numbers, or NULL for equal weights
+EXPORT FUNC random_choices(seq, k, weights)
+    LET n = LEN(seq)
+    IF n == 0 THEN
+        THROW "random: cannot choose from an empty sequence"
+    ENDIF
+    LET out = []
+    LET i = 0
+    IF weights == NULL THEN
+        IF rs_is_int(k) THEN
+            IF k <= 0 THEN
+                RETURN []
+            ENDIF
+            RETURN [seq[INT(random_random() * n)] FOR q IN rs_range(k)]
+        ENDIF
+        WHILE i < k
+            out = out + [seq[INT(random_random() * n)]]
+            i = i + 1
+        ENDWHILE
+        RETURN out
+    ENDIF
+    IF LEN(weights) != n THEN
+        THROW "random: the number of weights does not match the population"
+    ENDIF
+    LET cum = []
+    LET total = 0.0
+    FOR w IN weights
+        total = total + w
+        INSERT(cum, LEN(cum), total)
+    ENDFOR
+    IF total <= 0 THEN
+        THROW "random: total of weights must be greater than zero"
+    ENDIF
+    WHILE i < k
+        LET x = random_random() * total
+        LET lo = 0
+        LET hi = n - 1
+        WHILE lo < hi
+            LET mid = (lo + hi) // 2
+            IF x < cum[mid] THEN
+                hi = mid
+            ELSE
+                lo = mid + 1
+            ENDIF
+        ENDWHILE
+        out = out + [seq[lo]]
+        i = i + 1
+    ENDWHILE
+    RETURN out
+ENDFUNC
+
+# Helper. Says TRUE if the key is already in the table.
+FUNC rs_seen(table, key)
+    TRY
+        LET v = table[key]
+        RETURN TRUE
+    CATCH err
+        RETURN FALSE
+    ENDTRY
+ENDFUNC
+
+# k different items (as a list).
+EXPORT FUNC random_sample(seq, k)
+    LET n = LEN(seq)
+    IF NOT rs_is_int(k) OR k < 0 OR k > n THEN
+        THROW "random: sample larger than population or is negative"
+    ENDIF
+    LET result = []
+    LET setsize = 21
+    IF k > 5 THEN
+        LET e = 0
+        WHILE 4 ** e < 3 * k
+            e = e + 1
+        ENDWHILE
+        setsize = setsize + 4 ** e
+    ENDIF
+    LET i = 0
+    IF n <= setsize THEN
+        LET pool = rs_to_list(seq)
+        FOR i IN rs_range(k)
+            LET j = random_randbelow(n - i)
+            INSERT(result, i, pool[j])
+            pool[j] = pool[n - i - 1]
+        ENDFOR
+    ELSE
+        LET selected = {}
+        WHILE i < k
+            LET j = random_randbelow(n)
+            WHILE rs_seen(selected, j)
+                j = random_randbelow(n)
+            ENDWHILE
+            selected[j] = 1
+            result = result + [seq[j]]
+            i = i + 1
+        ENDWHILE
+    ENDIF
+    RETURN result
+ENDFUNC

@@ -1,0 +1,35 @@
+#  testing.glad - checks (assertions) and a small test runner, written in GladLang
+#
+#  Uses      Only the existing language features, plus INSERT, APPLY, PRINTLN and EXIT.
+#
+#  Checks (each one throws "AssertionError: ..." when it fails. The last
+#  argument msg is optional text that is shown first. Use "" for no text)
+#    test_assert(condition, msg)         test_assert_true(value, msg)
+#    test_assert_false(value, msg)       test_assert_null(value, msg)
+#    test_assert_not_null(value, msg)
+#    test_assert_equal(actual, expected, msg)       test_assert_not_equal(a, b, msg)
+#        (compares numbers, text, lists and dicts all the way down; 1 and "1" are different)
+#    test_assert_close(actual, expected, tolerance, msg)
+#    test_assert_contains(whole, part, msg)         (text has text inside, or list has the item)
+#    test_assert_length(value, n, msg)
+#    test_assert_type(value, type_name, msg)        ("String" "Number" "List" "Dict" "Function")
+#    test_assert_throws(fn, args)                   -> the error message (fails if no error)
+#    test_assert_throws_with(fn, args, part)        -> the same, and the message must have part in it
+#    test_fail(msg)                                 -> always fails
+#  Running tests (fn is a function with no arguments)
+#    test_run(name, fn)           runs one test, prints PASS, FAIL or ERROR, gives TRUE or FALSE
+#    test_run_all(tests)          tests is a dict of name -> function; runs all, then the summary
+#    test_summary()               prints the totals and gives the number of failures
+#    test_finish()                prints the summary and ends the program with exit code 1
+#                                 if something failed (0 if not)
+#    test_stats()                 -> {"passed", "failed", "failures": [[name, message], ...]}
+#    test_reset()                 starts the counts again
+#    test_set_quiet(flag)         TRUE hides the PASS lines
+
+
+
+IMPORT test_fail, test_assert, test_assert_true, test_assert_false, test_assert_null, test_assert_not_null, test_assert_equal, test_assert_not_equal, test_assert_close, test_assert_contains, test_assert_length, test_assert_type, test_assert_throws, test_assert_throws_with FROM "./checks.glad"
+EXPORT test_fail, test_assert, test_assert_true, test_assert_false, test_assert_null, test_assert_not_null, test_assert_equal, test_assert_not_equal, test_assert_close, test_assert_contains, test_assert_length, test_assert_type, test_assert_throws, test_assert_throws_with
+
+IMPORT test_set_quiet, test_reset, test_stats, test_run, test_summary, test_run_all, test_finish FROM "./runner.glad"
+EXPORT test_set_quiet, test_reset, test_stats, test_run, test_summary, test_run_all, test_finish

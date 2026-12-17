@@ -1,0 +1,57 @@
+# Info about the running program (arguments, exit, environment, home and temp folder).
+
+IMPORT os_fail FROM "./helpers.glad"
+
+# Gives the list of command-line arguments.
+EXPORT FUNC os_args()
+    RETURN ARGS()
+ENDFUNC
+
+# Ends the program with the given exit code.
+EXPORT FUNC os_exit(code)
+    EXIT(code)
+ENDFUNC
+
+# Gives the value of an environment variable, or the default if it is not set.
+EXPORT FUNC os_env(name, default)
+    IF NOT (name INSTANCEOF String) THEN
+        os_fail("env needs a variable name (text)")
+    ENDIF
+    RETURN ENV(name, default)
+ENDFUNC
+
+# Says TRUE if the environment variable exists, FALSE if not.
+EXPORT FUNC os_has_env(name)
+    IF NOT (name INSTANCEOF String) THEN
+        os_fail("has_env needs a variable name (text)")
+    ENDIF
+    RETURN ENV(name) INSTANCEOF String
+ENDFUNC
+
+# Gives the home folder, or NULL if it is not known.
+EXPORT FUNC os_home()
+    FOR name IN ["HOME", "USERPROFILE"]
+        LET v = ENV(name)
+        IF v INSTANCEOF String AND LEN(v) > 0 THEN
+            RETURN v
+        ENDIF
+    ENDFOR
+    RETURN NULL
+ENDFUNC
+
+# Gives the folder for temporary files.
+EXPORT FUNC os_temp_dir()
+    FOR name IN ["TMPDIR", "TEMP", "TMP"]
+        LET v = ENV(name)
+        IF v INSTANCEOF String AND LEN(v) > 0 THEN
+            RETURN v
+        ENDIF
+    ENDFOR
+    RETURN "/tmp"
+ENDFUNC
+
+# Says TRUE if the computer is running Windows.
+EXPORT FUNC os_is_windows()
+    LET v = ENV("OS")
+    RETURN (v INSTANCEOF String) AND v == "Windows_NT"
+ENDFUNC

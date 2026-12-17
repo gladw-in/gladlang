@@ -1,0 +1,101 @@
+# Lists, makes and walks through folders.
+
+IMPORT os_fail, os_join FROM "./helpers.glad"
+
+# Gives the names inside a folder, in sorted order.
+EXPORT FUNC os_listdir(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("listdir needs a path (text that is not empty)")
+    ENDIF
+    RETURN LIST_DIR(path)
+ENDFUNC
+
+# Makes one new folder. The parent folder must already exist.
+EXPORT FUNC os_mkdir(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("mkdir needs a path (text that is not empty)")
+    ENDIF
+    MKDIR(path)
+    RETURN NULL
+ENDFUNC
+
+# Makes a folder and all missing parent folders. It is fine if the folder already exists.
+EXPORT FUNC os_makedirs(path)
+    IF NOT (path INSTANCEOF String) OR LEN(path) == 0 THEN
+        os_fail("makedirs needs a path (text that is not empty)")
+    ENDIF
+    LET built = ""
+    LET parts = []
+    LET start = 0
+    LET i = 0
+    WHILE i <= LEN(path)
+        IF i == LEN(path) OR path[i] == "/" THEN
+            IF i > start THEN
+                INSERT(parts, LEN(parts), path[start:i])
+            ELSE IF i == 0 AND LEN(path) > 0 AND path[0] == "/" THEN
+                built = "/"
+            ENDIF
+            start = i + 1
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    FOR part IN parts
+        built = os_join(built, part)
+        IF NOT FILE_EXISTS(built) THEN
+            MKDIR(built)
+        ELSE IF NOT IS_DIR(built) THEN
+            os_fail("makedirs: " + built + " exists and is not a folder")
+        ENDIF
+    ENDFOR
+    RETURN NULL
+ENDFUNC
+
+# Helper for os_walk. Visits a folder and adds its results to the out list.
+FUNC os_walk_into(top, out)
+    LET dirs = []
+    LET files = []
+    FOR name IN LIST_DIR(top)
+        IF IS_DIR(os_join(top, name)) THEN
+            INSERT(dirs, LEN(dirs), name)
+        ELSE
+            INSERT(files, LEN(files), name)
+        ENDIF
+    ENDFOR
+    INSERT(out, LEN(out), [top, dirs, files])
+    FOR name IN dirs
+        os_walk_into(os_join(top, name), out)
+    ENDFOR
+ENDFUNC
+
+# Goes through a folder and all folders inside it, top to bottom.
+EXPORT FUNC os_walk(root)
+    IF NOT (root INSTANCEOF String) OR LEN(root) == 0 THEN
+        os_fail("walk needs a path (text that is not empty)")
+    ENDIF
+    IF NOT IS_DIR(root) THEN
+        os_fail("walk: " + root + " is not a folder")
+    ENDIF
+    LET out = []
+    os_walk_into(root, out)
+    RETURN out
+ENDFUNC
+
+# Gives every file below the root folder as a list of paths.
+EXPORT FUNC os_list_files(root)
+    LET out = []
+    FOR entry IN os_walk(root)
+        FOR name IN entry[2]
+            INSERT(out, LEN(out), os_join(entry[0], name))
+        ENDFOR
+    ENDFOR
+    RETURN out
+ENDFUNC
+
+# Adds up the size in bytes of all files below the root folder.
+EXPORT FUNC os_total_size(root)
+    LET total = 0
+    FOR path IN os_list_files(root)
+        total = total + FILE_SIZE(path)
+    ENDFOR
+    RETURN total
+ENDFUNC

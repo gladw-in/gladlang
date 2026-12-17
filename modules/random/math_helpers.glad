@@ -1,0 +1,274 @@
+# Number lists, fixed numbers and small ln, sqrt and sin/cos maths used by the random engine.
+
+
+# A shared list 0, 1, 2, ... that grows when needed. FOR over it is much
+# faster in this interpreter than a WHILE loop with a counter.
+LET RS_IDX = []
+
+# Makes a list of whole numbers from 0 up to n - 1.
+EXPORT FUNC rs_range(n)
+    LET have = LEN(RS_IDX)
+    IF n > have THEN
+        LET v = have
+        FOR k IN [0] * (n - have)
+            INSERT(RS_IDX, v, v)
+            v = v + 1
+        ENDFOR
+    ENDIF
+    RETURN RS_IDX[0:n]
+ENDFUNC
+
+# Small table used in the twist step: 0 and a fixed number.
+EXPORT LET RS_MAG = [0, 2567483615]
+
+# One divided by 2 to the power of 53. Used to make a random float from 0 to 1.
+EXPORT LET RS_INV53 = 1.0 / 9007199254740992.0
+
+# The big part of ln(2), used in the log and exp math.
+LET RP_LN2_HI = 0.6931471804855391
+
+# The small part of ln(2), used to make the result more exact.
+LET RP_LN2_LO = 7.440617110012397e-11
+
+# A very big whole number, 10 to the power of 308.
+LET RP_HUGE_INT = 10 ** 308
+
+# The list 0 to 8.
+LET RP_N9 = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+# Powers of 2 used to scale numbers safely
+LET RP_2P500 = 2.0 ** 500
+
+LET RP_2M500 = 2.0 ** -500
+
+# Shift sizes 256, 128, ... 1 used to find the size of a number.
+LET RP_SHIFTS = [256, 128, 64, 32, 16, 8, 4, 2, 1]
+
+# The powers of 2 that match the shift sizes.
+LET RP_SHIFT_POW = [2.0 ** 256, 2.0 ** 128, 2.0 ** 64, 2.0 ** 32, 2.0 ** 16, 2.0 ** 8, 2.0 ** 4, 2.0 ** 2, 2.0]
+
+# Splits a number into a small part and a power of 2.
+FUNC rp_decompose(x)
+    LET e = 0
+    LET m = x
+    WHILE m >= RP_2P500
+        m = m / RP_2P500
+        e = e + 500
+    ENDWHILE
+    WHILE m < RP_2M500
+        m = m * RP_2P500
+        e = e - 500
+    ENDWHILE
+    IF m >= 1.0 THEN
+        FOR i IN RP_N9
+            IF m >= RP_SHIFT_POW[i] THEN
+                m = m / RP_SHIFT_POW[i]
+                e = e + RP_SHIFTS[i]
+            ENDIF
+        ENDFOR
+    ELSE
+        FOR i IN RP_N9
+            IF m * RP_SHIFT_POW[i] < 2.0 THEN
+                m = m * RP_SHIFT_POW[i]
+                e = e - RP_SHIFTS[i]
+            ENDIF
+        ENDFOR
+    ENDIF
+    IF m > 1.4142135623730951 THEN
+        m = m * 0.5
+        e = e + 1
+    ENDIF
+    RETURN [m, e]
+ENDFUNC
+
+LET RP_LOG_C = [0.3333333333333333, 0.2, 0.14285714285714285, 0.1111111111111111, 0.09090909090909091, 0.07692307692307693, 0.06666666666666667, 0.058823529411764705, 0.05263157894736842, 0.047619047619047616, 0.043478260869565216, 0.04, 0.037037037037037035]
+
+# The same numbers in reverse order
+LET RP_LOG_R = [RP_LOG_C[12 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]
+
+# Works out the natural log for a number between about 0.7 and 1.4.
+FUNC rp_ln_m(m)
+    LET s = (m - 1.0) / (m + 1.0)
+    LET z = s * s
+    LET p = 0.0
+    FOR cf IN RP_LOG_R
+        p = p * z + cf
+    ENDFOR
+    RETURN 2.0 * s + 2.0 * s * z * p
+ENDFUNC
+
+# Works out the natural log of a number.
+EXPORT FUNC rp_ln(x)
+    IF x > RP_HUGE_INT THEN
+        LET digits = LEN(STR(x)) - 17
+        LET lead = x
+        LET d = digits
+        WHILE d > 900
+            lead = lead // (10 ** 900)
+            d = d - 900
+        ENDWHILE
+        lead = lead // (10 ** d)
+        RETURN rp_ln(FLOAT(lead)) + digits * 2.302585092994046
+    ENDIF
+    LET parts = rp_decompose(FLOAT(x))
+    LET e = parts[1]
+    IF e == 0 THEN
+        RETURN rp_ln_m(parts[0])
+    ENDIF
+    RETURN e * RP_LN2_HI + (rp_ln_m(parts[0]) + e * RP_LN2_LO)
+ENDFUNC
+
+# Stops with an error that says the input is outside what the function can use.
+FUNC rp_domain(name)
+    THROW "math: domain error in " + name
+ENDFUNC
+
+# Works out the square root.
+EXPORT FUNC rp_sqrt(x)
+    IF x < 0 THEN
+        rp_domain("sqrt")
+    ENDIF
+    IF x == 0 THEN
+        RETURN 0.0
+    ENDIF
+    LET v = FLOAT(x)
+    IF v > 1.0e300 THEN
+        RETURN 2.0 * rp_sqrt(v * 0.25)
+    ENDIF
+    LET r = v ** 0.5
+    # one extra correction step to make the square root more exact
+    LET c = 134217729.0 * r
+    LET rh = c - (c - r)
+    LET rl = r - rh
+    LET p = r * r
+    LET perr = ((rh * rh - p) + 2.0 * rh * rl) + rl * rl
+    LET resid = (v - p) - perr
+    RETURN r + resid / (2.0 * r)
+ENDFUNC
+
+# 2 divided by pi. Used to reduce angles for sin and cos.
+LET RP_INV_PIO2 = 0.6366197723675814
+
+# pi/2 split into three parts, to reduce angles exactly
+LET RP_PIO2_1 = 1.5707963267341256
+
+LET RP_PIO2_2 = 6.077100506303966e-11
+
+LET RP_PIO2_3 = 2.0222662487959506e-21
+
+# Rounds a number to the nearest whole number.
+FUNC rp_rint(y)
+    IF y >= 0 THEN
+        RETURN INT(y + 0.5)
+    ENDIF
+    RETURN INT(y - 0.5)
+ENDFUNC
+
+# Polynomial numbers for sin, cos and log
+LET RP_SIN_C = [-0.16666666666666666, 0.008333333333333333, -0.0001984126984126984, 2.7557319223985893e-06, -2.505210838544172e-08, 1.6059043836821613e-10, -7.647163731819816e-13, 2.8114572543455206e-15, -8.22063524662433e-18]
+
+LET RP_SIN_R = [RP_SIN_C[8 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8]]
+
+# Works out sin for a small angle.
+FUNC rp_sin_k(r)
+    LET z = r * r
+    LET p = 0.0
+    FOR cf IN RP_SIN_R
+        p = p * z + cf
+    ENDFOR
+    RETURN r + r * z * p
+ENDFUNC
+
+LET RP_COS_D = [0.041666666666666664, -0.001388888888888889, 2.48015873015873e-05, -2.755731922398589e-07, 2.08767569878681e-09, -1.1470745597729725e-11, 4.779477332387385e-14, -1.5619206968586225e-16, 4.110317623312165e-19]
+
+LET RP_COS_R = [RP_COS_D[8 - k] FOR k IN [0, 1, 2, 3, 4, 5, 6, 7, 8]]
+
+# Works out cos for a small angle.
+FUNC rp_cos_k(r)
+    LET z = r * r
+    LET q = 0.0
+    FOR cf IN RP_COS_R
+        q = q * z + cf
+    ENDFOR
+    LET hz = 0.5 * z
+    LET w = 1.0 - hz
+    RETURN w + (((1.0 - w) - hz) + z * z * q)
+ENDFUNC
+
+# sin and cos of x in [0, 2*pi] as [sin, cos]
+EXPORT FUNC rp_sincos(x)
+    LET n = rp_rint(x * RP_INV_PIO2)
+    LET fn = FLOAT(n)
+    LET r = x - fn * RP_PIO2_1
+    r = r - fn * RP_PIO2_2
+    r = r - fn * RP_PIO2_3
+    LET s = rp_sin_k(r)
+    LET c = rp_cos_k(r)
+    LET q = n % 4
+    IF q == 0 THEN
+        RETURN [s, c]
+    ELSE IF q == 1 THEN
+        RETURN [c, -s]
+    ELSE IF q == 2 THEN
+        RETURN [-s, -c]
+    ENDIF
+    RETURN [-c, s]
+ENDFUNC
+
+# Sets up the random generator state from one seed number.
+FUNC rs_init_genrand(seed)
+    LET prev = seed % 4294967296
+    LET mt = [0] * 624
+    mt[0] = prev
+    FOR i IN rs_range(624)[1:]
+        prev = (1812433253 * (prev ^ (prev // 1073741824)) + i) % 4294967296
+        mt[i] = prev
+    ENDFOR
+    RETURN mt
+ENDFUNC
+
+# Sets up the random generator state from a list of numbers.
+EXPORT FUNC rs_init_by_array(key)
+    LET mt = rs_init_genrand(19650218)
+    LET klen = LEN(key)
+    LET i = 1
+    LET j = 0
+    LET steps = 624
+    IF klen > 624 THEN
+        steps = klen
+    ENDIF
+    # prev is always the word that was stored last (the inputs of ^ are cut to 32 bits, so no % is needed here)
+    LET prev = mt[0]
+    LET v = 0
+    FOR k IN rs_range(steps)
+        v = ((mt[i] ^ ((prev ^ (prev // 1073741824)) * 1664525)) + key[j] + j) % 4294967296
+        mt[i] = v
+        prev = v
+        i = i + 1
+        j = j + 1
+        IF i >= 624 THEN
+            mt[0] = v
+            i = 1
+        ENDIF
+        IF j >= klen THEN
+            j = 0
+        ENDIF
+    ENDFOR
+    FOR k IN rs_range(623)
+        v = ((mt[i] ^ ((prev ^ (prev // 1073741824)) * 1566083941)) - i) % 4294967296
+        mt[i] = v
+        prev = v
+        i = i + 1
+        IF i >= 624 THEN
+            mt[0] = v
+            i = 1
+        ENDIF
+    ENDFOR
+    mt[0] = 2147483648
+    RETURN mt
+ENDFUNC
+
+# Says TRUE if the value is a whole number.
+EXPORT FUNC rs_is_int(x)
+    RETURN x INSTANCEOF Number AND x == INT(x)
+ENDFUNC

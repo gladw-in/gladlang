@@ -1,0 +1,16 @@
+# Random decimal numbers in a range and random true/false.
+
+IMPORT random_random FROM "./generator_state.glad"
+
+# Gives a random float between a and b.
+EXPORT FUNC random_uniform(a, b)
+    RETURN a + (b - a) * random_random()
+ENDFUNC
+
+# Gives TRUE with chance p, otherwise FALSE.
+EXPORT FUNC random_bool(p)
+    IF random_random() < p THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC

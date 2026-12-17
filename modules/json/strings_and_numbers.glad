@@ -1,0 +1,209 @@
+# Reads JSON text values and numbers, and skips spaces.
+
+IMPORT JP_HEX_LOWER, JP_HEX_UPPER FROM "./constants.glad"
+IMPORT jp_fail FROM "./errors.glad"
+
+# Skips spaces, tabs and new lines.
+EXPORT FUNC jp_ws(st)
+    LET s = st["s"]
+    LET n = st["n"]
+    LET i = st["i"]
+    IF i < n AND s[i] > " " THEN
+        RETURN NULL
+    ENDIF
+    WHILE i < n AND (s[i] == " " OR s[i] == "\n" OR s[i] == "\t" OR s[i] == "\r")
+        i = i + 1
+    ENDWHILE
+    st["i"] = i
+ENDFUNC
+
+# Gives the number for one hex digit, or -1 if it is not a hex digit.
+FUNC jp_hexval(ch)
+    LET i = 0
+    WHILE i < 16
+        IF JP_HEX_LOWER[i] == ch OR JP_HEX_UPPER[i] == ch THEN
+            RETURN i
+        ENDIF
+        i = i + 1
+    ENDWHILE
+    RETURN -1
+ENDFUNC
+
+# Reads 4 hex digits (used for \uXXXX) and gives the number.
+FUNC jp_hex4(st, pos)
+    IF pos + 4 > st["n"] THEN
+        st["i"] = pos - 1
+        jp_fail(st, "Invalid \\uXXXX escape")
+    ENDIF
+    LET code = 0
+    LET k = 0
+    WHILE k < 4
+        LET d = jp_hexval(st["s"][pos + k])
+        IF d < 0 THEN
+            st["i"] = pos - 1
+            jp_fail(st, "Invalid \\uXXXX escape")
+        ENDIF
+        code = code * 16 + d
+        k = k + 1
+    ENDWHILE
+    RETURN code
+ENDFUNC
+
+# Reads a JSON string, including escapes like \n and \uXXXX.
+EXPORT FUNC jp_string(st)
+    LET s = st["s"]
+    LET n = st["n"]
+    LET start = st["i"]
+    LET j = start + 1
+    FOR ch IN s[j:]
+        IF ch > "\"" THEN
+            IF ch == "\\" THEN
+                BREAK
+            ENDIF
+        ELSE IF ch == "\"" THEN
+            st["i"] = j + 1
+            RETURN s[start + 1:j]
+        ELSE IF ch < " " THEN
+            BREAK
+        ENDIF
+        j = j + 1
+    ENDFOR
+    j = start + 1
+    LET run = j
+    LET out = ""
+    WHILE TRUE
+        IF j >= n THEN
+            st["i"] = start
+            jp_fail(st, "Unterminated string starting at")
+        ENDIF
+        LET ch = s[j]
+        IF ch == "\"" THEN
+            st["i"] = j + 1
+            RETURN out + s[run:j]
+        ELSE IF ch == "\\" THEN
+            out = out + s[run:j]
+            IF j + 1 >= n THEN
+                st["i"] = start
+                jp_fail(st, "Unterminated string starting at")
+            ENDIF
+            LET e = s[j + 1]
+            IF e == "u" THEN
+                LET code = jp_hex4(st, j + 2)
+                IF code >= 55296 AND code <= 56319 THEN
+                    IF j + 7 < n AND s[j + 6] == "\\" AND s[j + 7] == "u" THEN
+                        LET low = jp_hex4(st, j + 8)
+                        IF low >= 56320 AND low <= 57343 THEN
+                            code = 65536 + (code - 55296) * 1024 + (low - 56320)
+                            j = j + 6
+                        ELSE
+                            st["i"] = j
+                            jp_fail(st, "Unpaired surrogate in \\u escape")
+                        ENDIF
+                    ELSE
+                        st["i"] = j
+                        jp_fail(st, "Unpaired surrogate in \\u escape")
+                    ENDIF
+                ELSE IF code >= 56320 AND code <= 57343 THEN
+                    st["i"] = j
+                    jp_fail(st, "Unpaired surrogate in \\u escape")
+                ENDIF
+                out = out + UNICODE(code)
+                j = j + 6
+            ELSE
+                IF e == "\"" THEN
+                    out = out + "\""
+                ELSE IF e == "\\" THEN
+                    out = out + "\\"
+                ELSE IF e == "/" THEN
+                    out = out + "/"
+                ELSE IF e == "b" THEN
+                    out = out + "\u0008"
+                ELSE IF e == "f" THEN
+                    out = out + "\u000c"
+                ELSE IF e == "n" THEN
+                    out = out + "\n"
+                ELSE IF e == "r" THEN
+                    out = out + "\r"
+                ELSE IF e == "t" THEN
+                    out = out + "\t"
+                ELSE
+                    st["i"] = j
+                    jp_fail(st, "Invalid \\escape")
+                ENDIF
+                j = j + 2
+            ENDIF
+            run = j
+        ELSE IF ch < " " THEN
+            st["i"] = j
+            jp_fail(st, "Invalid control character at")
+        ELSE
+            j = j + 1
+        ENDIF
+    ENDWHILE
+ENDFUNC
+
+# Says TRUE if the character is 0 to 9.
+EXPORT FUNC jp_is_digit(ch)
+    RETURN ch >= "0" AND ch <= "9"
+ENDFUNC
+
+# Reads a JSON number.
+EXPORT FUNC jp_number(st)
+    LET s = st["s"]
+    LET n = st["n"]
+    LET start = st["i"]
+    LET j = start
+    IF s[j] == "-" THEN
+        j = j + 1
+    ENDIF
+    IF j >= n OR (s[j] < "0" OR s[j] > "9") THEN
+        st["i"] = start
+        jp_fail(st, "Expecting value")
+    ENDIF
+    IF s[j] == "0" THEN
+        j = j + 1
+    ELSE
+        WHILE j < n AND (s[j] >= "0" AND s[j] <= "9")
+            j = j + 1
+        ENDWHILE
+    ENDIF
+    LET is_float = FALSE
+    IF j + 1 < n AND s[j] == "." AND (s[j + 1] >= "0" AND s[j + 1] <= "9") THEN
+        is_float = TRUE
+        j = j + 1
+        WHILE j < n AND (s[j] >= "0" AND s[j] <= "9")
+            j = j + 1
+        ENDWHILE
+    ENDIF
+    IF j < n AND (s[j] == "e" OR s[j] == "E") THEN
+        LET k = j + 1
+        IF k < n AND (s[k] == "+" OR s[k] == "-") THEN
+            k = k + 1
+        ENDIF
+        IF k < n AND (s[k] >= "0" AND s[k] <= "9") THEN
+            WHILE k < n AND (s[k] >= "0" AND s[k] <= "9")
+                k = k + 1
+            ENDWHILE
+            is_float = TRUE
+            j = k
+        ENDIF
+    ENDIF
+    LET text = s[start:j]
+    st["i"] = j
+    LET value = 0
+    LET failed = FALSE
+    TRY
+        IF is_float THEN
+            value = FLOAT(text)
+        ELSE
+            value = INT(text)
+        ENDIF
+    CATCH err
+        failed = TRUE
+    ENDTRY
+    IF failed THEN
+        st["i"] = start
+        jp_fail(st, "Number out of range")
+    ENDIF
+    RETURN value
+ENDFUNC

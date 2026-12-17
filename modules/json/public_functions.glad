@@ -1,0 +1,65 @@
+# The main JSON functions (parse, stringify, pretty print, load and save files).
+
+IMPORT jp_fail FROM "./errors.glad"
+IMPORT jp_ws FROM "./strings_and_numbers.glad"
+IMPORT jp_value FROM "./values.glad"
+IMPORT jp_encode FROM "./writer.glad"
+
+# Turns JSON text into a value (list, dictionary, number, text, and so on).
+EXPORT FUNC json_parse(text)
+    LET st = {"s": text, "n": LEN(text), "i": 0}
+    IF (text INSTANCEOF List) AND LEN(text) > 0 THEN
+        LET probe = text[0] == " "
+    ENDIF
+    jp_ws(st)
+    LET value = jp_value(st, 0)
+    jp_ws(st)
+    IF st["i"] != st["n"] THEN
+        jp_fail(st, "Extra data")
+    ENDIF
+    RETURN value
+ENDFUNC
+
+# Says TRUE if the text is valid JSON.
+EXPORT FUNC json_is_valid(text)
+    TRY
+        json_parse(text)
+        RETURN TRUE
+    CATCH err
+        RETURN FALSE
+    ENDTRY
+ENDFUNC
+
+# Turns a value into short JSON text on one line.
+EXPORT FUNC json_stringify(value)
+    RETURN jp_encode(value, -1, FALSE, 0)
+ENDFUNC
+
+# Turns a value into JSON text with indent so it is easy to read.
+EXPORT FUNC json_pretty(value, indent)
+    RETURN jp_encode(value, indent, FALSE, 0)
+ENDFUNC
+
+# Turns a value into JSON text. You choose the indent and if keys are sorted.
+EXPORT FUNC json_stringify_ex(value, indent, sort_keys)
+    RETURN jp_encode(value, indent, sort_keys, 0)
+ENDFUNC
+
+# Changes a value to TRUE or FALSE.
+EXPORT FUNC json_bool(x)
+    IF x THEN
+        RETURN TRUE
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Reads a UTF-8 JSON file and parses it. Needs file access.
+EXPORT FUNC json_load_file(path)
+    RETURN json_parse(READ_FILE(path))
+ENDFUNC
+
+# Writes the value to a file as JSON (indent < 0 means short text). Needs file access.
+EXPORT FUNC json_save_file(path, value, indent)
+    WRITE_FILE(path, jp_encode(value, indent, FALSE, 0))
+    RETURN NULL
+ENDFUNC

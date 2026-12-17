@@ -1,0 +1,91 @@
+# Runs tests and shows the pass/fail summary.
+
+IMPORT TM_STATE, tm_push, tm_need_fn FROM "./state.glad"
+
+# Turns quiet mode on or off. In quiet mode, less is printed.
+EXPORT FUNC test_set_quiet(flag)
+    TM_STATE["quiet"] = flag
+    RETURN NULL
+ENDFUNC
+
+# Sets all test counts back to zero.
+EXPORT FUNC test_reset()
+    TM_STATE["passed"] = 0
+    TM_STATE["failed"] = 0
+    TM_STATE["failures"] = []
+    RETURN NULL
+ENDFUNC
+
+# Gives the test counts (passed, failed, and so on).
+EXPORT FUNC test_stats()
+    LET copy = []
+    FOR f IN TM_STATE["failures"]
+        INSERT(copy, LEN(copy), [f[0], f[1]])
+    ENDFOR
+    RETURN {"passed": TM_STATE["passed"], "failed": TM_STATE["failed"], "failures": copy}
+ENDFUNC
+
+# Runs one test function and records if it passed or failed.
+EXPORT FUNC test_run(name, fn)
+    tm_need_fn(fn, "run")
+    LET failed = FALSE
+    LET message = ""
+    TRY
+        APPLY(fn, [])
+    CATCH err
+        failed = TRUE
+        message = STR(err)
+    ENDTRY
+    IF NOT failed THEN
+        TM_STATE["passed"] = TM_STATE["passed"] + 1
+        IF NOT TM_STATE["quiet"] THEN
+            PRINTLN "PASS   " + name
+        ENDIF
+        RETURN TRUE
+    ENDIF
+    TM_STATE["failed"] = TM_STATE["failed"] + 1
+    tm_push(TM_STATE["failures"], [name, message])
+    IF LEN(message) >= 16 AND message[0:16] == "AssertionError: " THEN
+        PRINTLN "FAIL   " + name
+        PRINTLN "       " + message[16:]
+    ELSE
+        PRINTLN "ERROR  " + name
+        PRINTLN "       " + message
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+# Prints how many tests passed and failed, and the failure messages.
+EXPORT FUNC test_summary()
+    LET total = TM_STATE["passed"] + TM_STATE["failed"]
+    PRINTLN "----------------------------------------"
+    IF TM_STATE["failed"] == 0 THEN
+        PRINTLN "All " + STR(total) + " tests passed"
+    ELSE
+        PRINTLN STR(TM_STATE["passed"]) + " passed, " + STR(TM_STATE["failed"]) + " failed (of " + STR(total) + ")"
+        FOR f IN TM_STATE["failures"]
+            PRINTLN "  - " + f[0]
+        ENDFOR
+    ENDIF
+    RETURN TM_STATE["failed"]
+ENDFUNC
+
+# runs every test of a dict (name -> function), then prints the summary
+EXPORT FUNC test_run_all(tests)
+    IF NOT (tests INSTANCEOF Dict) THEN
+        THROW "testing: run_all needs a dict of name -> function"
+    ENDIF
+    FOR name IN tests
+        test_run(name, tests[name])
+    ENDFOR
+    RETURN test_summary()
+ENDFUNC
+
+# Prints the summary and ends the program with an exit code (0 if all passed).
+EXPORT FUNC test_finish()
+    LET failed = test_summary()
+    IF failed > 0 THEN
+        EXIT(1)
+    ENDIF
+    EXIT(0)
+ENDFUNC

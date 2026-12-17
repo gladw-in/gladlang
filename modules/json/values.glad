@@ -1,0 +1,106 @@
+# Reads JSON arrays, objects and any other value.
+
+IMPORT JP_MAX_DEPTH FROM "./constants.glad"
+IMPORT jp_fail FROM "./errors.glad"
+IMPORT jp_ws, jp_string, jp_is_digit, jp_number FROM "./strings_and_numbers.glad"
+
+# Reads a JSON array like [1, 2, 3].
+FUNC jp_array(st, depth)
+    IF depth >= JP_MAX_DEPTH THEN
+        jp_fail(st, "Nesting too deep")
+    ENDIF
+    st["i"] = st["i"] + 1
+    LET items = []
+    jp_ws(st)
+    IF st["i"] < st["n"] AND st["s"][st["i"]] == "]" THEN
+        st["i"] = st["i"] + 1
+        RETURN items
+    ENDIF
+    WHILE TRUE
+        jp_ws(st)
+        INSERT(items, LEN(items), jp_value(st, depth + 1))
+        jp_ws(st)
+        IF st["i"] >= st["n"] THEN
+            jp_fail(st, "Expecting ',' delimiter")
+        ENDIF
+        LET c = st["s"][st["i"]]
+        IF c == "," THEN
+            st["i"] = st["i"] + 1
+        ELSE IF c == "]" THEN
+            st["i"] = st["i"] + 1
+            RETURN items
+        ELSE
+            jp_fail(st, "Expecting ',' delimiter")
+        ENDIF
+    ENDWHILE
+ENDFUNC
+
+# Reads a JSON object like {"a": 1}.
+FUNC jp_object(st, depth)
+    IF depth >= JP_MAX_DEPTH THEN
+        jp_fail(st, "Nesting too deep")
+    ENDIF
+    st["i"] = st["i"] + 1
+    LET obj = {}
+    jp_ws(st)
+    IF st["i"] < st["n"] AND st["s"][st["i"]] == "}" THEN
+        st["i"] = st["i"] + 1
+        RETURN obj
+    ENDIF
+    WHILE TRUE
+        jp_ws(st)
+        IF st["i"] >= st["n"] OR st["s"][st["i"]] != "\"" THEN
+            jp_fail(st, "Expecting property name enclosed in double quotes")
+        ENDIF
+        LET key = jp_string(st)
+        jp_ws(st)
+        IF st["i"] >= st["n"] OR st["s"][st["i"]] != ":" THEN
+            jp_fail(st, "Expecting ':' delimiter")
+        ENDIF
+        st["i"] = st["i"] + 1
+        jp_ws(st)
+        obj[key] = jp_value(st, depth + 1)
+        jp_ws(st)
+        IF st["i"] >= st["n"] THEN
+            jp_fail(st, "Expecting ',' delimiter")
+        ENDIF
+        LET c = st["s"][st["i"]]
+        IF c == "," THEN
+            st["i"] = st["i"] + 1
+        ELSE IF c == "}" THEN
+            st["i"] = st["i"] + 1
+            RETURN obj
+        ELSE
+            jp_fail(st, "Expecting ',' delimiter")
+        ENDIF
+    ENDWHILE
+ENDFUNC
+
+# Reads any one JSON value (string, number, array, object, TRUE, FALSE or null).
+EXPORT FUNC jp_value(st, depth)
+    IF st["i"] >= st["n"] THEN
+        jp_fail(st, "Expecting value")
+    ENDIF
+    LET s = st["s"]
+    LET i = st["i"]
+    LET c = s[i]
+    IF c == "\"" THEN
+        RETURN jp_string(st)
+    ELSE IF c == "{" THEN
+        RETURN jp_object(st, depth)
+    ELSE IF c == "[" THEN
+        RETURN jp_array(st, depth)
+    ELSE IF c == "t" AND s[i:i + 4] == "true" THEN
+        st["i"] = i + 4
+        RETURN TRUE
+    ELSE IF c == "f" AND s[i:i + 5] == "false" THEN
+        st["i"] = i + 5
+        RETURN FALSE
+    ELSE IF c == "n" AND s[i:i + 4] == "null" THEN
+        st["i"] = i + 4
+        RETURN NULL
+    ELSE IF c == "-" OR jp_is_digit(c) THEN
+        RETURN jp_number(st)
+    ENDIF
+    jp_fail(st, "Expecting value")
+ENDFUNC

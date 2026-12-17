@@ -1,0 +1,16 @@
+# Helper that counts how many bits a number needs.
+
+IMPORT RS_BITS8 FROM "./generator_state.glad"
+
+# Gives how many bits are needed to write the number n.
+EXPORT FUNC rs_bit_length(n)
+    IF n < 256 THEN
+        RETURN RS_BITS8[INT(n)]
+    ENDIF
+    # the number of decimal digits gives a bit length that is at most 3 too small; then go up step by step
+    LET b = INT((LEN(STR(INT(n))) - 1) * 3.3219280948873623)
+    WHILE n >= 2 ** b
+        b = b + 1
+    ENDWHILE
+    RETURN b
+ENDFUNC

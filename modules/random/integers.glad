@@ -1,0 +1,87 @@
+# Random whole numbers (randint, randrange, random bits).
+
+IMPORT rs_range, rs_is_int FROM "./math_helpers.glad"
+IMPORT rs_next32 FROM "./generator_state.glad"
+IMPORT rs_bit_length FROM "./mersenne_twister.glad"
+
+# Gives a random whole number with k random bits.
+EXPORT FUNC random_getrandbits(k)
+    IF NOT rs_is_int(k) OR k < 0 THEN
+        THROW "random: number of bits must be a non-negative integer"
+    ENDIF
+    IF k == 0 THEN
+        RETURN 0
+    ENDIF
+    IF k == 32 THEN
+        RETURN rs_next32()
+    ENDIF
+    IF k < 32 THEN
+        RETURN rs_next32() >> (32 - k)
+    ENDIF
+    LET result = 0
+    LET weight = 1
+    LET remaining = k
+    FOR i IN rs_range((k - 1) // 32 + 1)
+        LET r = rs_next32()
+        IF remaining < 32 THEN
+            r = r >> (32 - remaining)
+        ENDIF
+        result = result + r * weight
+        weight = weight * 4294967296
+        remaining = remaining - 32
+    ENDFOR
+    RETURN result
+ENDFUNC
+
+# Gives a random whole number from 0 up to n - 1.
+EXPORT FUNC random_randbelow(n)
+    IF NOT rs_is_int(n) OR n <= 0 THEN
+        THROW "random: randbelow needs a positive integer"
+    ENDIF
+    LET k = rs_bit_length(n)
+    IF k < 32 THEN
+        # (a shift by 0 would turn a 32-bit value into a signed one, so k == 32 uses the general way)
+        LET sh = 32 - k
+        LET r = rs_next32() >> sh
+        WHILE r >= n
+            r = rs_next32() >> sh
+        ENDWHILE
+        RETURN r
+    ENDIF
+    LET r = random_getrandbits(k)
+    WHILE r >= n
+        r = random_getrandbits(k)
+    ENDWHILE
+    RETURN r
+ENDFUNC
+
+# Gives a random whole number from start up to stop (not included), with a step.
+EXPORT FUNC random_randrange(start, stop, step)
+    IF NOT rs_is_int(start) OR NOT rs_is_int(stop) OR NOT rs_is_int(step) THEN
+        THROW "random: randrange needs integers"
+    ENDIF
+    LET width = stop - start
+    IF step == 1 THEN
+        IF width > 0 THEN
+            RETURN start + random_randbelow(width)
+        ENDIF
+        THROW "random: empty range for randrange()"
+    ENDIF
+    LET n = 0
+    IF step > 0 THEN
+        n = (width + step - 1) // step
+    ELSE IF step < 0 THEN
+        n = (width + step + 1) // step
+    ELSE
+        THROW "random: zero step for randrange()"
+    ENDIF
+    IF n <= 0 THEN
+        THROW "random: empty range for randrange()"
+    ENDIF
+    RETURN start + step * random_randbelow(n)
+ENDFUNC
+
+# Gives a random whole number from a to b (b is included).
+EXPORT FUNC random_randint(a, b)
+    RETURN random_randrange(a, b + 1, 1)
+ENDFUNC

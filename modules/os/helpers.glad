@@ -1,0 +1,27 @@
+# Small checks and helpers shared by the other os files.
+
+
+# Stops the program and shows an error message that starts with "os:".
+EXPORT FUNC os_fail(msg)
+    THROW "os: " + msg
+ENDFUNC
+
+# Checks that the path is text and not empty. Gives an error if not.
+FUNC os_need(p, name)
+    IF NOT (p INSTANCEOF String) OR LEN(p) == 0 THEN
+        os_fail(name + " needs a path (text that is not empty)")
+    ENDIF
+ENDFUNC
+
+# Adds one item to the end of a list.
+FUNC os_push(l, x)
+    INSERT(l, LEN(l), x)
+ENDFUNC
+
+# Joins two path parts with one "/" between them.
+EXPORT FUNC os_join(a, b)
+    IF a == "" OR a[LEN(a) - 1] == "/" THEN
+        RETURN a + b
+    ENDIF
+    RETURN a + "/" + b
+ENDFUNC

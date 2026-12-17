@@ -1,0 +1,32 @@
+#  json.glad - JSON reader and writer, written in GladLang
+#
+#  Uses      Only the existing language features. The built-ins it uses are UNICODE
+#            (code number <-> character), ISNAN / ISINFINITY, and, only for the two
+#            file helpers, READ_FILE / WRITE_FILE.
+#
+#  Matching types (JSON <-> GladLang)
+#    object  <-> dict (the order is kept; if a key is repeated, the last one wins)
+#    array   <-> list
+#    string  <-> string
+#    number  <-> number (a whole number if there is no fraction or exponent, else a float)
+#    true / false <-> the values TRUE / FALSE
+#    null    <-> NULL
+#
+#  Functions
+#    json_parse(text)                       -> value   (throws if the JSON is bad)
+#    json_is_valid(text)                    -> TRUE or FALSE
+#    json_stringify(value)                  -> short text  {"a":[1,2]}
+#    json_pretty(value, indent)             -> text with indent (indent = number of spaces)
+#    json_stringify_ex(value, indent, sort_keys)
+#                                           indent < 0 means short text
+#    json_bool(x)                           -> TRUE or FALSE from the truth of x
+#    json_load_file(path)                   -> value   (READ_FILE + json_parse)
+#    json_save_file(path, value, indent)    -> NULL    (json_stringify_ex + WRITE_FILE,
+#                                              indent < 0 means short text)
+#                                              The file helpers need file access
+#                                              (GLADLANG_FILE_ACCESS=1).
+
+
+
+IMPORT json_parse, json_is_valid, json_stringify, json_pretty, json_stringify_ex, json_bool, json_load_file, json_save_file FROM "./public_functions.glad"
+EXPORT json_parse, json_is_valid, json_stringify, json_pretty, json_stringify_ex, json_bool, json_load_file, json_save_file

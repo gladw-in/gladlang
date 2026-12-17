@@ -1,0 +1,167 @@
+# The assert functions (equal, true, null, contains, throws and more).
+
+IMPORT tm_eq, tm_show, tm_contains, tm_is_null, tm_need_fn, tm_raise FROM "./state.glad"
+
+# Makes the test fail right now with your message.
+EXPORT FUNC test_fail(msg)
+    IF msg INSTANCEOF String AND LEN(msg) > 0 THEN
+        THROW "AssertionError: " + msg
+    ENDIF
+    THROW "AssertionError: test failed"
+ENDFUNC
+
+# Passes if the condition is true. Fails if not.
+EXPORT FUNC test_assert(condition, msg)
+    IF NOT condition THEN
+        tm_raise(msg, "condition is not true")
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value counts as true.
+EXPORT FUNC test_assert_true(value, msg)
+    IF NOT value THEN
+        tm_raise(msg, "expected a true value but got " + tm_show(value))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value counts as false.
+EXPORT FUNC test_assert_false(value, msg)
+    IF value THEN
+        tm_raise(msg, "expected a false value but got " + tm_show(value))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value is NULL.
+EXPORT FUNC test_assert_null(value, msg)
+    IF NOT tm_is_null(value) THEN
+        tm_raise(msg, "expected NULL but got " + tm_show(value))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value is not NULL.
+EXPORT FUNC test_assert_not_null(value, msg)
+    IF tm_is_null(value) THEN
+        tm_raise(msg, "expected a value but got NULL")
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the actual value equals the expected value.
+EXPORT FUNC test_assert_equal(actual, expected, msg)
+    IF NOT tm_eq(actual, expected) THEN
+        tm_raise(msg, "expected " + tm_show(expected) + " but got " + tm_show(actual))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the two values are different.
+EXPORT FUNC test_assert_not_equal(a, b, msg)
+    IF tm_eq(a, b) THEN
+        tm_raise(msg, "expected different values but both are " + tm_show(a))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# TRUE when |actual - expected| is not more than tolerance
+EXPORT FUNC test_assert_close(actual, expected, tolerance, msg)
+    IF NOT (actual INSTANCEOF Number) OR NOT (expected INSTANCEOF Number) OR NOT (tolerance INSTANCEOF Number) THEN
+        tm_raise(msg, "assert_close needs numbers")
+    ENDIF
+    LET diff = actual - expected
+    IF diff < 0 THEN
+        diff = -diff
+    ENDIF
+    IF diff > tolerance THEN
+        tm_raise(msg, "expected " + tm_show(actual) + " to be within " + STR(tolerance) + " of " + tm_show(expected))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the text contains the part, or the list has it as an item.
+EXPORT FUNC test_assert_contains(whole, part, msg)
+    LET found = FALSE
+    IF whole INSTANCEOF String THEN
+        IF NOT (part INSTANCEOF String) THEN
+            tm_raise(msg, "a text can only contain text")
+        ENDIF
+        found = tm_contains(whole, part)
+    ELSE IF whole INSTANCEOF List THEN
+        FOR x IN whole
+            IF tm_eq(x, part) THEN
+                found = TRUE
+            ENDIF
+        ENDFOR
+    ELSE
+        tm_raise(msg, "assert_contains needs a text or a list")
+    ENDIF
+    IF NOT found THEN
+        tm_raise(msg, tm_show(whole) + " does not contain " + tm_show(part))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value has the length n.
+EXPORT FUNC test_assert_length(value, n, msg)
+    LET size = -1
+    TRY
+        size = LEN(value)
+    CATCH err
+        tm_raise(msg, "the value has no length: " + tm_show(value))
+    ENDTRY
+    IF size != n THEN
+        tm_raise(msg, "expected length " + STR(n) + " but got " + STR(size))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# Passes if the value has the type with the given name.
+EXPORT FUNC test_assert_type(value, type_name, msg)
+    LET ok = FALSE
+    IF type_name == "String" THEN
+        ok = value INSTANCEOF String
+    ELSE IF type_name == "Number" THEN
+        ok = value INSTANCEOF Number
+    ELSE IF type_name == "List" THEN
+        ok = value INSTANCEOF List
+    ELSE IF type_name == "Dict" THEN
+        ok = value INSTANCEOF Dict
+    ELSE IF type_name == "Function" THEN
+        ok = value INSTANCEOF Function
+    ELSE
+        tm_raise(msg, "assert_type does not know the type " + tm_show(type_name))
+    ENDIF
+    IF NOT ok THEN
+        tm_raise(msg, "expected a " + type_name + " but got " + tm_show(value))
+    ENDIF
+    RETURN TRUE
+ENDFUNC
+
+# calls fn with the arguments in the list args; gives back what it threw
+EXPORT FUNC test_assert_throws(fn, args)
+    tm_need_fn(fn, "assert_throws")
+    LET threw = FALSE
+    LET message = ""
+    TRY
+        APPLY(fn, args)
+    CATCH err
+        threw = TRUE
+        message = err
+    ENDTRY
+    IF NOT threw THEN
+        THROW "AssertionError: expected an error but nothing was thrown"
+    ENDIF
+    RETURN message
+ENDFUNC
+
+# Passes if the function gives an error and the error message has the given text.
+EXPORT FUNC test_assert_throws_with(fn, args, part)
+    LET message = test_assert_throws(fn, args)
+    IF NOT (message INSTANCEOF String) OR NOT tm_contains(message, part) THEN
+        THROW "AssertionError: expected an error containing " + tm_show(part) + " but got " + tm_show(message)
+    ENDIF
+    RETURN message
+ENDFUNC

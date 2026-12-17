@@ -1,0 +1,19 @@
+# Stops with a JSON error that tells where the problem is.
+
+
+# Stops with a JSON error message that tells where the problem is.
+EXPORT FUNC jp_fail(st, msg)
+    LET s = st["s"]
+    LET pos = st["i"]
+    LET line = 1
+    LET last_nl = -1
+    LET k = 0
+    WHILE k < pos AND k < LEN(s)
+        IF s[k] == "\n" THEN
+            line = line + 1
+            last_nl = k
+        ENDIF
+        k = k + 1
+    ENDWHILE
+    THROW "json: " + msg + ": line " + STR(line) + " column " + STR(pos - last_nl) + " (char " + STR(pos) + ")"
+ENDFUNC

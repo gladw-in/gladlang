@@ -1,0 +1,27 @@
+# Safer random functions that use the system random source.
+
+IMPORT rs_is_int FROM "./math_helpers.glad"
+
+# Gives a random float from 0 to 1 using the system (not seeded).
+EXPORT FUNC random_system_random()
+    RETURN RANDOM_FLOAT()
+ENDFUNC
+
+# Gives a random whole number from a to b using the system (not seeded).
+EXPORT FUNC random_system_randint(a, b)
+    IF NOT rs_is_int(a) OR NOT rs_is_int(b) THEN
+        THROW "random: system_randint needs integers"
+    ENDIF
+    IF a > b THEN
+        THROW "random: empty range for system_randint"
+    ENDIF
+    RETURN RANDOM_RANGE(a, b + 1)
+ENDFUNC
+
+# Picks one random item using the system (not seeded).
+EXPORT FUNC random_system_choice(seq)
+    IF LEN(seq) == 0 THEN
+        THROW "random: cannot choose from an empty sequence"
+    ENDIF
+    RETURN seq[RANDOM_RANGE(0, LEN(seq))]
+ENDFUNC

@@ -1,0 +1,48 @@
+#  random.glad - a random number library that you can seed, written in GladLang
+#
+#  Uses      Only the existing language features. The built-ins it uses are TIME_NANOS,
+#            RANDOM and RANDOM_FLOAT (once, to seed by itself) and, only for the
+#            random_system_* functions, RANDOM_RANGE, RANDOM_FLOAT and RANDOM.
+#  Notes     It works the same way every time: the Mersenne Twister (MT19937) and
+#            every method below follow the standard reference algorithms, so
+#            random_seed(42)  followed by the same calls always gives the same numbers.
+#
+#  Seeding     random_seed(n)  random_seed_auto()  random_getstate()  random_setstate(s)
+#  Numbers     random_random()            float in [0, 1)
+#              random_uniform(a, b)       float in [a, b]
+#              random_getrandbits(k)      whole number with k random bits (any size)
+#              random_randbelow(n)        whole number in [0, n)
+#              random_randrange(start, stop, step)   random_randint(a, b)  (b is included)
+#              random_bool(p)             TRUE with chance p
+#  Sequences   random_choice(seq)         random_choices(seq, k, weights)
+#              random_shuffle(list)       changes the list and also gives it back
+#              random_shuffled(list)      a mixed copy
+#              random_sample(seq, k)      k different items, as a list
+#  Distributions  random_gauss(mu, sigma)  random_normalvariate(mu, sigma)
+#              random_expovariate(lambd)   random_triangular(low, high, mode)
+#              random_paretovariate(alpha) random_weibullvariate(alpha, beta)
+#  Bytes       random_randbytes(n)        list of n random bytes (0..255)
+#  System      random_system_random()   random_system_randint(a, b)   (b is included)
+#              random_system_choice(seq)  -- these cannot be seeded: they take numbers from the
+#              interpreter's secure RANDOM / RANDOM_RANGE / RANDOM_FLOAT, like
+#              a system random generator
+
+
+
+IMPORT random_seed, random_seed_auto, random_getstate, random_setstate, random_random, random_gauss FROM "./generator_state.glad"
+EXPORT random_seed, random_seed_auto, random_getstate, random_setstate, random_random, random_gauss
+
+IMPORT random_getrandbits, random_randbelow, random_randrange, random_randint FROM "./integers.glad"
+EXPORT random_getrandbits, random_randbelow, random_randrange, random_randint
+
+IMPORT random_uniform, random_bool FROM "./floats.glad"
+EXPORT random_uniform, random_bool
+
+IMPORT random_choice, random_shuffle, random_shuffled, random_choices, random_sample FROM "./sequences.glad"
+EXPORT random_choice, random_shuffle, random_shuffled, random_choices, random_sample
+
+IMPORT random_normalvariate, random_expovariate, random_triangular, random_randbytes, random_paretovariate, random_weibullvariate FROM "./distributions.glad"
+EXPORT random_normalvariate, random_expovariate, random_triangular, random_randbytes, random_paretovariate, random_weibullvariate
+
+IMPORT random_system_random, random_system_randint, random_system_choice FROM "./secure_versions.glad"
+EXPORT random_system_random, random_system_randint, random_system_choice
