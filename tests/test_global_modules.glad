@@ -1,0 +1,79 @@
+# ============================================================
+#  Global modules: the libraries that ship with GladLang can be
+#  imported by bare file name from any script, with no path.
+# ============================================================
+
+PRINTLN "============================================"
+PRINTLN "  Testing Global Modules"
+PRINTLN "============================================"
+PRINTLN ""
+
+PRINTLN "--- 1. Namespace import of a shipped module ---"
+IMPORT * AS math FROM "math.glad"
+PRINTLN "math.MATH_PI = " + math.MATH_PI
+PRINTLN "math.math_max(3, 9) = " + math.math_max(3, 9)
+PRINTLN "math.math_gcd(12, 18) = " + math.math_gcd(12, 18)
+PRINTLN ""
+
+PRINTLN "--- 2. Named and aliased imports ---"
+IMPORT json_parse, json_stringify AS to_json FROM "json.glad"
+PRINTLN to_json(json_parse("[1, 2, {\"a\": 3}]"))
+PRINTLN ""
+
+PRINTLN "--- 3. Ten of the shipped modules load here (the other eight are covered by test_stdlib_modules) ---"
+IMPORT * AS complex FROM "complex.glad"
+IMPORT * AS crypto FROM "crypto.glad"
+IMPORT * AS decimal FROM "decimal.glad"
+IMPORT * AS fraction FROM "fraction.glad"
+IMPORT * AS glob FROM "glob.glad"
+IMPORT * AS linalg FROM "linalg.glad"
+IMPORT * AS random FROM "random.glad"
+IMPORT * AS regex FROM "regex.glad"
+PRINTLN "complex: " + complex.cx_str(complex.cx_add(complex.cx(1, 2), complex.cx(3, 4)))
+PRINTLN "crypto: " + crypto.crypto_hex_encode(crypto.crypto_text_to_bytes("hi"))
+PRINTLN "decimal: " + decimal.dec_str(decimal.dec_add(decimal.dec("0.1"), decimal.dec("0.2")))
+PRINTLN "fraction: " + fraction.frac_str(fraction.frac_add(fraction.frac(1, 2), fraction.frac(1, 3)))
+PRINTLN "glob: " + glob.glob_match("*.glad", "main.glad")
+PRINTLN "linalg: " + STR(linalg.la_identity(2))
+random.random_seed(7)
+LET roll = random.random_randint(1, 6)
+PRINTLN "random: " + (roll >= 1 AND roll <= 6)
+PRINTLN "regex: " + regex.re_replace(regex.re_compile("[0-9]+"), "a1b22c333", "#")
+PRINTLN ""
+
+PRINTLN "--- 4. Repeated import is served from cache ---"
+IMPORT MATH_PI AS Pi2 FROM "math.glad"
+PRINTLN "Pi2 = " + Pi2
+PRINTLN "same module value: " + (math.MATH_PI == Pi2)
+PRINTLN ""
+
+PRINTLN "--- 5. Local modules still work next to global ones ---"
+IMPORT * AS local_math FROM "./modules/math_module.glad"
+PRINTLN "local PI = " + local_math.PI
+PRINTLN ""
+
+PRINTLN "--- 6. Unknown global modules are reported as not found ---"
+TRY
+    IMPORT x FROM "no_such_global_module.glad"
+    PRINTLN "FAIL: a missing module was accepted"
+CATCH e
+    PRINTLN "PASS: missing module -> " + e
+ENDTRY
+
+PRINTLN ""
+PRINTLN "--- 7. Relative paths never reach the global folder ---"
+TRY
+    IMPORT * AS nope FROM "./math.glad"
+    PRINTLN "FAIL: a relative path found a global module"
+CATCH e
+    PRINTLN "PASS: relative path -> " + e[0:17]
+ENDTRY
+
+PRINTLN ""
+PRINTLN "--- 8. Globals cannot be used to leave the module root ---"
+TRY
+    IMPORT * AS nope FROM "x/../../math.glad"
+    PRINTLN "FAIL: an escaping path was accepted"
+CATCH e
+    PRINTLN "PASS: escaping path -> " + e
+ENDTRY

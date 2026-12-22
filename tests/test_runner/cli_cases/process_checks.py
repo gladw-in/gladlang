@@ -65,6 +65,41 @@ def _exit_rejects_bad_arguments():
         expect_equal(result.stdout, message, f"EXIT({argument}) message")
 
 
+def _os_exit_ends_the_program():
+    for code in (0, 3):
+        result = run_cli(
+            [f'IMPORT os_exit FROM "os.glad"\nPRINT "a"\nos_exit({code})\nPRINT "b"']
+        )
+        expect_equal(result.returncode, code, f"os_exit({code}): {result.describe()}")
+        expect_equal(result.stdout, "a", f"os_exit({code}) stops the program")
+        expect_equal(result.stderr, "", f"os_exit({code}) stderr")
+
+
+def _testing_finish_ends_the_program():
+    rule = "-" * 40
+    cases = (
+        (
+            'FUNC t()\n  test_assert(1, "m")\nENDFUNC\n'
+            'test_run("a", t)\ntest_finish()\nPRINT "after"',
+            0,
+            f"PASS   a\n{rule}\nAll 1 tests passed\n",
+        ),
+        (
+            'FUNC t()\n  test_assert(0, "m")\nENDFUNC\n'
+            'test_run("a", t)\ntest_finish()\nPRINT "after"',
+            1,
+            f"FAIL   a\n       m: condition is not true\n{rule}\n0 passed, 1 failed (of 1)\n  - a\n",
+        ),
+    )
+    for body, code, output in cases:
+        result = run_cli(
+            ['IMPORT test_assert, test_run, test_finish FROM "testing.glad"\n' + body]
+        )
+        expect_equal(result.returncode, code, f"test_finish: {result.describe()}")
+        expect_equal(result.stdout, output, f"test_finish ({code}) stdout")
+        expect_equal(result.stderr, "", f"test_finish ({code}) stderr")
+
+
 def _eprint_writes_to_stderr():
     result = run_cli(['PRINTLN "out"\nEPRINT("err")\nEPRINT(42)\nEPRINT([1, "a"])'])
     expect_equal(result.returncode, 0, f"EPRINT exit code ({result.describe()})")

@@ -20,6 +20,8 @@ math.add(100, 200) = 300
 
 --- 5. Repeated import is served from cache ---
 PI2 = 3.14159
+counting_module body ran
+marker = 42, again = 42, namespace = 42 (the body line above must appear once)
 
 --- 6. Circular imports ---
 Loading circular_a.glad
@@ -41,5 +43,5 @@ shout("hi") = hi!!!
 already_public = no alias needed
 
 ============================================
- ALL MODULE TESTS COMPLETED SUCCESSFULLY 
+ MODULE TESTS FINISHED 
 ============================================

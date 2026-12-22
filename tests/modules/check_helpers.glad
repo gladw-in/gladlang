@@ -1,0 +1,67 @@
+# Shared helpers for the test files.
+#
+# check(label, ok)     prints "PASS: label" or "FAIL: label"
+# must_raise(label, f) calls f() and prints "PASS: label -> message" when it
+#                      raises, or "FAIL: label did not raise" when it does not
+#
+# must_raise_prefix(label, f, prefix)
+#                      like must_raise, but passes only when the message starts
+#                      with prefix, and prints just that prefix. Use it where the
+#                      rest of the message is operating-system text.
+#
+# They are built on the standard testing library, so the assertion logic lives
+# in one place, but they print one line per check and keep going after a
+# failure instead of stopping at the first one.
+
+IMPORT test_assert_true, test_assert_throws FROM "testing.glad"
+
+EXPORT FUNC check(label, ok)
+    LET passed = TRUE
+    TRY
+        test_assert_true(ok, label)
+    CATCH e
+        passed = FALSE
+    ENDTRY
+
+    IF passed THEN
+        PRINTLN "PASS: " + label
+    ELSE
+        PRINTLN "FAIL: " + label
+    ENDIF
+ENDFUNC
+
+EXPORT FUNC must_raise_prefix(label, fn, prefix)
+    LET raised = FALSE
+    LET message = NULL
+    TRY
+        message = test_assert_throws(fn, [])
+        raised = TRUE
+    CATCH e
+        raised = FALSE
+    ENDTRY
+
+    IF NOT raised THEN
+        PRINTLN "FAIL: " + label + " did not raise"
+    ELSE IF message[0:LEN(prefix)] == prefix THEN
+        PRINTLN "PASS: " + label + " -> " + prefix + "..."
+    ELSE
+        PRINTLN "FAIL: " + label + " wrong message: " + message
+    ENDIF
+ENDFUNC
+
+EXPORT FUNC must_raise(label, fn)
+    LET raised = FALSE
+    LET message = NULL
+    TRY
+        message = test_assert_throws(fn, [])
+        raised = TRUE
+    CATCH e
+        raised = FALSE
+    ENDTRY
+
+    IF raised THEN
+        PRINTLN "PASS: " + label + " -> " + message
+    ELSE
+        PRINTLN "FAIL: " + label + " did not raise"
+    ENDIF
+ENDFUNC

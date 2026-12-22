@@ -1,6 +1,11 @@
 """Expected output fragments, part 4."""
 
 OUTPUT_SUBSTRINGS_4 = {
+    "test_global_modules.glad": [
+        "math.math_gcd(12, 18) = 6",
+        "regex: a#b#c#",
+        "PASS: missing module -> Module not found: 'no_such_global_module.glad'",
+    ],
     "test_module_import_errors.glad": [
         "PASS: empty path -> Import path must be a non-empty string",
         "PASS: importing twice -> Variable 'PI' is already defined",

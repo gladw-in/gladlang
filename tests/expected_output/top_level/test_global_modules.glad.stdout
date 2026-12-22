@@ -1,0 +1,37 @@
+============================================
+  Testing Global Modules
+============================================
+
+--- 1. Namespace import of a shipped module ---
+math.MATH_PI = 3.141592653589793
+math.math_max(3, 9) = 9
+math.math_gcd(12, 18) = 6
+
+--- 2. Named and aliased imports ---
+[1,2,{"a":3}]
+
+--- 3. Ten of the shipped modules load here (the other eight are covered by test_stdlib_modules) ---
+complex: (4+6j)
+crypto: 6869
+decimal: 0.3
+fraction: 5/6
+glob: 1
+linalg: [[1, 0], [0, 1]]
+random: 1
+regex: a#b#c#
+
+--- 4. Repeated import is served from cache ---
+Pi2 = 3.141592653589793
+same module value: 1
+
+--- 5. Local modules still work next to global ones ---
+local PI = 3.14159
+
+--- 6. Unknown global modules are reported as not found ---
+PASS: missing module -> Module not found: 'no_such_global_module.glad'
+
+--- 7. Relative paths never reach the global folder ---
+PASS: relative path -> Module not found:
+
+--- 8. Globals cannot be used to leave the module root ---
+PASS: escaping path -> Import path 'x/../../math.glad' escapes the module root

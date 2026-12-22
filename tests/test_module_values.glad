@@ -2,22 +2,7 @@ PRINTLN "--- Namespace Module Value Tester ---"
 
 IMPORT * AS m FROM "./modules/math_module.glad"
 
-FUNC check(label, ok)
-    IF ok THEN
-        PRINTLN "PASS: " + label
-    ELSE
-        PRINTLN "FAIL: " + label
-    ENDIF
-ENDFUNC
-
-FUNC must_raise(label, fn)
-    TRY
-        fn()
-        PRINTLN "FAIL: " + label + " did not raise"
-    CATCH e
-        PRINTLN "PASS: " + label + " -> " + e
-    ENDTRY
-ENDFUNC
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
 
 PRINTLN "--- Reading members ---"
 check("constant member", m.PI == 3.14159)

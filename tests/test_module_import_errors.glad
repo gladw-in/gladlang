@@ -1,12 +1,6 @@
 PRINTLN "--- Module Import Error Tester ---"
 
-FUNC check(label, ok)
-    IF ok THEN
-        PRINTLN "PASS: " + label
-    ELSE
-        PRINTLN "FAIL: " + label
-    ENDIF
-ENDFUNC
+IMPORT check FROM "./modules/check_helpers.glad"
 
 PRINTLN "--- Bad import paths ---"
 TRY
@@ -72,7 +66,7 @@ TRY
     IMPORT broken FROM "./modules/bad_syntax_module.glad"
     PRINTLN "FAIL: a module with a syntax error was accepted"
 CATCH e
-    check("syntax error is reported against the module", e[0:44] == "Error loading module 'modules/bad_syntax_mod")
+    check("syntax error is reported against the module", e[0:77] == "Error loading module 'modules/bad_syntax_module.glad': Expected an expression")
 ENDTRY
 
 PRINTLN "--- Name clashes ---"

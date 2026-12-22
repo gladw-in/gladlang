@@ -36,6 +36,12 @@ PRINTLN ""
 PRINTLN "--- 5. Repeated import is served from cache ---"
 IMPORT PI AS PI2 FROM "./modules/math_module.glad"
 PRINTLN "PI2 = " + PI2
+# counting_module prints when its body runs, so a second import that is really
+# served from the cache must not print the line again.
+IMPORT marker FROM "./modules/counting_module.glad"
+IMPORT marker AS marker_again FROM "./modules/counting_module.glad"
+IMPORT * AS counting FROM "./modules/counting_module.glad"
+PRINTLN "marker = " + marker + ", again = " + marker_again + ", namespace = " + counting.marker + " (the body line above must appear once)"
 PRINTLN ""
 
 PRINTLN "--- 6. Circular imports ---"
@@ -64,5 +70,5 @@ PRINTLN "already_public = " + already_public
 PRINTLN ""
 
 PRINTLN "============================================"
-PRINTLN " ALL MODULE TESTS COMPLETED SUCCESSFULLY "
+PRINTLN " MODULE TESTS FINISHED "
 PRINTLN "============================================"

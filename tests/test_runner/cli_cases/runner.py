@@ -25,6 +25,8 @@ from .process_checks import (
     _env_reads_variables,
     _eprint_writes_to_stderr,
     _exit_codes,
+    _os_exit_ends_the_program,
+    _testing_finish_ends_the_program,
     _exit_rejects_bad_arguments,
 )
 from .piped_checks import (
@@ -87,6 +89,8 @@ CLI_CHECKS = [
     ("piped_invalid_utf8_is_replaced", _piped_invalid_utf8_is_replaced),
     ("piped_size_limit", _piped_size_limit),
     ("exit_codes", _exit_codes),
+    ("os_exit_ends_the_program", _os_exit_ends_the_program),
+    ("testing_finish_ends_the_program", _testing_finish_ends_the_program),
     ("exit_rejects_bad_arguments", _exit_rejects_bad_arguments),
     ("eprint_writes_to_stderr", _eprint_writes_to_stderr),
     ("env_reads_variables", _env_reads_variables),

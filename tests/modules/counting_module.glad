@@ -1,0 +1,2 @@
+PRINTLN "counting_module body ran"
+EXPORT LET marker = 42
