@@ -1,0 +1,105 @@
+# Tests for modules/complex.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS cx FROM "complex.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC closeC(a, b)
+    RETURN cx.cx_is_close(a, b, 0.000000001, 0.000000000001)
+ENDFUNC
+
+FUNC closeAll(roots, n, expected)
+    FOR r IN roots
+        IF NOT closeC(cx.cx_powi(r, n), expected) THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# True when both roots satisfy a*x^2 + b*x + c = 0.
+FUNC solves(roots, a, b, c)
+    IF LEN(roots) != 2 THEN
+        RETURN FALSE
+    ENDIF
+    FOR r IN roots
+        LET value = cx.cx_add(cx.cx_add(cx.cx_mul(cx.cx(a, 0), cx.cx_mul(r, r)), cx.cx_mul(cx.cx(b, 0), r)), cx.cx(c, 0))
+        IF NOT cx.cx_is_close(value, cx.cx(0, 0), 0.000000001, 0.000000001) THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+
+PRINTLN "\n--- building and printing ---"
+check("cx and cx_str", cx.cx_str(cx.cx(1, 2)) == "(1+2j)")
+check("a pure imaginary number has no real part shown", cx.cx_str(cx.cx(0, 2)) == "2j")
+check("a negative zero imaginary part keeps its sign", cx.cx_str(cx.cx(1.5, -0.0)) == "(1.5-0j)")
+check("cx_real", cx.cx_str(cx.cx_real(3)) == "(3+0j)")
+check("cx_polar with angle 0", closeC(cx.cx_polar(2, 0), cx.cx(2, 0)))
+check("cx_polar with angle pi/2", closeC(cx.cx_polar(1, 1.5707963267948966), cx.cx(0, 1)))
+
+PRINTLN "\n--- arithmetic ---"
+check("add", cx.cx_str(cx.cx_add(cx.cx(1, 2), cx.cx(3, 4))) == "(4+6j)")
+check("sub", cx.cx_str(cx.cx_sub(cx.cx(3, 4), cx.cx(1, 2))) == "(2+2j)")
+check("mul", cx.cx_str(cx.cx_mul(cx.cx(1, 2), cx.cx(3, 4))) == "(-5+10j)")
+check("div", cx.cx_str(cx.cx_div(cx.cx(1, 2), cx.cx(3, 4))) == "(0.44+0.08j)")
+check("neg", cx.cx_str(cx.cx_neg(cx.cx(1, 2))) == "(-1-2j)")
+check("conj", cx.cx_str(cx.cx_conj(cx.cx(1, 2))) == "(1-2j)")
+check("eq when equal", cx.cx_eq(cx.cx(1, 2), cx.cx(1, 2)))
+check("eq when the imaginary parts differ", NOT (cx.cx_eq(cx.cx(1, 2), cx.cx(1, 3))))
+
+PRINTLN "\n--- measuring ---"
+check("abs of 3+4j", cx.cx_abs(cx.cx(3, 4)) == 5)
+check("phase of j", near(cx.cx_phase(cx.cx(0, 1)), 1.5707963267948966))
+check("phase of -1", near(cx.cx_phase(cx.cx(-1, 0)), 3.141592653589793))
+check("to_polar length", near(cx.cx_to_polar(cx.cx(0, 1))[0], 1))
+check("to_polar angle", near(cx.cx_to_polar(cx.cx(0, 1))[1], 1.5707963267948966))
+check("is_close accepts a tiny difference", cx.cx_is_close(cx.cx(1, 2), cx.cx(1.0000000001, 2), 0.000001, 0))
+check("is_close rejects a big difference", NOT (cx.cx_is_close(cx.cx(1, 2), cx.cx(1.5, 2), 0.000001, 0)))
+
+PRINTLN "\n--- powers and roots ---"
+check("powi squares (1+1j) to 2j", cx.cx_str(cx.cx_powi(cx.cx(1, 1), 2)) == "2j")
+check("powi to the power 0", cx.cx_str(cx.cx_powi(cx.cx(1, 1), 0)) == "(1+0j)")
+check("powi to a negative power", cx.cx_str(cx.cx_powi(cx.cx(2, 0), -1)) == "(0.5+0j)")
+check("sqrt of -4", cx.cx_str(cx.cx_sqrt(cx.cx(-4, 0))) == "2j")
+check("sqrt of 3+4j is 2+1j", closeC(cx.cx_sqrt(cx.cx(3, 4)), cx.cx(2, 1)))
+check("pow of reals", closeC(cx.cx_pow(cx.cx(2, 0), cx.cx(3, 0)), cx.cx(8, 0)))
+check("i to the power i is e^(-pi/2)", closeC(cx.cx_pow(cx.cx(0, 1), cx.cx(0, 1)), cx.cx(0.20787957635076193, 0)))
+check("nth_roots gives n roots", LEN(cx.cx_nth_roots(cx.cx(1, 0), 4)) == 4)
+check("every 4th root of 1 raised to the 4th is 1", closeAll(cx.cx_nth_roots(cx.cx(1, 0), 4), 4, cx.cx(1, 0)))
+check("every cube root of -8 cubed is -8", closeAll(cx.cx_nth_roots(cx.cx(-8, 0), 3), 3, cx.cx(-8, 0)))
+
+PRINTLN "\n--- exponentials, logarithms and trigonometry ---"
+check("exp of 0", cx.cx_str(cx.cx_exp(cx.cx(0, 0))) == "(1+0j)")
+check("Euler: exp(i*pi) is -1", closeC(cx.cx_exp(cx.cx(0, 3.141592653589793)), cx.cx(-1, 0)))
+check("log of 1", cx.cx_str(cx.cx_log(cx.cx(1, 0))) == "0j")
+check("log of -1 is i*pi", closeC(cx.cx_log(cx.cx(-1, 0)), cx.cx(0, 3.141592653589793)))
+check("log10 of 100", closeC(cx.cx_log10(cx.cx(100, 0)), cx.cx(2, 0)))
+check("sin of 0", closeC(cx.cx_sin(cx.cx(0, 0)), cx.cx(0, 0)))
+check("cos of 0", closeC(cx.cx_cos(cx.cx(0, 0)), cx.cx(1, 0)))
+check("tan of 0", closeC(cx.cx_tan(cx.cx(0, 0)), cx.cx(0, 0)))
+check("cos(i) is cosh(1)", closeC(cx.cx_cos(cx.cx(0, 1)), cx.cx(1.5430806348152437, 0)))
+check("sin(i) is i*sinh(1)", closeC(cx.cx_sin(cx.cx(0, 1)), cx.cx(0, 1.1752011936438014)))
+check("sinh of 0", closeC(cx.cx_sinh(cx.cx(0, 0)), cx.cx(0, 0)))
+check("cosh of 0", closeC(cx.cx_cosh(cx.cx(0, 0)), cx.cx(1, 0)))
+check("tanh of 0", closeC(cx.cx_tanh(cx.cx(0, 0)), cx.cx(0, 0)))
+
+PRINTLN "\n--- quadratic equations ---"
+check("roots of x^2 - 3x + 2 solve the equation", solves(cx.cx_quadratic(1, -3, 2), 1, -3, 2))
+check("roots of x^2 + 1 are complex and solve the equation", solves(cx.cx_quadratic(1, 0, 1), 1, 0, 1))
+check("roots of 2x^2 + 3x + 5 solve the equation", solves(cx.cx_quadratic(2, 3, 5), 2, 3, 5))
+
+PRINTLN "\n--- invalid input is rejected ---"
+must_raise("divide by zero", FUNC() RETURN cx.cx_div(cx.cx(1, 1), cx.cx(0, 0)) ENDFUNC)
+must_raise("log of zero", FUNC() RETURN cx.cx_log(cx.cx(0, 0)) ENDFUNC)
+must_raise("powi with a fractional power", FUNC() RETURN cx.cx_powi(cx.cx(1, 1), 1.5) ENDFUNC)
+must_raise("NAN as a part", FUNC() RETURN cx.cx_add(cx.cx(NAN, 0), cx.cx(1, 1)) ENDFUNC)
+must_raise("INFINITY as a part", FUNC() RETURN cx.cx_abs(cx.cx(INFINITY, 0)) ENDFUNC)
+must_raise("quadratic with a = 0", FUNC() RETURN cx.cx_quadratic(0, 1, 1) ENDFUNC)
+must_raise("zero roots", FUNC() RETURN cx.cx_nth_roots(cx.cx(1, 0), 0) ENDFUNC)

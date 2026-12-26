@@ -1,0 +1,93 @@
+# Tests for modules/fraction.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS fr FROM "fraction.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+
+PRINTLN "\n--- making and printing ---"
+check("frac reduces to lowest terms", fr.frac_str(fr.frac(2, 4)) == "1/2")
+check("two negatives make a positive", fr.frac_str(fr.frac(-1, -2)) == "1/2")
+check("the sign moves to the top", fr.frac_str(fr.frac(1, -2)) == "-1/2")
+check("a whole number prints without a denominator", fr.frac_str(fr.frac(6, 3)) == "2")
+check("zero", fr.frac_str(fr.frac(0, 5)) == "0")
+check("frac_int", fr.frac_str(fr.frac_int(5)) == "5")
+check("equal fractions compare equal with ==", fr.frac(2, 4) == fr.frac(1, 2))
+check("different fractions compare unequal", NOT (fr.frac(1, 2) == fr.frac(1, 3)))
+check("frac_from_float of 0.5", fr.frac_str(fr.frac_from_float(0.5)) == "1/2")
+check("frac_from_float is the exact binary value of 0.1", fr.frac_str(fr.frac_from_float(0.1)) == "3602879701896397/36028797018963968")
+check("parse a fraction", fr.frac_str(fr.frac_parse("3/4")) == "3/4")
+check("parse a negative whole number", fr.frac_str(fr.frac_parse("-7")) == "-7")
+check("parse a decimal", fr.frac_str(fr.frac_parse("1.25")) == "5/4")
+check("parse an exponent", fr.frac_str(fr.frac_parse("2e3")) == "2000")
+check("parse a negative exponent", fr.frac_str(fr.frac_parse("-1.5E-3")) == "-3/2000")
+check("parse ignores spaces around", fr.frac_str(fr.frac_parse("  1/2 ")) == "1/2")
+
+PRINTLN "\n--- conversion ---"
+check("to_float of 1/4", fr.frac_to_float(fr.frac(1, 4)) == 0.25)
+check("to_float of 1/3", near(fr.frac_to_float(fr.frac(1, 3)), 0.3333333333333333))
+check("to_decimal 1/3 to 5 places", fr.frac_to_decimal(fr.frac(1, 3), 5) == "0.33333")
+check("to_decimal 2/3 rounds up", fr.frac_to_decimal(fr.frac(2, 3), 3) == "0.667")
+check("to_decimal rounds a half to even (0.125)", fr.frac_to_decimal(fr.frac(1, 8), 2) == "0.12")
+check("to_decimal rounds a half to even (0.375)", fr.frac_to_decimal(fr.frac(3, 8), 2) == "0.38")
+check("to_decimal of a negative number", fr.frac_to_decimal(fr.frac(-1, 3), 2) == "-0.33")
+
+PRINTLN "\n--- arithmetic ---"
+check("add", fr.frac_str(fr.frac_add(fr.frac(1, 2), fr.frac(1, 3))) == "5/6")
+check("sub", fr.frac_str(fr.frac_sub(fr.frac(1, 2), fr.frac(1, 3))) == "1/6")
+check("mul", fr.frac_str(fr.frac_mul(fr.frac(2, 3), fr.frac(3, 4))) == "1/2")
+check("div", fr.frac_str(fr.frac_div(fr.frac(1, 2), fr.frac(1, 4))) == "2")
+check("neg", fr.frac_str(fr.frac_neg(fr.frac(1, 2))) == "-1/2")
+check("abs", fr.frac_str(fr.frac_abs(fr.frac(-1, 2))) == "1/2")
+check("pow", fr.frac_str(fr.frac_pow(fr.frac(2, 3), 2)) == "4/9")
+check("pow with a negative exponent uses the reciprocal", fr.frac_str(fr.frac_pow(fr.frac(2, 3), -2)) == "9/4")
+check("pow with exponent 0", fr.frac_str(fr.frac_pow(fr.frac(2, 3), 0)) == "1")
+check("sum", fr.frac_str(fr.frac_sum([fr.frac(1, 2), fr.frac(1, 3), fr.frac(1, 6)])) == "1")
+check("product", fr.frac_str(fr.frac_product([fr.frac(1, 2), fr.frac(2, 3), fr.frac(3, 4)])) == "1/4")
+
+PRINTLN "\n--- comparison ---"
+check("cmp bigger", fr.frac_cmp(fr.frac(1, 2), fr.frac(1, 3)) == 1)
+check("cmp smaller", fr.frac_cmp(fr.frac(1, 3), fr.frac(1, 2)) == -1)
+check("cmp equal", fr.frac_cmp(fr.frac(1, 2), fr.frac(2, 4)) == 0)
+check("eq", fr.frac_eq(fr.frac(1, 2), fr.frac(2, 4)))
+check("lt", fr.frac_lt(fr.frac(1, 3), fr.frac(1, 2)))
+check("lt when equal", NOT (fr.frac_lt(fr.frac(1, 2), fr.frac(1, 2))))
+check("le when equal", fr.frac_le(fr.frac(1, 2), fr.frac(1, 2)))
+check("min", fr.frac_str(fr.frac_min(fr.frac(1, 2), fr.frac(1, 3))) == "1/3")
+check("max", fr.frac_str(fr.frac_max(fr.frac(1, 2), fr.frac(1, 3))) == "1/2")
+check("is_integer of 4/2", fr.frac_is_integer(fr.frac(4, 2)))
+check("is_integer of 1/2", NOT (fr.frac_is_integer(fr.frac(1, 2))))
+
+PRINTLN "\n--- rounding ---"
+check("floor", fr.frac_floor(fr.frac(7, 2)) == 3)
+check("floor of a negative number", fr.frac_floor(fr.frac(-7, 2)) == -4)
+check("ceil", fr.frac_ceil(fr.frac(7, 2)) == 4)
+check("ceil of a negative number", fr.frac_ceil(fr.frac(-7, 2)) == -3)
+check("trunc of a negative number", fr.frac_trunc(fr.frac(-7, 2)) == -3)
+check("round 5/2 goes to the even whole number", fr.frac_round(fr.frac(5, 2), 0) == 2)
+check("round 7/2 goes to the even whole number", fr.frac_round(fr.frac(7, 2), 0) == 4)
+check("round to two places", fr.frac_str(fr.frac_round(fr.frac(1, 3), 2)) == "33/100")
+check("round 0.625 to two places goes to even", fr.frac_str(fr.frac_round(fr.frac(5, 8), 2)) == "31/50")
+
+PRINTLN "\n--- approximation and continued fractions ---"
+check("limit_denominator finds 355/113 for pi", fr.frac_str(fr.frac_limit_denominator(fr.frac_from_float(3.141592653589793), 1000)) == "355/113")
+check("limit_denominator finds 22/7", fr.frac_str(fr.frac_limit_denominator(fr.frac(3141592653589793, 1000000000000000), 7)) == "22/7")
+check("continued fraction of 415/93", fr.frac_continued(fr.frac(415, 93)) == [4, 2, 6, 7])
+check("continued fraction of 1/2", fr.frac_continued(fr.frac(1, 2)) == [0, 2])
+check("continued fraction of a negative number floors", fr.frac_continued(fr.frac(-7, 2)) == [-4, 2])
+check("from_continued", fr.frac_str(fr.frac_from_continued([4, 2, 6, 7])) == "415/93")
+
+PRINTLN "\n--- invalid input is rejected ---"
+must_raise("zero denominator", FUNC() RETURN fr.frac(1, 0) ENDFUNC)
+must_raise("divide by zero", FUNC() RETURN fr.frac_div(fr.frac(1, 2), fr.frac(0, 1)) ENDFUNC)
+must_raise("text that is not a number", FUNC() RETURN fr.frac_parse("abc") ENDFUNC)
+must_raise("a zero denominator in text", FUNC() RETURN fr.frac_parse("1/0") ENDFUNC)
+must_raise("frac_from_float of NAN", FUNC() RETURN fr.frac_from_float(NAN) ENDFUNC)
+must_raise("frac_from_float of INFINITY", FUNC() RETURN fr.frac_from_float(INFINITY) ENDFUNC)
+must_raise("zero to a negative power", FUNC() RETURN fr.frac_pow(fr.frac(0, 1), -1) ENDFUNC)
+must_raise("a fractional exponent", FUNC() RETURN fr.frac_pow(fr.frac(1, 2), 1.5) ENDFUNC)
+must_raise("limit_denominator below 1", FUNC() RETURN fr.frac_limit_denominator(fr.frac(1, 2), 0) ENDFUNC)

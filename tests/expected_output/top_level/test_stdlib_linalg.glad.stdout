@@ -1,0 +1,84 @@
+
+--- building matrices ---
+PASS: zeros
+PASS: ones
+PASS: identity
+PASS: diag
+PASS: shape
+PASS: trace
+PASS: is_symmetric of a symmetric matrix
+PASS: is_symmetric of a non-symmetric matrix
+PASS: is_symmetric within a tolerance
+PASS: copy is independent of the original
+
+--- matrix arithmetic ---
+PASS: add
+PASS: sub
+PASS: hadamard
+PASS: scale
+PASS: transpose of a non-square matrix
+PASS: mul
+PASS: mul of non-square matrices
+PASS: mul_vec
+PASS: frobenius norm
+PASS: pow 2
+PASS: pow 0 is the identity
+PASS: pow -1 is the inverse
+
+--- solving (expected values checked with numpy) ---
+PASS: det of 2x2
+PASS: det of 3x3 is a whole number
+PASS: det of a larger 3x3
+PASS: det of a singular matrix
+PASS: det of the identity
+PASS: inverse of 2x2
+PASS: inverse of 3x3
+PASS: a matrix times its inverse is the identity
+PASS: solve a 2x2 system
+PASS: solve a 3x3 system
+PASS: rank of a full matrix
+PASS: rank of a singular matrix
+PASS: rank of the zero matrix
+PASS: rank of a wide matrix
+PASS: rref
+PASS: rref of a rank-1 matrix
+PASS: lstsq finds the exact line through three points
+PASS: lstsq finds the best fit for noisy data
+
+--- eigenvalues ---
+PASS: eigenvalues of a diagonal matrix
+PASS: eigenvalues of [[2,1],[1,2]]
+PASS: eigenvalues of a 3x3 symmetric matrix
+PASS: every eigenvector satisfies A v = lambda v
+
+--- vectors ---
+PASS: vadd
+PASS: vsub
+PASS: vscale
+PASS: dot
+PASS: cross of unit vectors
+PASS: cross
+PASS: outer
+PASS: norm of 3-4
+PASS: norm1
+PASS: norm_inf
+PASS: normalize
+PASS: angle between perpendicular vectors
+PASS: angle of 45 degrees
+PASS: project u onto v
+PASS: project onto a diagonal
+
+--- invalid input is rejected ---
+PASS: add with different shapes -> linalg: the matrices must have the same shape
+PASS: mul with incompatible shapes -> linalg: inner dimensions do not match for a matrix product
+PASS: det of a non-square matrix -> linalg: the matrix must be square
+PASS: inverse of a singular matrix -> linalg: singular matrix
+PASS: solve with a singular matrix -> linalg: singular matrix
+PASS: cross of 2-item vectors -> linalg: the cross product needs two vectors of length 3
+PASS: normalize the zero vector -> linalg: cannot normalize the zero vector
+PASS: dot of different lengths -> linalg: the vectors must have the same length
+PASS: NAN in a matrix -> linalg: matrix entries must be finite (no NAN or INFINITY)
+PASS: INFINITY in a vector -> linalg: vector entries must be finite (no NAN or INFINITY)
+PASS: negative size -> linalg: sizes must be at least 1
+PASS: angle with the zero vector -> linalg: the angle with a zero vector is undefined
+PASS: eigh of a non-symmetric matrix -> linalg: the matrix must be symmetric

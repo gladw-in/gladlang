@@ -1,0 +1,223 @@
+# Tests for modules/random.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS rn FROM "random.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC inRange(draw, lo, hi, times)
+    FOR (LET n = 0; n < times; n++)
+        LET value = draw()
+        IF value < lo OR value > hi THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+FUNC sawBoth(draw, lo, hi, times)
+    LET saw_lo = FALSE
+    LET saw_hi = FALSE
+    FOR (LET n = 0; n < times; n++)
+        LET value = draw()
+        IF value == lo THEN
+            saw_lo = TRUE
+        ENDIF
+        IF value == hi THEN
+            saw_hi = TRUE
+        ENDIF
+    ENDFOR
+    RETURN saw_lo AND saw_hi
+ENDFUNC
+
+FUNC onlySteps(draw, step, times)
+    FOR (LET n = 0; n < times; n++)
+        IF draw() % step != 0 THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+FUNC allTrue(draw, times)
+    FOR (LET n = 0; n < times; n++)
+        IF NOT draw() THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+FUNC noneTrue(draw, times)
+    FOR (LET n = 0; n < times; n++)
+        IF draw() THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+FUNC memberOf(draw, options, times)
+    FOR (LET n = 0; n < times; n++)
+        LET value = draw()
+        LET found = FALSE
+        FOR option IN options
+            IF option == value THEN
+                found = TRUE
+            ENDIF
+        ENDFOR
+        IF NOT found THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+FUNC unique(items)
+    LET seen = []
+    FOR item IN items
+        LET present = FALSE
+        FOR other IN seen
+            IF other == item THEN
+                present = TRUE
+            ENDIF
+        ENDFOR
+        IF NOT present THEN
+            INSERT(seen, LEN(seen), item)
+        ENDIF
+    ENDFOR
+    RETURN seen
+ENDFUNC
+
+
+PRINTLN "\n--- seeding is reproducible and matches CPython 3.12 (expected values from Python itself) ---"
+rn.random_seed(42)
+check("seed 42: first random()", rn.random_random() == 0.6394267984578837)
+check("seed 42: second random()", rn.random_random() == 0.025010755222666936)
+check("seed 42: uniform(10, 20)", rn.random_uniform(10, 20) == 12.750293183691193)
+check("seed 42: getrandbits(32)", rn.random_getrandbits(32) == 958682846)
+check("seed 42: getrandbits(100) is a big whole number", rn.random_getrandbits(100) == 800402129360547565400942494185)
+check("seed 42: getrandbits(1)", rn.random_getrandbits(1) == 1)
+check("seed 42: randbelow(10)", rn.random_randbelow(10) == 8)
+check("seed 42: randbelow(1000000)", rn.random_randbelow(1000000) == 91161)
+check("seed 42: randrange(0, 100, 5)", rn.random_randrange(0, 100, 5) == 90)
+check("seed 42: randrange(10, 0, -3)", rn.random_randrange(10, 0, -3) == 1)
+check("seed 42: randint(1, 6) a", rn.random_randint(1, 6) == 1)
+check("seed 42: randint(1, 6) b", rn.random_randint(1, 6) == 1)
+check("seed 42: randint(-5, 5)", rn.random_randint(-5, 5) == -4)
+check("seed 42: choice from a list", rn.random_choice(["a", "b", "c", "d", "e"]) == "b")
+check("seed 42: choice from text", rn.random_choice("abcdef") == "b")
+check("seed 42: choices with equal weights", rn.random_choices([1, 2, 3, 4], 5, NULL) == [3, 1, 1, 3, 3])
+check("seed 42: choices with weights", rn.random_choices(["x", "y", "z"], 6, [1, 5, 2]) == ["y", "y", "z", "x", "z", "y"])
+check("seed 42: sample of 4 from 10", rn.random_sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4) == [5, 4, 2, 1])
+check("seed 42: sample from text", rn.random_sample("abcdefgh", 3) == ["f", "a", "g"])
+check("seed 42: randbytes(8)", rn.random_randbytes(8) == [125, 234, 66, 97, 151, 103, 194, 24])
+check("seed 42: triangular(0, 10, 2)", near(rn.random_triangular(0, 10, 2), 2.8388793082905153))
+check("seed 42: triangular with the default mode", near(rn.random_triangular(0, 10, NULL), 4.147021355617614))
+check("seed 42: expovariate(2)", near(rn.random_expovariate(2), 0.15361655541052338))
+check("seed 42: paretovariate(3)", near(rn.random_paretovariate(3), 1.0149177352541165))
+check("seed 42: weibullvariate(2, 3)", near(rn.random_weibullvariate(2, 3), 1.7009191509552066))
+check("seed 42: normalvariate(5, 2)", near(rn.random_normalvariate(5, 2), 2.9554109958016936))
+check("seed 42: gauss(5, 2) first", near(rn.random_gauss(5, 2), 2.124108391912861))
+check("seed 42: gauss(5, 2) second (uses the saved value)", near(rn.random_gauss(5, 2), 1.9894650818486723))
+check("seed 42: bool(0.5)", rn.random_bool(0.5) == TRUE)
+rn.random_seed(2024)
+check("seed 2024: first random()", rn.random_random() == 0.47009071843107064)
+check("seed 2024: second random()", rn.random_random() == 0.7282642914232076)
+check("seed 2024: uniform(10, 20)", rn.random_uniform(10, 20) == 13.037513583913576)
+check("seed 2024: getrandbits(32)", rn.random_getrandbits(32) == 3810917030)
+check("seed 2024: getrandbits(100) is a big whole number", rn.random_getrandbits(100) == 931502706688871194587148338462)
+check("seed 2024: getrandbits(1)", rn.random_getrandbits(1) == 1)
+check("seed 2024: randbelow(10)", rn.random_randbelow(10) == 4)
+check("seed 2024: randbelow(1000000)", rn.random_randbelow(1000000) == 559080)
+check("seed 2024: randrange(0, 100, 5)", rn.random_randrange(0, 100, 5) == 35)
+check("seed 2024: randrange(10, 0, -3)", rn.random_randrange(10, 0, -3) == 1)
+check("seed 2024: randint(1, 6) a", rn.random_randint(1, 6) == 3)
+check("seed 2024: randint(1, 6) b", rn.random_randint(1, 6) == 4)
+check("seed 2024: randint(-5, 5)", rn.random_randint(-5, 5) == 3)
+check("seed 2024: choice from a list", rn.random_choice(["a", "b", "c", "d", "e"]) == "e")
+check("seed 2024: choice from text", rn.random_choice("abcdef") == "b")
+check("seed 2024: choices with equal weights", rn.random_choices([1, 2, 3, 4], 5, NULL) == [2, 3, 3, 3, 4])
+check("seed 2024: choices with weights", rn.random_choices(["x", "y", "z"], 6, [1, 5, 2]) == ["y", "z", "y", "y", "z", "y"])
+check("seed 2024: sample of 4 from 10", rn.random_sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4) == [3, 6, 0, 8])
+check("seed 2024: sample from text", rn.random_sample("abcdefgh", 3) == ["f", "h", "d"])
+check("seed 2024: randbytes(8)", rn.random_randbytes(8) == [26, 0, 68, 119, 162, 125, 202, 31])
+check("seed 2024: triangular(0, 10, 2)", near(rn.random_triangular(0, 10, 2), 5.3122866833907185))
+check("seed 2024: triangular with the default mode", near(rn.random_triangular(0, 10, NULL), 2.6359616190601116))
+check("seed 2024: expovariate(2)", near(rn.random_expovariate(2), 0.19809216034136878))
+check("seed 2024: paretovariate(3)", near(rn.random_paretovariate(3), 1.1432828686256449))
+check("seed 2024: weibullvariate(2, 3)", near(rn.random_weibullvariate(2, 3), 2.3285529282444584))
+check("seed 2024: normalvariate(5, 2)", near(rn.random_normalvariate(5, 2), 3.977523963948271))
+check("seed 2024: gauss(5, 2) first", near(rn.random_gauss(5, 2), 1.0467289965909679))
+check("seed 2024: gauss(5, 2) second (uses the saved value)", near(rn.random_gauss(5, 2), 3.2093949687996584))
+check("seed 2024: bool(0.5)", rn.random_bool(0.5) == TRUE)
+
+PRINTLN "\n--- shuffling and saved state ---"
+rn.random_seed(7)
+LET mixed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+LET returned = rn.random_shuffle(mixed)
+check("shuffle changes the list in place", mixed == [8, 3, 1, 4, 7, 0, 9, 6, 2, 5])
+check("shuffle also returns the same list", returned == mixed)
+LET untouched = [0, 1, 2, 3, 4, 5, 6, 7]
+LET copy_mixed = rn.random_shuffled(untouched)
+check("shuffled gives a mixed copy", copy_mixed == [1, 2, 5, 4, 7, 6, 0, 3])
+check("shuffled leaves the original alone", untouched == [0, 1, 2, 3, 4, 5, 6, 7])
+rn.random_seed(99)
+LET saved = rn.random_getstate()
+LET first_pass = [rn.random_random(), rn.random_random(), rn.random_randint(1, 100)]
+rn.random_setstate(saved)
+LET second_pass = [rn.random_random(), rn.random_random(), rn.random_randint(1, 100)]
+check("setstate replays the same numbers", second_pass == first_pass)
+rn.random_seed(5)
+LET five_a = rn.random_random()
+rn.random_seed(5)
+LET five_b = rn.random_random()
+rn.random_seed(6)
+LET six = rn.random_random()
+check("the same seed gives the same number", five_a == five_b)
+check("a different seed gives a different number", NOT (five_a == six))
+rn.random_seed(-5)
+LET neg = rn.random_random()
+rn.random_seed(5)
+LET pos = rn.random_random()
+check("a negative seed is used as its positive value", neg == pos)
+rn.random_seed_auto()
+LET auto_a = rn.random_random()
+check("seed_auto still gives a float in [0, 1)", auto_a >= 0 AND auto_a < 1)
+
+PRINTLN "\n--- ranges (checked over many draws) ---"
+check("random() stays inside [0, 1)", inRange(FUNC() RETURN rn.random_random() ENDFUNC, 0, 0.9999999999999999, 500))
+check("uniform(3, 4) stays inside [3, 4]", inRange(FUNC() RETURN rn.random_uniform(3, 4) ENDFUNC, 3, 4, 500))
+check("randint(1, 6) stays inside [1, 6]", inRange(FUNC() RETURN rn.random_randint(1, 6) ENDFUNC, 1, 6, 500))
+check("randint reaches both ends", sawBoth(FUNC() RETURN rn.random_randint(1, 3) ENDFUNC, 1, 3, 500))
+check("randrange never reaches the stop value", inRange(FUNC() RETURN rn.random_randrange(0, 5, 1) ENDFUNC, 0, 4, 500))
+check("randrange with a step only gives multiples", onlySteps(FUNC() RETURN rn.random_randrange(0, 50, 10) ENDFUNC, 10, 500))
+check("random_bool(1) is always TRUE", allTrue(FUNC() RETURN rn.random_bool(1) ENDFUNC, 100))
+check("random_bool(0) is never TRUE", noneTrue(FUNC() RETURN rn.random_bool(0) ENDFUNC, 100))
+check("getrandbits(0)", rn.random_getrandbits(0) == 0)
+check("getrandbits(8) fits in 8 bits", inRange(FUNC() RETURN rn.random_getrandbits(8) ENDFUNC, 0, 255, 300))
+check("randbytes gives the requested length", LEN(rn.random_randbytes(12)) == 12)
+check("sample gives k different items", LEN(unique(rn.random_sample([1, 2, 3, 4, 5, 6], 6))) == 6)
+check("system_random stays inside [0, 1)", inRange(FUNC() RETURN rn.random_system_random() ENDFUNC, 0, 0.9999999999999999, 200))
+check("system_randint stays inside its bounds", inRange(FUNC() RETURN rn.random_system_randint(5, 9) ENDFUNC, 5, 9, 300))
+check("system_randint reaches both ends", sawBoth(FUNC() RETURN rn.random_system_randint(5, 6) ENDFUNC, 5, 6, 300))
+check("system_choice picks an item of the list", memberOf(FUNC() RETURN rn.random_system_choice(["a", "b", "c"]) ENDFUNC, ["a", "b", "c"], 100))
+
+PRINTLN "\n--- invalid input is rejected ---"
+must_raise("randint with a > b", FUNC() RETURN rn.random_randint(5, 1) ENDFUNC)
+must_raise("randrange with step 0", FUNC() RETURN rn.random_randrange(0, 10, 0) ENDFUNC)
+must_raise("randrange with an empty range", FUNC() RETURN rn.random_randrange(5, 5, 1) ENDFUNC)
+must_raise("randbelow(0)", FUNC() RETURN rn.random_randbelow(0) ENDFUNC)
+must_raise("choice from an empty list", FUNC() RETURN rn.random_choice([]) ENDFUNC)
+must_raise("sample larger than the population", FUNC() RETURN rn.random_sample([1, 2], 3) ENDFUNC)
+must_raise("a text seed", FUNC() RETURN rn.random_seed("abc") ENDFUNC)
+must_raise("a fractional seed", FUNC() RETURN rn.random_seed(1.5) ENDFUNC)
+must_raise("getrandbits with a negative count", FUNC() RETURN rn.random_getrandbits(-1) ENDFUNC)
+must_raise("expovariate(0)", FUNC() RETURN rn.random_expovariate(0) ENDFUNC)
+must_raise("choices with mismatched weights", FUNC() RETURN rn.random_choices([1, 2, 3], 2, [1, 2]) ENDFUNC)
+must_raise("setstate with garbage", FUNC() RETURN rn.random_setstate([1, 2, 3]) ENDFUNC)
+must_raise("system_randint with a > b", FUNC() RETURN rn.random_system_randint(9, 5) ENDFUNC)
+must_raise("system_choice from an empty list", FUNC() RETURN rn.random_system_choice([]) ENDFUNC)

@@ -1,0 +1,97 @@
+
+--- making and printing ---
+PASS: trailing zeros are kept
+PASS: plain digits
+PASS: negative
+PASS: exponent form for a big exponent
+PASS: exponent input with a fraction
+PASS: leading point
+PASS: trailing point
+PASS: spaces around are allowed
+PASS: a very small number uses the E form
+PASS: 1E-6 still prints in full
+PASS: dec_int
+PASS: dec_from_float of 0.5
+PASS: dec_from_float is the exact binary value of 0.1
+PASS: dec_plain never uses an exponent
+PASS: dec_plain of a tiny number
+PASS: dec_to_float
+
+--- arithmetic ---
+PASS: add keeps the larger scale (1.10 + 2.2)
+PASS: sub
+PASS: mul adds the scales
+PASS: neg
+PASS: abs
+PASS: pow
+PASS: pow with a big result is exact
+PASS: sum
+PASS: 0.1 + 0.2 equals 0.3 exactly
+
+--- comparison ---
+PASS: cmp bigger
+PASS: cmp smaller
+PASS: cmp ignores trailing zeros
+PASS: eq ignores trailing zeros
+PASS: lt
+PASS: lt when equal
+PASS: le when equal
+PASS: min
+PASS: max
+
+--- division and rounding modes ---
+PASS: div to 5 places
+PASS: div to 3 places rounds up
+PASS: half_even sends 2.5 to 2
+PASS: half_up sends 2.5 to 3
+PASS: half_down sends 2.5 to 2
+PASS: floor of -3.5
+PASS: ceiling of -3.5
+PASS: up goes away from zero
+PASS: down goes toward zero
+PASS: a negative scale rounds to hundreds
+PASS: quantize half_even
+PASS: quantize half_up
+PASS: quantize half_down rounds below a half down
+PASS: quantize adds zeros
+PASS: quantize down
+PASS: quantize up
+PASS: quantize ceiling of a negative number
+PASS: quantize floor of a negative number
+PASS: round_sig to 3 digits
+PASS: round_sig of a small number
+PASS: round_sig leaves a short number alone
+
+--- inspecting and converting ---
+PASS: normalize removes trailing zeros
+PASS: normalize of 100
+PASS: normalize of zero
+PASS: sign negative
+PASS: sign zero
+PASS: sign positive
+PASS: scale
+PASS: scale of 1E+3
+PASS: precision
+PASS: precision of 0.001
+PASS: precision counts trailing zeros
+PASS: is_integer of 4.00
+PASS: is_integer of 4.5
+PASS: floor of a negative number
+PASS: ceil
+PASS: to_int cuts a negative number toward zero
+PASS: to_int
+PASS: sqrt to 10 digits
+PASS: sqrt of a perfect square keeps the short form
+PASS: sqrt of 0.25
+PASS: sqrt of 100
+
+--- invalid input is rejected ---
+PASS: text that is not a number -> decimal: invalid literal for a decimal: 'abc'
+PASS: empty text -> decimal: invalid literal for a decimal: ''
+PASS: divide by zero -> decimal: division by zero
+PASS: an unknown rounding mode -> decimal: unknown rounding mode 'sideways' (use half_even, half_up, half_down, up, down, ceiling or floor)
+PASS: dec_from_float of NAN -> decimal: dec_from_float cannot convert NAN or INFINITY
+PASS: dec_from_float of INFINITY -> decimal: dec_from_float cannot convert NAN or INFINITY
+PASS: pow with a fractional exponent -> decimal: dec_pow needs a non-negative integer exponent
+PASS: sqrt of a negative number -> decimal: square root of a negative number
+PASS: quantize with a fractional scale -> decimal: scale must be an integer

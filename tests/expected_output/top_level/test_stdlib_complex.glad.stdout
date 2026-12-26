@@ -1,0 +1,68 @@
+
+--- building and printing ---
+PASS: cx and cx_str
+PASS: a pure imaginary number has no real part shown
+PASS: a negative zero imaginary part keeps its sign
+PASS: cx_real
+PASS: cx_polar with angle 0
+PASS: cx_polar with angle pi/2
+
+--- arithmetic ---
+PASS: add
+PASS: sub
+PASS: mul
+PASS: div
+PASS: neg
+PASS: conj
+PASS: eq when equal
+PASS: eq when the imaginary parts differ
+
+--- measuring ---
+PASS: abs of 3+4j
+PASS: phase of j
+PASS: phase of -1
+PASS: to_polar length
+PASS: to_polar angle
+PASS: is_close accepts a tiny difference
+PASS: is_close rejects a big difference
+
+--- powers and roots ---
+PASS: powi squares (1+1j) to 2j
+PASS: powi to the power 0
+PASS: powi to a negative power
+PASS: sqrt of -4
+PASS: sqrt of 3+4j is 2+1j
+PASS: pow of reals
+PASS: i to the power i is e^(-pi/2)
+PASS: nth_roots gives n roots
+PASS: every 4th root of 1 raised to the 4th is 1
+PASS: every cube root of -8 cubed is -8
+
+--- exponentials, logarithms and trigonometry ---
+PASS: exp of 0
+PASS: Euler: exp(i*pi) is -1
+PASS: log of 1
+PASS: log of -1 is i*pi
+PASS: log10 of 100
+PASS: sin of 0
+PASS: cos of 0
+PASS: tan of 0
+PASS: cos(i) is cosh(1)
+PASS: sin(i) is i*sinh(1)
+PASS: sinh of 0
+PASS: cosh of 0
+PASS: tanh of 0
+
+--- quadratic equations ---
+PASS: roots of x^2 - 3x + 2 solve the equation
+PASS: roots of x^2 + 1 are complex and solve the equation
+PASS: roots of 2x^2 + 3x + 5 solve the equation
+
+--- invalid input is rejected ---
+PASS: divide by zero -> complex: division by zero
+PASS: log of zero -> complex: math domain error in log
+PASS: powi with a fractional power -> complex: cx_powi needs an integer exponent
+PASS: NAN as a part -> complex: NAN and INFINITY are not supported (GladLang numbers are finite)
+PASS: INFINITY as a part -> complex: NAN and INFINITY are not supported (GladLang numbers are finite)
+PASS: quadratic with a = 0 -> complex: a must not be zero
+PASS: zero roots -> complex: n must be an integer >= 1

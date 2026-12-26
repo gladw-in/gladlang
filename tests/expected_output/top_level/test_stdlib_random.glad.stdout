@@ -1,0 +1,105 @@
+
+--- seeding is reproducible and matches CPython 3.12 (expected values from Python itself) ---
+PASS: seed 42: first random()
+PASS: seed 42: second random()
+PASS: seed 42: uniform(10, 20)
+PASS: seed 42: getrandbits(32)
+PASS: seed 42: getrandbits(100) is a big whole number
+PASS: seed 42: getrandbits(1)
+PASS: seed 42: randbelow(10)
+PASS: seed 42: randbelow(1000000)
+PASS: seed 42: randrange(0, 100, 5)
+PASS: seed 42: randrange(10, 0, -3)
+PASS: seed 42: randint(1, 6) a
+PASS: seed 42: randint(1, 6) b
+PASS: seed 42: randint(-5, 5)
+PASS: seed 42: choice from a list
+PASS: seed 42: choice from text
+PASS: seed 42: choices with equal weights
+PASS: seed 42: choices with weights
+PASS: seed 42: sample of 4 from 10
+PASS: seed 42: sample from text
+PASS: seed 42: randbytes(8)
+PASS: seed 42: triangular(0, 10, 2)
+PASS: seed 42: triangular with the default mode
+PASS: seed 42: expovariate(2)
+PASS: seed 42: paretovariate(3)
+PASS: seed 42: weibullvariate(2, 3)
+PASS: seed 42: normalvariate(5, 2)
+PASS: seed 42: gauss(5, 2) first
+PASS: seed 42: gauss(5, 2) second (uses the saved value)
+PASS: seed 42: bool(0.5)
+PASS: seed 2024: first random()
+PASS: seed 2024: second random()
+PASS: seed 2024: uniform(10, 20)
+PASS: seed 2024: getrandbits(32)
+PASS: seed 2024: getrandbits(100) is a big whole number
+PASS: seed 2024: getrandbits(1)
+PASS: seed 2024: randbelow(10)
+PASS: seed 2024: randbelow(1000000)
+PASS: seed 2024: randrange(0, 100, 5)
+PASS: seed 2024: randrange(10, 0, -3)
+PASS: seed 2024: randint(1, 6) a
+PASS: seed 2024: randint(1, 6) b
+PASS: seed 2024: randint(-5, 5)
+PASS: seed 2024: choice from a list
+PASS: seed 2024: choice from text
+PASS: seed 2024: choices with equal weights
+PASS: seed 2024: choices with weights
+PASS: seed 2024: sample of 4 from 10
+PASS: seed 2024: sample from text
+PASS: seed 2024: randbytes(8)
+PASS: seed 2024: triangular(0, 10, 2)
+PASS: seed 2024: triangular with the default mode
+PASS: seed 2024: expovariate(2)
+PASS: seed 2024: paretovariate(3)
+PASS: seed 2024: weibullvariate(2, 3)
+PASS: seed 2024: normalvariate(5, 2)
+PASS: seed 2024: gauss(5, 2) first
+PASS: seed 2024: gauss(5, 2) second (uses the saved value)
+PASS: seed 2024: bool(0.5)
+
+--- shuffling and saved state ---
+PASS: shuffle changes the list in place
+PASS: shuffle also returns the same list
+PASS: shuffled gives a mixed copy
+PASS: shuffled leaves the original alone
+PASS: setstate replays the same numbers
+PASS: the same seed gives the same number
+PASS: a different seed gives a different number
+PASS: a negative seed is used as its positive value
+PASS: seed_auto still gives a float in [0, 1)
+
+--- ranges (checked over many draws) ---
+PASS: random() stays inside [0, 1)
+PASS: uniform(3, 4) stays inside [3, 4]
+PASS: randint(1, 6) stays inside [1, 6]
+PASS: randint reaches both ends
+PASS: randrange never reaches the stop value
+PASS: randrange with a step only gives multiples
+PASS: random_bool(1) is always TRUE
+PASS: random_bool(0) is never TRUE
+PASS: getrandbits(0)
+PASS: getrandbits(8) fits in 8 bits
+PASS: randbytes gives the requested length
+PASS: sample gives k different items
+PASS: system_random stays inside [0, 1)
+PASS: system_randint stays inside its bounds
+PASS: system_randint reaches both ends
+PASS: system_choice picks an item of the list
+
+--- invalid input is rejected ---
+PASS: randint with a > b -> random: empty range for randrange()
+PASS: randrange with step 0 -> random: zero step for randrange()
+PASS: randrange with an empty range -> random: empty range for randrange()
+PASS: randbelow(0) -> random: randbelow needs a positive integer
+PASS: choice from an empty list -> random: cannot choose from an empty sequence
+PASS: sample larger than the population -> random: sample larger than population or is negative
+PASS: a text seed -> random: the seed must be an integer
+PASS: a fractional seed -> random: the seed must be an integer
+PASS: getrandbits with a negative count -> random: number of bits must be a non-negative integer
+PASS: expovariate(0) -> random: expovariate needs lambd != 0
+PASS: choices with mismatched weights -> random: the number of weights does not match the population
+PASS: setstate with garbage -> random: state must come from random_getstate()
+PASS: system_randint with a > b -> random: empty range for system_randint
+PASS: system_choice from an empty list -> random: cannot choose from an empty sequence

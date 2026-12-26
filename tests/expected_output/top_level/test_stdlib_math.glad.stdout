@@ -1,0 +1,161 @@
+
+--- constants ---
+PASS: pi
+PASS: tau
+PASS: e
+PASS: golden ratio
+PASS: sqrt 2
+PASS: ln 2
+PASS: ln 10
+
+--- basic arithmetic helpers ---
+PASS: abs of a negative
+PASS: abs of a float
+PASS: sign negative
+PASS: sign zero
+PASS: sign positive
+PASS: min
+PASS: max
+PASS: clamp above
+PASS: clamp below
+PASS: clamp inside
+PASS: lerp a quarter of the way
+PASS: lerp at t=0
+PASS: lerp at t=1
+PASS: is_close within tolerance
+PASS: is_close outside tolerance
+PASS: is_integer of 3.0
+PASS: is_integer of 3.5
+
+--- rounding ---
+PASS: trunc rounds toward zero
+PASS: floor rounds down
+PASS: ceil rounds up
+PASS: round 2.5 goes to the even neighbour
+PASS: round 3.5 goes to the even neighbour
+PASS: round works on the binary value (2.675 is below the tie)
+PASS: round to two digits
+PASS: mod takes the sign of the divisor
+PASS: mod with a negative divisor
+PASS: fmod takes the sign of the dividend
+PASS: fmod with a negative divisor
+PASS: divmod
+PASS: divmod of a negative number floors
+
+--- powers, roots and logarithms ---
+PASS: sqrt of a perfect square
+PASS: sqrt 2
+PASS: cbrt
+PASS: cbrt of a negative number
+PASS: hypot 3-4-5
+PASS: pow
+PASS: pow with a fractional exponent
+PASS: exp of 0
+PASS: exp of 1 is e
+PASS: expm1 of 0
+PASS: ln of 1
+PASS: ln of e
+PASS: log base 2 of 8
+PASS: log2
+PASS: log10
+PASS: log1p of 0
+
+--- trigonometry ---
+PASS: sin 0
+PASS: cos 0
+PASS: tan 0
+PASS: sin of pi/2
+PASS: cos of pi
+PASS: atan 1 is pi/4
+PASS: atan2(1, 1) is pi/4
+PASS: atan2(0, -1) is pi
+PASS: asin 1 is pi/2
+PASS: acos 1
+PASS: degrees of pi
+PASS: radians of 180
+PASS: sinh 0
+PASS: cosh 0
+PASS: tanh 0
+PASS: asinh 0
+PASS: acosh 1
+PASS: atanh 0
+
+--- integer functions ---
+PASS: gcd
+PASS: gcd with zero
+PASS: lcm
+PASS: isqrt rounds down
+PASS: isqrt of a perfect square
+PASS: factorial
+PASS: factorial of 0
+PASS: comb
+PASS: perm
+PASS: fib 10
+PASS: fib 0
+PASS: fib 1
+PASS: modinv
+PASS: modpow
+PASS: modpow small
+PASS: 1 is not prime
+PASS: 2 is prime
+PASS: 17 is prime
+PASS: 18 is not prime
+PASS: 97 is prime
+PASS: next_prime after a prime
+PASS: next_prime after a composite
+PASS: prime_factors
+PASS: primes_up_to
+
+--- lists of numbers ---
+PASS: fsum rounds only once (ten times 0.1 is exactly 1.0)
+PASS: product
+PASS: list_min
+PASS: list_max
+PASS: mean
+PASS: median of an odd count
+PASS: median of an even count
+PASS: population variance
+PASS: sample variance
+PASS: population standard deviation
+PASS: sample standard deviation
+
+--- floating point details ---
+PASS: isnan of NAN
+PASS: isnan of 1
+PASS: isinf of INFINITY
+PASS: isinf of 1
+PASS: isfinite of 1
+PASS: isfinite of INFINITY
+PASS: isfinite of NAN
+PASS: copysign
+PASS: modf of a positive number
+PASS: modf of a negative number
+PASS: frexp
+PASS: ldexp
+PASS: exp2
+PASS: remainder rounds the quotient to even
+PASS: remainder when the quotient is 2.5
+PASS: dist
+PASS: sumprod
+
+--- invalid input is rejected ---
+PASS: sqrt of a negative number -> math: domain error in sqrt
+PASS: ln of zero -> math: domain error in log
+PASS: factorial of a negative number -> math: domain error in factorial
+PASS: modinv without an inverse -> math: base is not invertible for the given modulus
+PASS: divmod by zero -> math: division by zero in divmod
+PASS: gcd of a fraction -> math: gcd needs whole numbers
+PASS: lcm of a fraction -> math: lcm needs whole numbers
+PASS: isqrt of a fraction -> math: isqrt needs whole numbers
+PASS: factorial of a fraction -> math: factorial needs whole numbers
+PASS: comb of a fraction -> math: comb needs whole numbers
+PASS: perm of a fraction -> math: perm needs whole numbers
+PASS: fib of a fraction -> math: fib needs whole numbers
+PASS: modinv of a fraction -> math: modinv needs whole numbers
+PASS: modpow of a fraction -> math: modpow needs whole numbers
+PASS: prime_factors of a fraction -> math: prime_factors needs whole numbers
+PASS: gcd of INFINITY -> math: gcd cannot take NAN or INFINITY (GladLang numbers are finite)
+PASS: a whole float is accepted by gcd
+PASS: next_prime of a fraction rounds down first
+PASS: next_prime of a negative number
+PASS: mean of an empty list -> math: mean needs at least one value

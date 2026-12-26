@@ -1,0 +1,107 @@
+# Tests for modules/decimal.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS dc FROM "decimal.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+
+PRINTLN "\n--- making and printing ---"
+check("trailing zeros are kept", dc.dec_str(dc.dec("1.10")) == "1.10")
+check("plain digits", dc.dec_str(dc.dec("123.45")) == "123.45")
+check("negative", dc.dec_str(dc.dec("-0.5")) == "-0.5")
+check("exponent form for a big exponent", dc.dec_str(dc.dec("1e3")) == "1E+3")
+check("exponent input with a fraction", dc.dec_str(dc.dec("2.50E-2")) == "0.0250")
+check("leading point", dc.dec_str(dc.dec(".5")) == "0.5")
+check("trailing point", dc.dec_str(dc.dec("5.")) == "5")
+check("spaces around are allowed", dc.dec_str(dc.dec(" 1.5 ")) == "1.5")
+check("a very small number uses the E form", dc.dec_str(dc.dec("0.0000001")) == "1E-7")
+check("1E-6 still prints in full", dc.dec_str(dc.dec("0.000001")) == "0.000001")
+check("dec_int", dc.dec_str(dc.dec_int(7)) == "7")
+check("dec_from_float of 0.5", dc.dec_str(dc.dec_from_float(0.5)) == "0.5")
+check("dec_from_float is the exact binary value of 0.1", dc.dec_str(dc.dec_from_float(0.1)) == "0.1000000000000000055511151231257827021181583404541015625")
+check("dec_plain never uses an exponent", dc.dec_plain(dc.dec("1e3")) == "1000")
+check("dec_plain of a tiny number", dc.dec_plain(dc.dec("1E-7")) == "0.0000001")
+check("dec_to_float", dc.dec_to_float(dc.dec("1.5")) == 1.5)
+
+PRINTLN "\n--- arithmetic ---"
+check("add keeps the larger scale (1.10 + 2.2)", dc.dec_str(dc.dec_add(dc.dec("1.10"), dc.dec("2.2"))) == "3.30")
+check("sub", dc.dec_str(dc.dec_sub(dc.dec("5.00"), dc.dec("1.2"))) == "3.80")
+check("mul adds the scales", dc.dec_str(dc.dec_mul(dc.dec("1.5"), dc.dec("2.00"))) == "3.000")
+check("neg", dc.dec_str(dc.dec_neg(dc.dec("1.10"))) == "-1.10")
+check("abs", dc.dec_str(dc.dec_abs(dc.dec("-1.10"))) == "1.10")
+check("pow", dc.dec_str(dc.dec_pow(dc.dec("1.1"), 2)) == "1.21")
+check("pow with a big result is exact", dc.dec_str(dc.dec_pow(dc.dec("2"), 10)) == "1024")
+check("sum", dc.dec_str(dc.dec_sum([dc.dec("0.1"), dc.dec("0.2")])) == "0.3")
+check("0.1 + 0.2 equals 0.3 exactly", dc.dec_eq(dc.dec_add(dc.dec("0.1"), dc.dec("0.2")), dc.dec("0.3")))
+
+PRINTLN "\n--- comparison ---"
+check("cmp bigger", dc.dec_cmp(dc.dec("2"), dc.dec("1")) == 1)
+check("cmp smaller", dc.dec_cmp(dc.dec("1"), dc.dec("2")) == -1)
+check("cmp ignores trailing zeros", dc.dec_cmp(dc.dec("1.0"), dc.dec("1.00")) == 0)
+check("eq ignores trailing zeros", dc.dec_eq(dc.dec("1.0"), dc.dec("1.00")))
+check("lt", dc.dec_lt(dc.dec("1"), dc.dec("2")))
+check("lt when equal", NOT (dc.dec_lt(dc.dec("1"), dc.dec("1"))))
+check("le when equal", dc.dec_le(dc.dec("1"), dc.dec("1")))
+check("min", dc.dec_str(dc.dec_min(dc.dec("1.5"), dc.dec("2"))) == "1.5")
+check("max", dc.dec_str(dc.dec_max(dc.dec("1.5"), dc.dec("2"))) == "2")
+
+PRINTLN "\n--- division and rounding modes ---"
+check("div to 5 places", dc.dec_str(dc.dec_div(dc.dec("1"), dc.dec("3"), 5, "half_even")) == "0.33333")
+check("div to 3 places rounds up", dc.dec_str(dc.dec_div(dc.dec("2"), dc.dec("3"), 3, "half_even")) == "0.667")
+check("half_even sends 2.5 to 2", dc.dec_str(dc.dec_div(dc.dec("10"), dc.dec("4"), 0, "half_even")) == "2")
+check("half_up sends 2.5 to 3", dc.dec_str(dc.dec_div(dc.dec("10"), dc.dec("4"), 0, "half_up")) == "3")
+check("half_down sends 2.5 to 2", dc.dec_str(dc.dec_div(dc.dec("10"), dc.dec("4"), 0, "half_down")) == "2")
+check("floor of -3.5", dc.dec_str(dc.dec_div(dc.dec("-7"), dc.dec("2"), 0, "floor")) == "-4")
+check("ceiling of -3.5", dc.dec_str(dc.dec_div(dc.dec("-7"), dc.dec("2"), 0, "ceiling")) == "-3")
+check("up goes away from zero", dc.dec_str(dc.dec_div(dc.dec("-7"), dc.dec("2"), 0, "up")) == "-4")
+check("down goes toward zero", dc.dec_str(dc.dec_div(dc.dec("-7"), dc.dec("2"), 0, "down")) == "-3")
+check("a negative scale rounds to hundreds", dc.dec_plain(dc.dec_div(dc.dec("12345"), dc.dec("1"), -2, "half_even")) == "12300")
+check("quantize half_even", dc.dec_str(dc.dec_quantize(dc.dec("2.5"), 0, "half_even")) == "2")
+check("quantize half_up", dc.dec_str(dc.dec_quantize(dc.dec("2.5"), 0, "half_up")) == "3")
+check("quantize half_down rounds below a half down", dc.dec_str(dc.dec_quantize(dc.dec("2.6"), 0, "half_down")) == "3")
+check("quantize adds zeros", dc.dec_str(dc.dec_quantize(dc.dec("1.5"), 2, "half_even")) == "1.50")
+check("quantize down", dc.dec_str(dc.dec_quantize(dc.dec("3.14159"), 2, "down")) == "3.14")
+check("quantize up", dc.dec_str(dc.dec_quantize(dc.dec("3.14159"), 2, "up")) == "3.15")
+check("quantize ceiling of a negative number", dc.dec_str(dc.dec_quantize(dc.dec("-3.14159"), 2, "ceiling")) == "-3.14")
+check("quantize floor of a negative number", dc.dec_str(dc.dec_quantize(dc.dec("-3.14159"), 2, "floor")) == "-3.15")
+check("round_sig to 3 digits", dc.dec_str(dc.dec_round_sig(dc.dec("123456"), 3, "half_even")) == "1.23E+5")
+check("round_sig of a small number", dc.dec_str(dc.dec_round_sig(dc.dec("0.0012345"), 2, "half_even")) == "0.0012")
+check("round_sig leaves a short number alone", dc.dec_str(dc.dec_round_sig(dc.dec("12"), 5, "half_even")) == "12")
+
+PRINTLN "\n--- inspecting and converting ---"
+check("normalize removes trailing zeros", dc.dec_str(dc.dec_normalize(dc.dec("1.10"))) == "1.1")
+check("normalize of 100", dc.dec_str(dc.dec_normalize(dc.dec("100"))) == "1E+2")
+check("normalize of zero", dc.dec_str(dc.dec_normalize(dc.dec("0.00"))) == "0")
+check("sign negative", dc.dec_sign(dc.dec("-3")) == -1)
+check("sign zero", dc.dec_sign(dc.dec("0.00")) == 0)
+check("sign positive", dc.dec_sign(dc.dec("3")) == 1)
+check("scale", dc.dec_scale(dc.dec("1.234")) == 3)
+check("scale of 1E+3", dc.dec_scale(dc.dec("1E+3")) == -3)
+check("precision", dc.dec_precision(dc.dec("123.45")) == 5)
+check("precision of 0.001", dc.dec_precision(dc.dec("0.001")) == 1)
+check("precision counts trailing zeros", dc.dec_precision(dc.dec("1.10")) == 3)
+check("is_integer of 4.00", dc.dec_is_integer(dc.dec("4.00")))
+check("is_integer of 4.5", NOT (dc.dec_is_integer(dc.dec("4.5"))))
+check("floor of a negative number", dc.dec_floor(dc.dec("-2.5")) == -3)
+check("ceil", dc.dec_ceil(dc.dec("2.1")) == 3)
+check("to_int cuts a negative number toward zero", dc.dec_to_int(dc.dec("-2.9")) == -2)
+check("to_int", dc.dec_to_int(dc.dec("2.9")) == 2)
+check("sqrt to 10 digits", dc.dec_str(dc.dec_sqrt(dc.dec("2"), 10)) == "1.414213562")
+check("sqrt of a perfect square keeps the short form", dc.dec_str(dc.dec_sqrt(dc.dec("16"), 5)) == "4")
+check("sqrt of 0.25", dc.dec_str(dc.dec_sqrt(dc.dec("0.25"), 5)) == "0.5")
+check("sqrt of 100", dc.dec_str(dc.dec_sqrt(dc.dec("100"), 5)) == "10")
+
+PRINTLN "\n--- invalid input is rejected ---"
+must_raise("text that is not a number", FUNC() RETURN dc.dec("abc") ENDFUNC)
+must_raise("empty text", FUNC() RETURN dc.dec("") ENDFUNC)
+must_raise("divide by zero", FUNC() RETURN dc.dec_div(dc.dec("1"), dc.dec("0"), 2, "half_even") ENDFUNC)
+must_raise("an unknown rounding mode", FUNC() RETURN dc.dec_div(dc.dec("1"), dc.dec("3"), 2, "sideways") ENDFUNC)
+must_raise("dec_from_float of NAN", FUNC() RETURN dc.dec_from_float(NAN) ENDFUNC)
+must_raise("dec_from_float of INFINITY", FUNC() RETURN dc.dec_from_float(INFINITY) ENDFUNC)
+must_raise("pow with a fractional exponent", FUNC() RETURN dc.dec_pow(dc.dec("2"), 1.5) ENDFUNC)
+must_raise("sqrt of a negative number", FUNC() RETURN dc.dec_sqrt(dc.dec("-4"), 5) ENDFUNC)
+must_raise("quantize with a fractional scale", FUNC() RETURN dc.dec_quantize(dc.dec("1.5"), 1.5, "half_even") ENDFUNC)
