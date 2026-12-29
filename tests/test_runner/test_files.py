@@ -2,6 +2,7 @@
 
 import glob
 import io
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from gladlang.core.util.runner import run
 from gladlang.core.util.global_scope import get_fresh_global_scope
 from gladlang.runtime.context import Context
 
-from .data import INPUT_MAP
+from .data import INPUT_MAP, SCRATCH_DIRS
 from .file_verdict import judge_test_output
 from .helpers import read_file_safe, time_limit, TestTimeout
 
@@ -23,6 +24,12 @@ def run_test_files(test_dir, passed_count, failed_count, failure_list):
         test_name = Path(test_path).name
         sys.stdout.write(f"\n\nRunning {test_name}... \n")
         sys.stdout.flush()
+
+        scratch_paths = [
+            Path(test_dir) / name for name in SCRATCH_DIRS.get(test_name, ())
+        ]
+        for scratch_path in scratch_paths:
+            shutil.rmtree(scratch_path, ignore_errors=True)
 
         original_stdin = sys.stdin
         input_data = INPUT_MAP.get(test_name)
@@ -72,5 +79,7 @@ def run_test_files(test_dir, passed_count, failed_count, failure_list):
             sys.stdout.write("CRASH\n")
         finally:
             sys.stdin = original_stdin
+            for scratch_path in scratch_paths:
+                shutil.rmtree(scratch_path, ignore_errors=True)
 
     return passed_count, failed_count, failure_list

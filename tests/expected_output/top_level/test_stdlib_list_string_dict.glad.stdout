@@ -1,0 +1,126 @@
+
+--- list: predicates and searching ---
+PASS: for_all when every item matches
+PASS: for_all when one item does not
+PASS: for_all of an empty list is TRUE
+PASS: for_any when one item matches
+PASS: for_any when none match
+PASS: for_any of an empty list is FALSE
+PASS: find gives the first match
+PASS: find gives NULL when nothing matches
+
+--- list: slicing by a condition ---
+PASS: take_while
+PASS: drop_while
+PASS: take_while that never stops
+PASS: drop_while that drops everything
+
+--- list: sorting by a key ---
+PASS: sort_by length
+PASS: sort_by is stable for equal keys
+PASS: sort_with a descending comparison
+PASS: sort_with an ascending comparison
+PASS: min_by
+PASS: max_by
+PASS: min_by keeps the first of equal keys
+PASS: max_by keeps the first of equal keys
+
+--- list: restructuring and sets ---
+PASS: flatten_depth 1
+PASS: flatten_depth 2
+PASS: flatten_depth 0 changes nothing
+PASS: unzip
+PASS: union has no repeats
+PASS: intersection
+PASS: difference
+PASS: group_by key 1
+PASS: group_by key 0
+PASS: group_by makes one group per key
+PASS: copy is independent at the top level
+PASS: copy is shallow, so nested lists are shared
+
+--- list: invalid input is rejected ---
+PASS: for_all with something that is not a function -> list: for_all needs a function
+PASS: sort_by on something that is not a list -> list: sort_by needs a list
+PASS: flatten_depth with a negative depth -> list: flatten_depth needs a depth of 0 or more
+
+--- string: case and character classes ---
+PASS: lower
+PASS: is_alnum of 'ab12'
+PASS: is_alnum of 'ab 1'
+PASS: is_alnum of ''
+PASS: is_alnum of '12'
+PASS: is_alnum of 'é1'
+PASS: is_space of '  	'
+PASS: is_space of ''
+PASS: is_space of '  a'
+PASS: is_space of ' '
+PASS: is_upper of 'AB1'
+PASS: is_upper of 'Ab'
+PASS: is_upper of '123'
+PASS: is_upper of ''
+PASS: is_upper of 'É'
+PASS: is_lower of 'ab1'
+PASS: is_lower of 'aB'
+PASS: is_lower of '123'
+PASS: is_lower of ''
+PASS: is_lower of 'é'
+PASS: is_ascii of 'abc'
+PASS: is_ascii of 'é'
+PASS: is_ascii of ''
+PASS: is_ascii of '~'
+
+--- string: searching, trimming and splitting ---
+PASS: find_from skips the early match
+PASS: find_from with no later match
+PASS: find_from from the very start
+PASS: rstrip
+PASS: lstrip_chars
+PASS: rstrip_chars
+PASS: rstrip_chars with several characters
+PASS: rsplit_max once
+PASS: rsplit_max twice
+PASS: rsplit_max with more splits than separators
+
+--- string: padding and reversing ---
+PASS: pad_right
+PASS: pad_right when already wide enough
+PASS: center to width 6
+PASS: center to width 5
+PASS: center to width 2
+PASS: center of an odd-length text
+PASS: zfill('42', 5)
+PASS: zfill('-42', 5)
+PASS: zfill('+7', 4)
+PASS: zfill('12345', 3)
+PASS: zfill('', 3)
+PASS: reverse
+PASS: reverse of non-ASCII text
+PASS: reverse of the empty text
+
+--- string: invalid input is rejected ---
+PASS: lower of a number -> string: lower needs a string
+PASS: center with a fill of two characters -> string: center needs a fill of exactly one character
+PASS: zfill with a negative width changes nothing
+
+--- dict ---
+PASS: from_keys
+PASS: from_keys of no keys
+PASS: copy is independent at the top level
+PASS: copy shares nested lists
+PASS: deep_copy does not share nested containers
+PASS: deep_copy has its own values
+PASS: filter keeps the matching entries
+PASS: map_keys
+PASS: set_default keeps an existing value
+PASS: set_default gives back the new value
+PASS: set_default stored the new key
+PASS: update changes the dictionary in place
+PASS: set_path adds a key inside an existing dictionary
+PASS: set_path creates missing levels
+
+--- dict: invalid input is rejected ---
+PASS: from_keys with something that is not a list -> dict: from_keys needs a list
+PASS: update with something that is not a dictionary -> dict: update needs a dict
+PASS: set_path with an empty path -> dict: set_path needs a path with at least one key
+PASS: filter with something that is not a function -> dict: filter needs a function

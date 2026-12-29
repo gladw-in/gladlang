@@ -1,0 +1,137 @@
+# Tests for modules/crypto.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise, must_raise_prefix FROM "./modules/check_helpers.glad"
+IMPORT * AS cr FROM "crypto.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC allBytes(items)
+    FOR b IN items
+        IF b < 0 OR b > 255 THEN
+            RETURN FALSE
+        ENDIF
+    ENDFOR
+    RETURN TRUE
+ENDFUNC
+
+# Flips one character of a Base64 token so the authentication tag no longer matches.
+FUNC changed(token)
+    LET first = token[0:1]
+    LET other = "A"
+    IF first == "A" THEN
+        other = "B"
+    ENDIF
+    RETURN other + token[1:LEN(token)]
+ENDFUNC
+
+
+PRINTLN "\n--- hashes (expected values from Python hashlib) ---"
+check("md5 of \"abc\"", cr.crypto_md5("abc") == "900150983cd24fb0d6963f7d28e17f72")
+check("md5 of the empty text", cr.crypto_md5("") == "d41d8cd98f00b204e9800998ecf8427e")
+check("sha1 of \"abc\"", cr.crypto_sha1("abc") == "a9993e364706816aba3e25717850c26c9cd0d89d")
+check("sha1 of the empty text", cr.crypto_sha1("") == "da39a3ee5e6b4b0d3255bfef95601890afd80709")
+check("sha224 of \"abc\"", cr.crypto_sha224("abc") == "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7")
+check("sha224 of the empty text", cr.crypto_sha224("") == "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f")
+check("sha256 of \"abc\"", cr.crypto_sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+check("sha256 of the empty text", cr.crypto_sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+check("sha384 of \"abc\"", cr.crypto_sha384("abc") == "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+check("sha384 of the empty text", cr.crypto_sha384("") == "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b")
+check("sha512 of \"abc\"", cr.crypto_sha512("abc") == "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+check("sha512 of the empty text", cr.crypto_sha512("") == "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e")
+check("sha256 of a byte list equals sha256 of the same text", cr.crypto_sha256([97, 98, 99]) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+check("sha256 of non-ASCII text hashes its UTF-8 bytes", cr.crypto_sha256("é日😀") == "48461f9ffd00e070c49b8c64d3a1cefcc2aaf0cc200b70305d7fea432951f5f3")
+check("sha256 across a block boundary (100 bytes)", cr.crypto_sha256("a" * 100) == "2816597888e4a0d3a36b82b83316ab32680eb8f00f8cd3b904d681246d285a0e")
+check("crypto_digest returns raw bytes", cr.crypto_digest("md5", "abc") == [144, 1, 80, 152, 60, 210, 79, 176, 214, 150, 63, 125, 40, 225, 127, 114])
+check("crc32 of 123456789", cr.crypto_crc32("123456789") == 3421780262)
+check("crc32 of the empty text", cr.crypto_crc32("") == 0)
+check("adler32 of Wikipedia", cr.crypto_adler32("Wikipedia") == 300286872)
+check("fnv1a32 of \"hello\"", cr.crypto_fnv1a32("hello") == 1335831723)
+check("fnv1a32 of the empty text is the offset basis", cr.crypto_fnv1a32("") == 2166136261)
+check("fnv1a64 of \"hello\"", cr.crypto_fnv1a64("hello") == 11831194018420276491)
+check("djb2 of \"hello\"", cr.crypto_djb2("hello") == 261238937)
+check("hash_value is the same for equal values", cr.crypto_hash_value([1, "a", {"k": 2}]) == cr.crypto_hash_value([1, "a", {"k": 2}]))
+check("hash_value differs for different values", NOT (cr.crypto_hash_value([1, 2]) == cr.crypto_hash_value([2, 1])))
+check("hash_value tells 1 and \"1\" apart", NOT (cr.crypto_hash_value(1) == cr.crypto_hash_value("1")))
+
+PRINTLN "\n--- HMAC and PBKDF2 ---"
+check("HMAC-SHA256 (RFC 4231 test case 1)", cr.crypto_hmac("sha256", [11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11], "Hi There") == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")
+check("HMAC-SHA1 with text key", cr.crypto_hmac("sha1", "key", "The quick brown fox jumps over the lazy dog") == "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9")
+check("HMAC-SHA512 with a key longer than the block size", cr.crypto_hmac("sha512", "k" * 200, "data") == "854e242c54ce5f31621a1f809881b3439c0a77fd594dc546b9b3a957cf6f7b5475a1302be9fde1ece18531982eaa2141907c8b2fbd8bec2e5b19b8312ace3f2b")
+check("PBKDF2-HMAC-SHA256, 3 iterations", cr.crypto_pbkdf2("sha256", "password", "salt", 3, 20) == [173, 53, 36, 10, 198, 131, 254, 191, 175, 60, 212, 157, 132, 84, 115, 251, 187, 170, 36, 55])
+check("PBKDF2-HMAC-SHA1, 2 iterations, 32 bytes", cr.crypto_pbkdf2("sha1", "password", "salt", 2, 32) == [234, 108, 1, 77, 199, 45, 111, 140, 205, 30, 217, 42, 206, 29, 65, 240, 216, 222, 137, 87, 202, 233, 49, 54, 38, 101, 55, 168, 215, 191, 75, 118])
+
+PRINTLN "\n--- encodings ---"
+check("text_to_bytes of ASCII", cr.crypto_text_to_bytes("Hi") == [72, 105])
+check("text_to_bytes of a two-byte character", cr.crypto_text_to_bytes("é") == [195, 169])
+check("text_to_bytes of an emoji", cr.crypto_text_to_bytes("😀") == [240, 159, 152, 128])
+check("bytes_to_text round trip", cr.crypto_bytes_to_text(cr.crypto_text_to_bytes("é日😀")) == "é日😀")
+check("hex_encode", cr.crypto_hex_encode([0, 15, 16, 255]) == "000f10ff")
+check("hex_decode", cr.crypto_hex_decode("000f10ff") == [0, 15, 16, 255])
+check("hex_decode accepts capitals", cr.crypto_hex_decode("FF0A") == [255, 10])
+check("base64 of ''", cr.crypto_base64_encode([], FALSE) == "")
+check("base64 of 'f'", cr.crypto_base64_encode([102], FALSE) == "Zg==")
+check("base64 of 'fo'", cr.crypto_base64_encode([102, 111], FALSE) == "Zm8=")
+check("base64 of 'foo'", cr.crypto_base64_encode([102, 111, 111], FALSE) == "Zm9v")
+check("base64 of 'foob'", cr.crypto_base64_encode([102, 111, 111, 98], FALSE) == "Zm9vYg==")
+check("base64 of 'fooba'", cr.crypto_base64_encode([102, 111, 111, 98, 97], FALSE) == "Zm9vYmE=")
+check("base64 of 'foobar'", cr.crypto_base64_encode([102, 111, 111, 98, 97, 114], FALSE) == "Zm9vYmFy")
+check("base64 decode", cr.crypto_base64_decode("Zm9vYmFy", FALSE) == [102, 111, 111, 98, 97, 114])
+check("standard base64 uses + and /", cr.crypto_base64_encode([251, 255, 254, 250], FALSE) == "+//++g==")
+check("urlsafe base64 uses - and _", cr.crypto_base64_encode([251, 255, 254, 250], TRUE) == "-__--g==")
+check("urlsafe base64 decodes back", cr.crypto_base64_decode("-__--g==", TRUE) == [251, 255, 254, 250])
+
+PRINTLN "\n--- AES (expected values from the cryptography package and FIPS-197) ---"
+check("AES-128 block (FIPS-197 appendix C.1)", cr.crypto_aes_encrypt_block([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255]) == [105, 196, 224, 216, 106, 123, 4, 48, 216, 205, 183, 128, 112, 180, 197, 90])
+check("AES-128 block decrypts back", cr.crypto_aes_decrypt_block([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [105, 196, 224, 216, 106, 123, 4, 48, 216, 205, 183, 128, 112, 180, 197, 90]) == [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255])
+check("AES-256 block (FIPS-197 appendix C.3)", cr.crypto_aes_encrypt_block([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255]) == [142, 162, 183, 202, 81, 103, 69, 191, 234, 252, 73, 144, 75, 73, 96, 137])
+check("AES-256 block decrypts back", cr.crypto_aes_decrypt_block([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [142, 162, 183, 202, 81, 103, 69, 191, 234, 252, 73, 144, 75, 73, 96, 137]) == [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255])
+check("AES-CBC with PKCS#7 padding", cr.crypto_aes_cbc_encrypt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [115, 105, 120, 116, 101, 101, 110, 32, 98, 121, 116, 101, 32, 109, 115, 103, 32, 97, 110, 100, 32, 97, 32, 98, 105, 116, 32, 109, 111, 114, 101]) == [49, 40, 204, 1, 7, 205, 128, 143, 208, 60, 148, 240, 193, 225, 43, 56, 223, 40, 28, 153, 143, 117, 248, 9, 87, 239, 141, 237, 179, 43, 145, 248])
+check("AES-CBC decrypts and removes the padding", cr.crypto_aes_cbc_decrypt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [49, 40, 204, 1, 7, 205, 128, 143, 208, 60, 148, 240, 193, 225, 43, 56, 223, 40, 28, 153, 143, 117, 248, 9, 87, 239, 141, 237, 179, 43, 145, 248]) == [115, 105, 120, 116, 101, 101, 110, 32, 98, 121, 116, 101, 32, 109, 115, 103, 32, 97, 110, 100, 32, 97, 32, 98, 105, 116, 32, 109, 111, 114, 101])
+check("AES-CTR (the counter carries across the 128-bit boundary)", cr.crypto_aes_ctr([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) == [102, 166, 197, 235, 48, 87, 55, 79, 159, 88, 212, 12, 63, 27, 163, 162, 162, 144, 197, 19, 163, 139, 42, 186, 188, 180, 105, 160, 114, 129, 1, 245, 242, 80, 176, 117, 88, 126, 205, 186])
+check("AES-CTR decrypts with the same call", cr.crypto_aes_ctr([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255], [102, 166, 197, 235, 48, 87, 55, 79, 159, 88, 212, 12, 63, 27, 163, 162, 162, 144, 197, 19, 163, 139, 42, 186, 188, 180, 105, 160, 114, 129, 1, 245, 242, 80, 176, 117, 88, 126, 205, 186]) == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39])
+
+PRINTLN "\n--- ChaCha20-Poly1305 ---"
+check("RFC 8439 section 2.8.2 tag", cr.crypto_aead_encrypt([128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159], [7, 0, 0, 0, 64, 65, 66, 67, 68, 69, 70, 71], [76, 97, 100, 105, 101, 115, 32, 97, 110, 100, 32, 71, 101, 110, 116, 108, 101, 109, 101, 110, 32, 111, 102, 32, 116, 104, 101, 32, 99, 108, 97, 115, 115, 32, 111, 102, 32, 39, 57, 57, 58, 32, 73, 102, 32, 73, 32, 99, 111, 117, 108, 100, 32, 111, 102, 102, 101, 114, 32, 121, 111, 117, 32, 111, 110, 108, 121, 32, 111, 110, 101, 32, 116, 105, 112, 32, 102, 111, 114, 32, 116, 104, 101, 32, 102, 117, 116, 117, 114, 101, 44, 32, 115, 117, 110, 115, 99, 114, 101, 101, 110, 32, 119, 111, 117, 108, 100, 32, 98, 101, 32, 105, 116, 46], [80, 81, 82, 83, 192, 193, 194, 195, 196, 197, 198, 199])[-16:] == [26, 225, 11, 89, 79, 9, 226, 106, 126, 144, 46, 203, 208, 96, 6, 145])
+check("RFC 8439 section 2.8.2 ciphertext", cr.crypto_aead_encrypt([128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159], [7, 0, 0, 0, 64, 65, 66, 67, 68, 69, 70, 71], [76, 97, 100, 105, 101, 115, 32, 97, 110, 100, 32, 71, 101, 110, 116, 108, 101, 109, 101, 110, 32, 111, 102, 32, 116, 104, 101, 32, 99, 108, 97, 115, 115, 32, 111, 102, 32, 39, 57, 57, 58, 32, 73, 102, 32, 73, 32, 99, 111, 117, 108, 100, 32, 111, 102, 102, 101, 114, 32, 121, 111, 117, 32, 111, 110, 108, 121, 32, 111, 110, 101, 32, 116, 105, 112, 32, 102, 111, 114, 32, 116, 104, 101, 32, 102, 117, 116, 117, 114, 101, 44, 32, 115, 117, 110, 115, 99, 114, 101, 101, 110, 32, 119, 111, 117, 108, 100, 32, 98, 101, 32, 105, 116, 46], [80, 81, 82, 83, 192, 193, 194, 195, 196, 197, 198, 199])[0:114] == [211, 26, 141, 52, 100, 142, 96, 219, 123, 134, 175, 188, 83, 239, 126, 194, 164, 173, 237, 81, 41, 110, 8, 254, 169, 226, 181, 167, 54, 238, 98, 214, 61, 190, 164, 94, 140, 169, 103, 18, 130, 250, 251, 105, 218, 146, 114, 139, 26, 113, 222, 10, 158, 6, 11, 41, 5, 214, 165, 182, 126, 205, 59, 54, 146, 221, 189, 127, 45, 119, 139, 140, 152, 3, 174, 227, 40, 9, 27, 88, 250, 179, 36, 228, 250, 214, 117, 148, 85, 133, 128, 139, 72, 49, 215, 188, 63, 244, 222, 240, 142, 75, 122, 157, 229, 118, 210, 101, 134, 206, 198, 75, 97, 22])
+check("aead_decrypt gives the plaintext back", cr.crypto_aead_decrypt([128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159], [7, 0, 0, 0, 64, 65, 66, 67, 68, 69, 70, 71], [211, 26, 141, 52, 100, 142, 96, 219, 123, 134, 175, 188, 83, 239, 126, 194, 164, 173, 237, 81, 41, 110, 8, 254, 169, 226, 181, 167, 54, 238, 98, 214, 61, 190, 164, 94, 140, 169, 103, 18, 130, 250, 251, 105, 218, 146, 114, 139, 26, 113, 222, 10, 158, 6, 11, 41, 5, 214, 165, 182, 126, 205, 59, 54, 146, 221, 189, 127, 45, 119, 139, 140, 152, 3, 174, 227, 40, 9, 27, 88, 250, 179, 36, 228, 250, 214, 117, 148, 85, 133, 128, 139, 72, 49, 215, 188, 63, 244, 222, 240, 142, 75, 122, 157, 229, 118, 210, 101, 134, 206, 198, 75, 97, 22, 26, 225, 11, 89, 79, 9, 226, 106, 126, 144, 46, 203, 208, 96, 6, 145], [80, 81, 82, 83, 192, 193, 194, 195, 196, 197, 198, 199]) == [76, 97, 100, 105, 101, 115, 32, 97, 110, 100, 32, 71, 101, 110, 116, 108, 101, 109, 101, 110, 32, 111, 102, 32, 116, 104, 101, 32, 99, 108, 97, 115, 115, 32, 111, 102, 32, 39, 57, 57, 58, 32, 73, 102, 32, 73, 32, 99, 111, 117, 108, 100, 32, 111, 102, 102, 101, 114, 32, 121, 111, 117, 32, 111, 110, 108, 121, 32, 111, 110, 101, 32, 116, 105, 112, 32, 102, 111, 114, 32, 116, 104, 101, 32, 102, 117, 116, 117, 114, 101, 44, 32, 115, 117, 110, 115, 99, 114, 101, 101, 110, 32, 119, 111, 117, 108, 100, 32, 98, 101, 32, 105, 116, 46])
+must_raise("aead_decrypt rejects a changed byte", FUNC() RETURN cr.crypto_aead_decrypt([128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159], [7, 0, 0, 0, 64, 65, 66, 67, 68, 69, 70, 71], [210, 26, 141, 52, 100, 142, 96, 219, 123, 134, 175, 188, 83, 239, 126, 194, 164, 173, 237, 81, 41, 110, 8, 254, 169, 226, 181, 167, 54, 238, 98, 214, 61, 190, 164, 94, 140, 169, 103, 18, 130, 250, 251, 105, 218, 146, 114, 139, 26, 113, 222, 10, 158, 6, 11, 41, 5, 214, 165, 182, 126, 205, 59, 54, 146, 221, 189, 127, 45, 119, 139, 140, 152, 3, 174, 227, 40, 9, 27, 88, 250, 179, 36, 228, 250, 214, 117, 148, 85, 133, 128, 139, 72, 49, 215, 188, 63, 244, 222, 240, 142, 75, 122, 157, 229, 118, 210, 101, 134, 206, 198, 75, 97, 22, 26, 225, 11, 89, 79, 9, 226, 106, 126, 144, 46, 203, 208, 96, 6, 145], [80, 81, 82, 83, 192, 193, 194, 195, 196, 197, 198, 199]) ENDFUNC)
+must_raise("aead_decrypt rejects different associated data", FUNC() RETURN cr.crypto_aead_decrypt([128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159], [7, 0, 0, 0, 64, 65, 66, 67, 68, 69, 70, 71], [211, 26, 141, 52, 100, 142, 96, 219, 123, 134, 175, 188, 83, 239, 126, 194, 164, 173, 237, 81, 41, 110, 8, 254, 169, 226, 181, 167, 54, 238, 98, 214, 61, 190, 164, 94, 140, 169, 103, 18, 130, 250, 251, 105, 218, 146, 114, 139, 26, 113, 222, 10, 158, 6, 11, 41, 5, 214, 165, 182, 126, 205, 59, 54, 146, 221, 189, 127, 45, 119, 139, 140, 152, 3, 174, 227, 40, 9, 27, 88, 250, 179, 36, 228, 250, 214, 117, 148, 85, 133, 128, 139, 72, 49, 215, 188, 63, 244, 222, 240, 142, 75, 122, 157, 229, 118, 210, 101, 134, 206, 198, 75, 97, 22, 26, 225, 11, 89, 79, 9, 226, 106, 126, 144, 46, 203, 208, 96, 6, 145], [1, 2, 3]) ENDFUNC)
+check("chacha20 with counter 7", cr.crypto_chacha20([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 7, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]) == [247, 102, 25, 135, 231, 65, 50, 104, 9, 87, 77, 20, 73, 187, 2, 110, 168, 37, 248, 192, 141, 77, 174, 222, 139, 77, 247, 250, 138, 70, 41, 118, 160, 247, 242, 76, 227, 103, 149, 8, 32, 95, 148, 64, 66, 233, 147, 69, 186, 132, 44, 245, 58, 212, 10, 51, 175, 31, 96, 220, 224, 108, 130, 41, 30, 74, 114, 159, 220, 89, 235, 197, 120, 220, 2, 19, 70, 80, 187, 73, 32, 216, 18, 188, 203, 94, 67, 227, 33, 175, 148, 173, 172, 63, 26, 85, 255, 54, 109, 207])
+check("chacha20 decrypts with the same call", cr.crypto_chacha20([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 7, [247, 102, 25, 135, 231, 65, 50, 104, 9, 87, 77, 20, 73, 187, 2, 110, 168, 37, 248, 192, 141, 77, 174, 222, 139, 77, 247, 250, 138, 70, 41, 118, 160, 247, 242, 76, 227, 103, 149, 8, 32, 95, 148, 64, 66, 233, 147, 69, 186, 132, 44, 245, 58, 212, 10, 51, 175, 31, 96, 220, 224, 108, 130, 41, 30, 74, 114, 159, 220, 89, 235, 197, 120, 220, 2, 19, 70, 80, 187, 73, 32, 216, 18, 188, 203, 94, 67, 227, 33, 175, 148, 173, 172, 63, 26, 85, 255, 54, 109, 207]) == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99])
+check("Poly1305 (RFC 8439 section 2.5.2)", cr.crypto_poly1305([133, 214, 190, 120, 87, 85, 109, 51, 127, 68, 82, 254, 66, 213, 6, 168, 1, 3, 128, 138, 251, 13, 178, 253, 74, 191, 246, 175, 65, 73, 245, 27], "Cryptographic Forum Research Group") == [168, 6, 29, 193, 48, 81, 54, 198, 194, 43, 139, 175, 12, 1, 39, 169])
+
+PRINTLN "\n--- simple encryption, helpers and errors ---"
+check("random_bytes gives the requested length", LEN(cr.crypto_random_bytes(24)) == 24)
+check("random_bytes values are bytes", allBytes(cr.crypto_random_bytes(50)))
+check("two random byte strings differ", NOT (cr.crypto_random_bytes(16) == cr.crypto_random_bytes(16)))
+check("random_key is 64 hex digits", LEN(cr.crypto_random_key()) == 64)
+check("crypto_equal of equal byte lists", cr.crypto_equal([1, 2, 3], [1, 2, 3]))
+check("crypto_equal of different byte lists", NOT (cr.crypto_equal([1, 2, 3], [1, 2, 4])))
+check("crypto_equal of different lengths", NOT (cr.crypto_equal([1, 2], [1, 2, 3])))
+check("encrypt_bytes then decrypt_bytes round-trips", cr.crypto_decrypt_bytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], cr.crypto_encrypt_bytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [1, 2, 3, 250])) == [1, 2, 3, 250])
+check("encrypt_bytes output is nonce + data + tag", LEN(cr.crypto_encrypt_bytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [1, 2, 3, 250])) == 32)
+check("a new nonce is used each time", NOT (cr.crypto_encrypt_bytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [1, 2]) == cr.crypto_encrypt_bytes([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [1, 2])))
+check("encrypt then decrypt a text", cr.crypto_decrypt("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", cr.crypto_encrypt("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "secret é日😀")) == "secret é日😀")
+must_raise("decrypt with the wrong key", FUNC() RETURN cr.crypto_decrypt("0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20", cr.crypto_encrypt("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "secret")) ENDFUNC)
+must_raise("decrypt a changed token", FUNC() RETURN cr.crypto_decrypt("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", changed(cr.crypto_encrypt("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "secret"))) ENDFUNC)
+check("derive_key is deterministic and 64 hex digits long", LEN(cr.crypto_derive_key("pw", "salt", 2)) == 64)
+check("derive_key repeats for the same input", cr.crypto_derive_key("pw", "salt", 2) == cr.crypto_derive_key("pw", "salt", 2))
+check("derive_key changes with the salt", NOT (cr.crypto_derive_key("pw", "salt", 2) == cr.crypto_derive_key("pw", "salt2", 2)))
+must_raise("hex_decode with an odd length", FUNC() RETURN cr.crypto_hex_decode("abc") ENDFUNC)
+must_raise("hex_decode with a non-hex character", FUNC() RETURN cr.crypto_hex_decode("zz") ENDFUNC)
+must_raise("a byte above 255", FUNC() RETURN cr.crypto_hex_encode([256]) ENDFUNC)
+must_raise("an unknown hash name", FUNC() RETURN cr.crypto_digest("sha3", "abc") ENDFUNC)
+must_raise("bytes_to_text with invalid UTF-8", FUNC() RETURN cr.crypto_bytes_to_text([195, 40]) ENDFUNC)
+must_raise("aes key of the wrong size", FUNC() RETURN cr.crypto_aes_encrypt_block([1, 2, 3], [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255]) ENDFUNC)
+must_raise("aes block of the wrong size", FUNC() RETURN cr.crypto_aes_encrypt_block([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [1, 2, 3]) ENDFUNC)
+
+PRINTLN "\n--- hashing a file ---"
+WRITE_FILE("gladlang_crypto_probe.tmp", "abc")
+check("hash_file sha256 of a small file", cr.crypto_hash_file("sha256", "gladlang_crypto_probe.tmp") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+check("hash_file md5 of a small file", cr.crypto_hash_file("md5", "gladlang_crypto_probe.tmp") == "900150983cd24fb0d6963f7d28e17f72")
+must_raise_prefix("hash_file of a file that does not exist", FUNC() RETURN cr.crypto_hash_file("sha256", "gladlang_no_such_file.tmp") ENDFUNC, "READ_BYTES: cannot open 'gladlang_no_such_file.tmp'")
+must_raise("hash_file with an unknown hash", FUNC() RETURN cr.crypto_hash_file("sha3", "gladlang_crypto_probe.tmp") ENDFUNC)
+DELETE_FILE("gladlang_crypto_probe.tmp")

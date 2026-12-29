@@ -1,0 +1,183 @@
+# Tests for modules/list.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS ls FROM "list.glad"
+IMPORT * AS st FROM "string.glad"
+IMPORT * AS di FROM "dict.glad"
+IMPORT * AS string FROM "string.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC isEven(x)
+    RETURN x % 2 == 0
+ENDFUNC
+FUNC isSmall(x)
+    RETURN x < 3
+ENDFUNC
+FUNC firstOf(pair)
+    RETURN pair[0]
+ENDFUNC
+FUNC descending(a, b)
+    RETURN b - a
+ENDFUNC
+FUNC ascending(a, b)
+    RETURN a - b
+ENDFUNC
+FUNC parity(x)
+    RETURN x % 2
+ENDFUNC
+FUNC keepBig(key, value)
+    RETURN value > 10
+ENDFUNC
+FUNC shout(key)
+    RETURN string.string_upper(key)
+ENDFUNC
+
+
+PRINTLN "\n--- list: predicates and searching ---"
+check("for_all when every item matches", ls.list_for_all(isEven, [2, 4, 6]))
+check("for_all when one item does not", NOT (ls.list_for_all(isEven, [2, 3, 4])))
+check("for_all of an empty list is TRUE", ls.list_for_all(isEven, []))
+check("for_any when one item matches", ls.list_for_any(isEven, [1, 4, 5]))
+check("for_any when none match", NOT (ls.list_for_any(isEven, [1, 3])))
+check("for_any of an empty list is FALSE", NOT (ls.list_for_any(isEven, [])))
+check("find gives the first match", ls.list_find(isEven, [1, 3, 4, 6]) == 4)
+check("find gives NULL when nothing matches", ls.list_find(isEven, [1, 3]) == NULL)
+
+PRINTLN "\n--- list: slicing by a condition ---"
+check("take_while", ls.list_take_while(isSmall, [1, 2, 3, 1]) == [1, 2])
+check("drop_while", ls.list_drop_while(isSmall, [1, 2, 3, 1]) == [3, 1])
+check("take_while that never stops", ls.list_take_while(isSmall, [0, 1]) == [0, 1])
+check("drop_while that drops everything", ls.list_drop_while(isSmall, [0, 1]) == [])
+
+PRINTLN "\n--- list: sorting by a key ---"
+check("sort_by length", ls.list_sort_by(["bb", "a", "ccc"], LEN) == ["a", "bb", "ccc"])
+check("sort_by is stable for equal keys", ls.list_sort_by([[1, "b"], [0, "a"], [1, "a"]], firstOf) == [[0, "a"], [1, "b"], [1, "a"]])
+check("sort_with a descending comparison", ls.list_sort_with([3, 1, 2], descending) == [3, 2, 1])
+check("sort_with an ascending comparison", ls.list_sort_with([3, 1, 2], ascending) == [1, 2, 3])
+check("min_by", ls.list_min_by(["bb", "a", "cc"], LEN) == "a")
+check("max_by", ls.list_max_by(["bb", "a", "cc"], LEN) == "bb")
+check("min_by keeps the first of equal keys", ls.list_min_by(["bb", "cc"], LEN) == "bb")
+check("max_by keeps the first of equal keys", ls.list_max_by(["bb", "cc"], LEN) == "bb")
+
+PRINTLN "\n--- list: restructuring and sets ---"
+check("flatten_depth 1", ls.list_flatten_depth([1, [2, [3, [4]]]], 1) == [1, 2, [3, [4]]])
+check("flatten_depth 2", ls.list_flatten_depth([1, [2, [3, [4]]]], 2) == [1, 2, 3, [4]])
+check("flatten_depth 0 changes nothing", ls.list_flatten_depth([1, [2]], 0) == [1, [2]])
+check("unzip", ls.list_unzip([[1, "a"], [2, "b"]]) == [[1, 2], ["a", "b"]])
+check("union has no repeats", ls.list_union([1, 2, 2], [2, 3]) == [1, 2, 3])
+check("intersection", ls.list_intersection([1, 2, 2, 3], [2, 3, 4]) == [2, 3])
+check("difference", ls.list_difference([1, 2, 3, 2], [2]) == [1, 3])
+check("group_by key 1", ls.list_group_by([1, 2, 3, 4, 5], parity)[1] == [1, 3, 5])
+check("group_by key 0", ls.list_group_by([1, 2, 3, 4, 5], parity)[0] == [2, 4])
+check("group_by makes one group per key", LEN(ls.list_group_by([1, 2, 3, 4, 5], parity)) == 2)
+LET original_list = [1, [2, 3]]
+LET copied_list = ls.list_copy(original_list)
+copied_list[0] = 99
+INSERT(copied_list[1], 0, 7)
+check("copy is independent at the top level", original_list[0] == 1)
+check("copy is shallow, so nested lists are shared", original_list[1] == [7, 2, 3])
+
+PRINTLN "\n--- list: invalid input is rejected ---"
+must_raise("for_all with something that is not a function", FUNC() RETURN ls.list_for_all(5, [1]) ENDFUNC)
+must_raise("sort_by on something that is not a list", FUNC() RETURN ls.list_sort_by(5, LEN) ENDFUNC)
+must_raise("flatten_depth with a negative depth", FUNC() RETURN ls.list_flatten_depth([1], -1) ENDFUNC)
+
+PRINTLN "\n--- string: case and character classes ---"
+check("lower", st.string_lower("AbC é") == "abc é")
+check("is_alnum of 'ab12'", st.string_is_alnum("ab12"))
+check("is_alnum of 'ab 1'", NOT (st.string_is_alnum("ab 1")))
+check("is_alnum of ''", NOT (st.string_is_alnum("")))
+check("is_alnum of '12'", st.string_is_alnum("12"))
+check("is_alnum of 'é1'", st.string_is_alnum("é1"))
+check("is_space of '  \t'", st.string_is_space("  \t"))
+check("is_space of ''", NOT (st.string_is_space("")))
+check("is_space of '  a'", NOT (st.string_is_space("  a")))
+check("is_space of ' '", st.string_is_space(" "))
+check("is_upper of 'AB1'", st.string_is_upper("AB1"))
+check("is_upper of 'Ab'", NOT (st.string_is_upper("Ab")))
+check("is_upper of '123'", NOT (st.string_is_upper("123")))
+check("is_upper of ''", NOT (st.string_is_upper("")))
+check("is_upper of 'É'", st.string_is_upper("É"))
+check("is_lower of 'ab1'", st.string_is_lower("ab1"))
+check("is_lower of 'aB'", NOT (st.string_is_lower("aB")))
+check("is_lower of '123'", NOT (st.string_is_lower("123")))
+check("is_lower of ''", NOT (st.string_is_lower("")))
+check("is_lower of 'é'", st.string_is_lower("é"))
+check("is_ascii of 'abc'", st.string_is_ascii("abc"))
+check("is_ascii of 'é'", NOT (st.string_is_ascii("é")))
+check("is_ascii of ''", st.string_is_ascii(""))
+check("is_ascii of '~'", st.string_is_ascii("~"))
+
+PRINTLN "\n--- string: searching, trimming and splitting ---"
+check("find_from skips the early match", st.string_find_from("hello hello", "ll", 3) == 8)
+check("find_from with no later match", st.string_find_from("abc", "z", 0) == -1)
+check("find_from from the very start", st.string_find_from("abcabc", "c", 0) == 2)
+check("rstrip", st.string_rstrip("  x  ") == "  x")
+check("lstrip_chars", st.string_lstrip_chars("xxhixx", "x") == "hixx")
+check("rstrip_chars", st.string_rstrip_chars("xxhixx", "x") == "xxhi")
+check("rstrip_chars with several characters", st.string_rstrip_chars("hi.,!", ".,!") == "hi")
+check("rsplit_max once", st.string_rsplit_max("a,b,c,d", ",", 1) == ["a,b,c", "d"])
+check("rsplit_max twice", st.string_rsplit_max("a,b,c,d", ",", 2) == ["a,b", "c", "d"])
+check("rsplit_max with more splits than separators", st.string_rsplit_max("a,b", ",", 5) == ["a", "b"])
+
+PRINTLN "\n--- string: padding and reversing ---"
+check("pad_right", st.string_pad_right("7", 3, "0") == "700")
+check("pad_right when already wide enough", st.string_pad_right("hello", 3, "0") == "hello")
+check("center to width 6", st.string_center("ab", 6, "*") == "**ab**")
+check("center to width 5", st.string_center("ab", 5, "*") == "**ab*")
+check("center to width 2", st.string_center("ab", 2, "*") == "ab")
+check("center of an odd-length text", st.string_center("abc", 8, "-") == "--abc---")
+check("zfill('42', 5)", st.string_zfill("42", 5) == "00042")
+check("zfill('-42', 5)", st.string_zfill("-42", 5) == "-0042")
+check("zfill('+7', 4)", st.string_zfill("+7", 4) == "+007")
+check("zfill('12345', 3)", st.string_zfill("12345", 3) == "12345")
+check("zfill('', 3)", st.string_zfill("", 3) == "000")
+check("reverse", st.string_reverse("abc") == "cba")
+check("reverse of non-ASCII text", st.string_reverse("é日😀") == "😀日é")
+check("reverse of the empty text", st.string_reverse("") == "")
+
+PRINTLN "\n--- string: invalid input is rejected ---"
+must_raise("lower of a number", FUNC() RETURN st.string_lower(5) ENDFUNC)
+must_raise("center with a fill of two characters", FUNC() RETURN st.string_center("a", 5, "ab") ENDFUNC)
+check("zfill with a negative width changes nothing", st.string_zfill("1", -1) == "1")
+
+PRINTLN "\n--- dict ---"
+check("from_keys", di.dict_from_keys(["a", "b"], 0) == {"a": 0, "b": 0})
+check("from_keys of no keys", di.dict_from_keys([], 0) == {})
+LET source_dict = {"n": 1, "inner": [1, 2], "deep": {"k": [5]}}
+LET shallow = di.dict_copy(source_dict)
+shallow["n"] = 2
+INSERT(shallow["inner"], 0, 9)
+LET deep = di.dict_deep_copy(source_dict)
+INSERT(deep["deep"]["k"], 0, 8)
+deep["n"] = 3
+check("copy is independent at the top level", source_dict["n"] == 1)
+check("copy shares nested lists", source_dict["inner"] == [9, 1, 2])
+check("deep_copy does not share nested containers", source_dict["deep"]["k"] == [5])
+check("deep_copy has its own values", deep["deep"]["k"] == [8, 5])
+check("filter keeps the matching entries", di.dict_filter(keepBig, {"a": 1, "b": 20, "c": 30}) == {"b": 20, "c": 30})
+check("map_keys", di.dict_map_keys(shout, {"a": 1, "b": 2}) == {"A": 1, "B": 2})
+LET defaults = {"a": 1}
+LET got_existing = di.dict_set_default(defaults, "a", 99)
+LET got_new = di.dict_set_default(defaults, "b", 7)
+check("set_default keeps an existing value", got_existing == 1)
+check("set_default gives back the new value", got_new == 7)
+check("set_default stored the new key", defaults == {"a": 1, "b": 7})
+LET target_dict = {"a": 1, "b": 2}
+di.dict_update(target_dict, {"b": 20, "c": 30})
+check("update changes the dictionary in place", target_dict == {"a": 1, "b": 20, "c": 30})
+LET nested_dict = {"a": {"x": 1}}
+di.dict_set_path(nested_dict, ["a", "y"], 2)
+di.dict_set_path(nested_dict, ["b", "c", "d"], 3)
+check("set_path adds a key inside an existing dictionary", nested_dict["a"] == {"x": 1, "y": 2})
+check("set_path creates missing levels", nested_dict["b"] == {"c": {"d": 3}})
+
+PRINTLN "\n--- dict: invalid input is rejected ---"
+must_raise("from_keys with something that is not a list", FUNC() RETURN di.dict_from_keys(5, 0) ENDFUNC)
+must_raise("update with something that is not a dictionary", FUNC() RETURN di.dict_update({"a": 1}, 5) ENDFUNC)
+must_raise("set_path with an empty path", FUNC() RETURN di.dict_set_path({"a": 1}, [], 5) ENDFUNC)
+must_raise("filter with something that is not a function", FUNC() RETURN di.dict_filter(5, {"a": 1}) ENDFUNC)

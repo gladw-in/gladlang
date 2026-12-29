@@ -1,0 +1,106 @@
+
+--- hashes (expected values from Python hashlib) ---
+PASS: md5 of "abc"
+PASS: md5 of the empty text
+PASS: sha1 of "abc"
+PASS: sha1 of the empty text
+PASS: sha224 of "abc"
+PASS: sha224 of the empty text
+PASS: sha256 of "abc"
+PASS: sha256 of the empty text
+PASS: sha384 of "abc"
+PASS: sha384 of the empty text
+PASS: sha512 of "abc"
+PASS: sha512 of the empty text
+PASS: sha256 of a byte list equals sha256 of the same text
+PASS: sha256 of non-ASCII text hashes its UTF-8 bytes
+PASS: sha256 across a block boundary (100 bytes)
+PASS: crypto_digest returns raw bytes
+PASS: crc32 of 123456789
+PASS: crc32 of the empty text
+PASS: adler32 of Wikipedia
+PASS: fnv1a32 of "hello"
+PASS: fnv1a32 of the empty text is the offset basis
+PASS: fnv1a64 of "hello"
+PASS: djb2 of "hello"
+PASS: hash_value is the same for equal values
+PASS: hash_value differs for different values
+PASS: hash_value tells 1 and "1" apart
+
+--- HMAC and PBKDF2 ---
+PASS: HMAC-SHA256 (RFC 4231 test case 1)
+PASS: HMAC-SHA1 with text key
+PASS: HMAC-SHA512 with a key longer than the block size
+PASS: PBKDF2-HMAC-SHA256, 3 iterations
+PASS: PBKDF2-HMAC-SHA1, 2 iterations, 32 bytes
+
+--- encodings ---
+PASS: text_to_bytes of ASCII
+PASS: text_to_bytes of a two-byte character
+PASS: text_to_bytes of an emoji
+PASS: bytes_to_text round trip
+PASS: hex_encode
+PASS: hex_decode
+PASS: hex_decode accepts capitals
+PASS: base64 of ''
+PASS: base64 of 'f'
+PASS: base64 of 'fo'
+PASS: base64 of 'foo'
+PASS: base64 of 'foob'
+PASS: base64 of 'fooba'
+PASS: base64 of 'foobar'
+PASS: base64 decode
+PASS: standard base64 uses + and /
+PASS: urlsafe base64 uses - and _
+PASS: urlsafe base64 decodes back
+
+--- AES (expected values from the cryptography package and FIPS-197) ---
+PASS: AES-128 block (FIPS-197 appendix C.1)
+PASS: AES-128 block decrypts back
+PASS: AES-256 block (FIPS-197 appendix C.3)
+PASS: AES-256 block decrypts back
+PASS: AES-CBC with PKCS#7 padding
+PASS: AES-CBC decrypts and removes the padding
+PASS: AES-CTR (the counter carries across the 128-bit boundary)
+PASS: AES-CTR decrypts with the same call
+
+--- ChaCha20-Poly1305 ---
+PASS: RFC 8439 section 2.8.2 tag
+PASS: RFC 8439 section 2.8.2 ciphertext
+PASS: aead_decrypt gives the plaintext back
+PASS: aead_decrypt rejects a changed byte -> crypto: authentication failed (wrong key or changed data)
+PASS: aead_decrypt rejects different associated data -> crypto: authentication failed (wrong key or changed data)
+PASS: chacha20 with counter 7
+PASS: chacha20 decrypts with the same call
+PASS: Poly1305 (RFC 8439 section 2.5.2)
+
+--- simple encryption, helpers and errors ---
+PASS: random_bytes gives the requested length
+PASS: random_bytes values are bytes
+PASS: two random byte strings differ
+PASS: random_key is 64 hex digits
+PASS: crypto_equal of equal byte lists
+PASS: crypto_equal of different byte lists
+PASS: crypto_equal of different lengths
+PASS: encrypt_bytes then decrypt_bytes round-trips
+PASS: encrypt_bytes output is nonce + data + tag
+PASS: a new nonce is used each time
+PASS: encrypt then decrypt a text
+PASS: decrypt with the wrong key -> crypto: authentication failed (wrong key or changed data)
+PASS: decrypt a changed token -> crypto: authentication failed (wrong key or changed data)
+PASS: derive_key is deterministic and 64 hex digits long
+PASS: derive_key repeats for the same input
+PASS: derive_key changes with the salt
+PASS: hex_decode with an odd length -> crypto: hex text must have an even number of digits
+PASS: hex_decode with a non-hex character -> crypto: hex text contains a character that is not a hex digit
+PASS: a byte above 255 -> crypto: data must contain integers from 0 to 255
+PASS: an unknown hash name -> crypto: unknown hash 'sha3' (use md5, sha1, sha224, sha256, sha384 or sha512)
+PASS: bytes_to_text with invalid UTF-8 -> crypto: invalid UTF-8 (bad continuation byte at position 1)
+PASS: aes key of the wrong size -> crypto: an AES key must be 16, 24 or 32 bytes long
+PASS: aes block of the wrong size -> crypto: block must be exactly 16 bytes
+
+--- hashing a file ---
+PASS: hash_file sha256 of a small file
+PASS: hash_file md5 of a small file
+PASS: hash_file of a file that does not exist -> READ_BYTES: cannot open 'gladlang_no_such_file.tmp'...
+PASS: hash_file with an unknown hash -> crypto: unknown hash 'sha3' (use md5, sha1, sha224, sha256, sha384 or sha512)

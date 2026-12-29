@@ -1,0 +1,121 @@
+
+--- timestamps (expected values from Python datetime in UTC) ---
+PASS: from_timestamp(0)
+PASS: from_timestamp(86399)
+PASS: from_timestamp(951782400)
+PASS: from_timestamp(1700000000)
+PASS: from_timestamp(2147483647)
+PASS: from_timestamp(4102444800)
+PASS: from_timestamp(-1)
+PASS: from_timestamp(-31536000)
+PASS: from_timestamp and to_timestamp are inverse
+
+--- adding time across boundaries ---
+PASS: add seconds: seconds across midnight and New Year
+PASS: add seconds: seconds backwards
+PASS: add minutes: minutes
+PASS: add minutes: minutes backwards
+PASS: add hours: hours
+PASS: add hours: hours backwards
+PASS: add_months(2024-01-31, 1)
+PASS: add_months(2023-01-31, 1)
+PASS: add_months(2024-01-15, -1)
+PASS: add_months(2024-03-31, -1)
+PASS: add_months(2024-05-31, -3)
+PASS: add_months(2024-01-31, 13)
+PASS: add_months(2024-12-15, 1)
+PASS: add_months(2024-02-29, 12)
+PASS: add_years(2024-02-29, 1)
+PASS: add_years(2024-02-29, 4)
+PASS: add_years(2024-06-15, -10)
+
+--- ISO week numbers ---
+PASS: iso_week of 2021-01-03
+PASS: iso_week of 2024-12-30
+PASS: iso_week of 2024-01-01
+PASS: iso_week of 2020-12-31
+PASS: iso_week of 2016-01-01
+PASS: iso_week of 2023-01-01
+PASS: iso_week of 2026-12-28
+
+--- formatting and parsing ---
+PASS: format %Y-%m-%d %H:%M:%S
+PASS: format %A %B %d %Y
+PASS: format %a %b %d
+PASS: format %I:%M %p
+PASS: format %j
+PASS: format %y
+PASS: format %d/%m/%Y
+PASS: format %H%M%S
+PASS: format %%
+PASS: format %Y week %j
+PASS: format %I:%M %p for an evening time
+PASS: format %H:%M for an evening time
+PASS: format %A, %d %B %Y for an evening time
+PASS: parse 2024-03-05 07:08:09
+PASS: parse 05/03/2024
+PASS: parse March 5, 2024
+PASS: parse then format returns the same text
+
+--- durations ---
+PASS: duration of 0 seconds
+PASS: duration of 59 seconds
+PASS: duration of 60 seconds
+PASS: duration of 3600 seconds
+PASS: duration of 86400 seconds
+PASS: duration of 93784 seconds
+PASS: duration of -61 seconds
+PASS: duration of -90061 seconds
+
+--- validity and the clock ---
+PASS: is_valid of a real date-time
+PASS: is_valid of a number
+PASS: is_valid of an empty dictionary
+PASS: is_valid of a dictionary with an impossible month
+PASS: now is a valid date-time
+PASS: now is within a few seconds of TIME_SECONDS()
+PASS: now_local minus now is the UTC offset
+PASS: the UTC offset is a plausible number of seconds
+PASS: the UTC offset is a whole number of minutes
+
+--- invalid input is rejected ---
+PASS: from_timestamp of text -> datetime: from_timestamp needs a number
+PASS: add_months with a fractional count -> datetime: add_months needs a whole number of months
+PASS: format with an unknown directive -> datetime: format: unknown directive %Q
+PASS: parse text that does not match the format -> datetime: parse: "not a date" does not match the format "%Y-%m-%d"
+PASS: parse a date that does not exist -> datetime: parse: "2023-02-30" does not match the format "%Y-%m-%d"
+PASS: iso_week of something that is not a date-time -> datetime: iso_week needs a date-time (a dict)
+PASS: add_seconds with a NAN count -> datetime: add_seconds needs a whole number of seconds
+
+--- testing library: the assertion functions ---
+PASS: test_assert fails with a message
+PASS: test_assert_false fails for a true value
+PASS: test_assert_not_null fails for NULL
+PASS: test_assert_not_equal fails for equal values
+PASS: test_assert_type fails for the wrong type
+PASS: test_assert passes for a true condition
+PASS: test_assert_false passes for 0
+PASS: test_assert_not_null passes for a value
+PASS: test_assert_not_equal passes for different values
+PASS: test_assert_type passes for a Number
+PASS: test_assert_type passes for a String
+
+--- testing library: running, summary and run_all ---
+PASS   one
+FAIL   two
+       numbers: expected 2 but got 1
+ERROR  three
+       kaboom
+----------------------------------------
+1 passed, 2 failed (of 3)
+  - two
+  - three
+PASS: test_stats after three tests
+PASS: the failures are listed by name
+PASS   alpha
+FAIL   beta
+       numbers: expected 2 but got 1
+----------------------------------------
+1 passed, 1 failed (of 2)
+  - beta
+PASS: run_all counts both tests

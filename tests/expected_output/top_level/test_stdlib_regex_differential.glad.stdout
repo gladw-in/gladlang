@@ -1,0 +1,4 @@
+PASS: all 300 differential cases agree with Python's re
+PASS: the case list has 300 entries
+PASS: \B never matches the empty text (as in Python)
+PASS: \B still matches between two non-word characters

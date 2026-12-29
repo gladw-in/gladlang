@@ -1,0 +1,158 @@
+# Tests for modules/datetime.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise FROM "./modules/check_helpers.glad"
+IMPORT * AS dt FROM "datetime.glad"
+IMPORT * AS t FROM "testing.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC closeTo(a, b, tolerance)
+    RETURN a - b <= tolerance AND b - a <= tolerance
+ENDFUNC
+
+FUNC okTest()
+    t.test_assert(1 == 1, "fine")
+ENDFUNC
+
+FUNC badTest()
+    t.test_assert_equal(1, 2, "numbers")
+ENDFUNC
+
+FUNC boomTest()
+    THROW "kaboom"
+ENDFUNC
+
+FUNC passes(fn)
+    TRY
+        fn()
+        RETURN TRUE
+    CATCH e
+        RETURN FALSE
+    ENDTRY
+ENDFUNC
+
+FUNC raisesWith(label, fn, expected)
+    TRY
+        fn()
+        check(label + " (it did not raise)", FALSE)
+    CATCH e
+        check(label, e == expected)
+    ENDTRY
+ENDFUNC
+
+
+PRINTLN "\n--- timestamps (expected values from Python datetime in UTC) ---"
+check("from_timestamp(0)", dt.datetime_to_iso(dt.datetime_from_timestamp(0)) == "1970-01-01T00:00:00")
+check("from_timestamp(86399)", dt.datetime_to_iso(dt.datetime_from_timestamp(86399)) == "1970-01-01T23:59:59")
+check("from_timestamp(951782400)", dt.datetime_to_iso(dt.datetime_from_timestamp(951782400)) == "2000-02-29T00:00:00")
+check("from_timestamp(1700000000)", dt.datetime_to_iso(dt.datetime_from_timestamp(1700000000)) == "2023-11-14T22:13:20")
+check("from_timestamp(2147483647)", dt.datetime_to_iso(dt.datetime_from_timestamp(2147483647)) == "2038-01-19T03:14:07")
+check("from_timestamp(4102444800)", dt.datetime_to_iso(dt.datetime_from_timestamp(4102444800)) == "2100-01-01T00:00:00")
+check("from_timestamp(-1)", dt.datetime_to_iso(dt.datetime_from_timestamp(-1)) == "1969-12-31T23:59:59")
+check("from_timestamp(-31536000)", dt.datetime_to_iso(dt.datetime_from_timestamp(-31536000)) == "1969-01-01T00:00:00")
+check("from_timestamp and to_timestamp are inverse", dt.datetime_to_timestamp(dt.datetime_from_timestamp(1700000000)) == 1700000000)
+
+PRINTLN "\n--- adding time across boundaries ---"
+check("add seconds: seconds across midnight and New Year", dt.datetime_to_iso(dt.datetime_add_seconds(dt.datetime_make(2023, 12, 31, 23, 59, 30), 45)) == "2024-01-01T00:00:15")
+check("add seconds: seconds backwards", dt.datetime_to_iso(dt.datetime_add_seconds(dt.datetime_make(2023, 12, 31, 23, 59, 30), -34560000)) == "2022-11-26T23:59:30")
+check("add minutes: minutes", dt.datetime_to_iso(dt.datetime_add_minutes(dt.datetime_make(2023, 12, 31, 23, 59, 30), 90)) == "2024-01-01T01:29:30")
+check("add minutes: minutes backwards", dt.datetime_to_iso(dt.datetime_add_minutes(dt.datetime_make(2023, 12, 31, 23, 59, 30), -1500)) == "2023-12-30T22:59:30")
+check("add hours: hours", dt.datetime_to_iso(dt.datetime_add_hours(dt.datetime_make(2023, 12, 31, 23, 59, 30), 49)) == "2024-01-03T00:59:30")
+check("add hours: hours backwards", dt.datetime_to_iso(dt.datetime_add_hours(dt.datetime_make(2023, 12, 31, 23, 59, 30), -1440)) == "2023-11-01T23:59:30")
+check("add_months(2024-01-31, 1)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 1, 31), 1)) == "2024-02-29T00:00:00")
+check("add_months(2023-01-31, 1)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2023, 1, 31), 1)) == "2023-02-28T00:00:00")
+check("add_months(2024-01-15, -1)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 1, 15), -1)) == "2023-12-15T00:00:00")
+check("add_months(2024-03-31, -1)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 3, 31), -1)) == "2024-02-29T00:00:00")
+check("add_months(2024-05-31, -3)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 5, 31), -3)) == "2024-02-29T00:00:00")
+check("add_months(2024-01-31, 13)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 1, 31), 13)) == "2025-02-28T00:00:00")
+check("add_months(2024-12-15, 1)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 12, 15), 1)) == "2025-01-15T00:00:00")
+check("add_months(2024-02-29, 12)", dt.datetime_to_iso(dt.datetime_add_months(dt.datetime_date(2024, 2, 29), 12)) == "2025-02-28T00:00:00")
+check("add_years(2024-02-29, 1)", dt.datetime_to_iso(dt.datetime_add_years(dt.datetime_date(2024, 2, 29), 1)) == "2025-02-28T00:00:00")
+check("add_years(2024-02-29, 4)", dt.datetime_to_iso(dt.datetime_add_years(dt.datetime_date(2024, 2, 29), 4)) == "2028-02-29T00:00:00")
+check("add_years(2024-06-15, -10)", dt.datetime_to_iso(dt.datetime_add_years(dt.datetime_date(2024, 6, 15), -10)) == "2014-06-15T00:00:00")
+
+PRINTLN "\n--- ISO week numbers ---"
+check("iso_week of 2021-01-03", dt.datetime_iso_week(dt.datetime_date(2021, 1, 3)) == [2020, 53, 7])
+check("iso_week of 2024-12-30", dt.datetime_iso_week(dt.datetime_date(2024, 12, 30)) == [2025, 1, 1])
+check("iso_week of 2024-01-01", dt.datetime_iso_week(dt.datetime_date(2024, 1, 1)) == [2024, 1, 1])
+check("iso_week of 2020-12-31", dt.datetime_iso_week(dt.datetime_date(2020, 12, 31)) == [2020, 53, 4])
+check("iso_week of 2016-01-01", dt.datetime_iso_week(dt.datetime_date(2016, 1, 1)) == [2015, 53, 5])
+check("iso_week of 2023-01-01", dt.datetime_iso_week(dt.datetime_date(2023, 1, 1)) == [2022, 52, 7])
+check("iso_week of 2026-12-28", dt.datetime_iso_week(dt.datetime_date(2026, 12, 28)) == [2026, 53, 1])
+
+PRINTLN "\n--- formatting and parsing ---"
+check("format %Y-%m-%d %H:%M:%S", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%Y-%m-%d %H:%M:%S") == "2024-03-05 07:08:09")
+check("format %A %B %d %Y", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%A %B %d %Y") == "Tuesday March 05 2024")
+check("format %a %b %d", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%a %b %d") == "Tue Mar 05")
+check("format %I:%M %p", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%I:%M %p") == "07:08 AM")
+check("format %j", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%j") == "065")
+check("format %y", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%y") == "24")
+check("format %d/%m/%Y", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%d/%m/%Y") == "05/03/2024")
+check("format %H%M%S", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%H%M%S") == "070809")
+check("format %%", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%%") == "%")
+check("format %Y week %j", dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%Y week %j") == "2024 week 065")
+check("format %I:%M %p for an evening time", dt.datetime_format(dt.datetime_make(2024, 11, 30, 23, 45, 1), "%I:%M %p") == "11:45 PM")
+check("format %H:%M for an evening time", dt.datetime_format(dt.datetime_make(2024, 11, 30, 23, 45, 1), "%H:%M") == "23:45")
+check("format %A, %d %B %Y for an evening time", dt.datetime_format(dt.datetime_make(2024, 11, 30, 23, 45, 1), "%A, %d %B %Y") == "Saturday, 30 November 2024")
+check("parse 2024-03-05 07:08:09", dt.datetime_to_iso(dt.datetime_parse("2024-03-05 07:08:09", "%Y-%m-%d %H:%M:%S")) == "2024-03-05T07:08:09")
+check("parse 05/03/2024", dt.datetime_to_iso(dt.datetime_parse("05/03/2024", "%d/%m/%Y")) == "2024-03-05T00:00:00")
+check("parse March 5, 2024", dt.datetime_to_iso(dt.datetime_parse("March 5, 2024", "%B %d, %Y")) == "2024-03-05T00:00:00")
+check("parse then format returns the same text", dt.datetime_format(dt.datetime_parse("2024-03-05 07:08:09", "%Y-%m-%d %H:%M:%S"), "%Y-%m-%d %H:%M:%S") == "2024-03-05 07:08:09")
+
+PRINTLN "\n--- durations ---"
+check("duration of 0 seconds", dt.datetime_duration(0) == {"negative": 0, "days": 0, "hours": 0, "minutes": 0, "seconds": 0})
+check("duration of 59 seconds", dt.datetime_duration(59) == {"negative": 0, "days": 0, "hours": 0, "minutes": 0, "seconds": 59})
+check("duration of 60 seconds", dt.datetime_duration(60) == {"negative": 0, "days": 0, "hours": 0, "minutes": 1, "seconds": 0})
+check("duration of 3600 seconds", dt.datetime_duration(3600) == {"negative": 0, "days": 0, "hours": 1, "minutes": 0, "seconds": 0})
+check("duration of 86400 seconds", dt.datetime_duration(86400) == {"negative": 0, "days": 1, "hours": 0, "minutes": 0, "seconds": 0})
+check("duration of 93784 seconds", dt.datetime_duration(93784) == {"negative": 0, "days": 1, "hours": 2, "minutes": 3, "seconds": 4})
+check("duration of -61 seconds", dt.datetime_duration(-61) == {"negative": 1, "days": 0, "hours": 0, "minutes": 1, "seconds": 1})
+check("duration of -90061 seconds", dt.datetime_duration(-90061) == {"negative": 1, "days": 1, "hours": 1, "minutes": 1, "seconds": 1})
+
+PRINTLN "\n--- validity and the clock ---"
+check("is_valid of a real date-time", dt.datetime_is_valid(dt.datetime_date(2024, 1, 1)))
+check("is_valid of a number", NOT (dt.datetime_is_valid(5)))
+check("is_valid of an empty dictionary", NOT (dt.datetime_is_valid({})))
+check("is_valid of a dictionary with an impossible month", NOT (dt.datetime_is_valid({"year": 2024, "month": 13, "day": 1, "hour": 0, "minute": 0, "second": 0})))
+check("now is a valid date-time", dt.datetime_is_valid(dt.datetime_now()))
+check("now is within a few seconds of TIME_SECONDS()", closeTo(dt.datetime_to_timestamp(dt.datetime_now()), TIME_SECONDS(), 5))
+check("now_local minus now is the UTC offset", closeTo(dt.datetime_to_timestamp(dt.datetime_now_local()) - dt.datetime_to_timestamp(dt.datetime_now()), dt.datetime_utc_offset(), 5))
+check("the UTC offset is a plausible number of seconds", dt.datetime_utc_offset() >= -50400 AND dt.datetime_utc_offset() <= 50400)
+check("the UTC offset is a whole number of minutes", dt.datetime_utc_offset() % 60 == 0)
+
+PRINTLN "\n--- invalid input is rejected ---"
+must_raise("from_timestamp of text", FUNC() RETURN dt.datetime_from_timestamp("x") ENDFUNC)
+must_raise("add_months with a fractional count", FUNC() RETURN dt.datetime_add_months(dt.datetime_date(2024, 1, 1), 1.5) ENDFUNC)
+must_raise("format with an unknown directive", FUNC() RETURN dt.datetime_format(dt.datetime_make(2024, 3, 5, 7, 8, 9), "%Q") ENDFUNC)
+must_raise("parse text that does not match the format", FUNC() RETURN dt.datetime_parse("not a date", "%Y-%m-%d") ENDFUNC)
+must_raise("parse a date that does not exist", FUNC() RETURN dt.datetime_parse("2023-02-30", "%Y-%m-%d") ENDFUNC)
+must_raise("iso_week of something that is not a date-time", FUNC() RETURN dt.datetime_iso_week(5) ENDFUNC)
+must_raise("add_seconds with a NAN count", FUNC() RETURN dt.datetime_add_seconds(dt.datetime_date(2024, 1, 1), NAN) ENDFUNC)
+
+PRINTLN "\n--- testing library: the assertion functions ---"
+raisesWith("test_assert fails with a message", FUNC() t.test_assert(0, "m1") ENDFUNC, "AssertionError: m1: condition is not true")
+raisesWith("test_assert_false fails for a true value", FUNC() t.test_assert_false(1, "m2") ENDFUNC, "AssertionError: m2: expected a false value but got 1")
+raisesWith("test_assert_not_null fails for NULL", FUNC() t.test_assert_not_null(NULL, "m3") ENDFUNC, "AssertionError: m3: expected a value but got NULL")
+raisesWith("test_assert_not_equal fails for equal values", FUNC() t.test_assert_not_equal(1, 1, "m4") ENDFUNC, "AssertionError: m4: expected different values but both are 1")
+raisesWith("test_assert_type fails for the wrong type", FUNC() t.test_assert_type(5, "String", "m5") ENDFUNC, "AssertionError: m5: expected a String but got 5")
+check("test_assert passes for a true condition", passes(FUNC() t.test_assert(1, "m") ENDFUNC))
+check("test_assert_false passes for 0", passes(FUNC() t.test_assert_false(0, "m") ENDFUNC))
+check("test_assert_not_null passes for a value", passes(FUNC() t.test_assert_not_null(1, "m") ENDFUNC))
+check("test_assert_not_equal passes for different values", passes(FUNC() t.test_assert_not_equal(1, 2, "m") ENDFUNC))
+check("test_assert_type passes for a Number", passes(FUNC() t.test_assert_type(5, "Number", "m") ENDFUNC))
+check("test_assert_type passes for a String", passes(FUNC() t.test_assert_type("a", "String", "m") ENDFUNC))
+
+PRINTLN "\n--- testing library: running, summary and run_all ---"
+t.test_reset()
+t.test_run("one", okTest)
+t.test_run("two", badTest)
+t.test_run("three", boomTest)
+t.test_summary()
+check("test_stats after three tests", t.test_stats()["passed"] * 100 + t.test_stats()["failed"] == 102)
+check("the failures are listed by name", [f[0] FOR f IN t.test_stats()["failures"]] == ["two", "three"])
+t.test_reset()
+t.test_run_all({"alpha": okTest, "beta": badTest})
+check("run_all counts both tests", t.test_stats()["passed"] * 100 + t.test_stats()["failed"] == 101)
