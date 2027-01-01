@@ -1,0 +1,168 @@
+
+--- list ---
+PASS: list_map
+PASS: list_filter
+PASS: list_reduce
+PASS: list_sort
+PASS: list_sort_desc
+PASS: list_reverse
+PASS: list_unique keeps first occurrences
+PASS: list_flatten
+PASS: list_chunk keeps the short tail
+PASS: list_zip
+PASS: list_range stop is excluded
+PASS: list_take
+PASS: list_drop
+PASS: list_sum
+PASS: list_min
+PASS: list_max
+PASS: list_index_of
+PASS: list_contains
+PASS: list_count
+PASS: list_rotate moves items from the front to the back
+PASS: list_binary_search hit
+PASS: list_binary_search miss
+PASS: list_is_sorted allows equal neighbours
+PASS: list_transpose
+PASS: list_without removes every match
+PASS: list_remove_at
+PASS: list_repeat
+PASS: list_accumulate
+PASS: list_sliding
+PASS: list_enumerate
+PASS: list_compact drops NULL
+PASS: list_find_index
+PASS: list_partition
+PASS: list_map leaves its input alone
+
+--- string ---
+PASS: string_upper
+PASS: string_title
+PASS: string_capitalize lowers the rest
+PASS: string_swapcase
+PASS: string_find hit
+PASS: string_find miss
+PASS: string_rfind
+PASS: string_split
+PASS: string_split_max
+PASS: string_split_ws collapses runs
+PASS: string_lines
+PASS: string_join
+PASS: string_strip
+PASS: string_lstrip only strips the left
+PASS: string_strip_chars
+PASS: string_replace
+PASS: string_replace_max
+PASS: string_starts_with
+PASS: string_ends_with
+PASS: string_count
+PASS: string_pad_left
+PASS: string_partition
+PASS: string_rpartition
+PASS: string_is_digit yes
+PASS: string_is_digit no
+PASS: string_is_alpha
+PASS: string_remove_prefix
+PASS: string_remove_suffix
+PASS: string_contains
+
+--- dict ---
+PASS: dict_get falls back to the default
+PASS: dict_keys
+PASS: dict_values
+PASS: dict_has
+PASS: dict_merge right side wins
+PASS: dict_invert
+PASS: dict_pick
+PASS: dict_omit
+PASS: dict_from_items
+PASS: dict_items
+PASS: dict_zip
+PASS: dict_sort_keys
+PASS: dict_equal
+PASS: dict_map_values
+PASS: dict_get_path takes a list of keys
+PASS: dict_merge_deep keeps both nested keys
+PASS: dict_remove returns the removed value
+
+--- path ---
+PASS: path_basename
+PASS: path_dirname
+PASS: path_ext
+PASS: path_stem
+PASS: path_splitext splits at the last dot
+PASS: path_with_ext
+PASS: path_join
+PASS: path_normalize
+PASS: path_is_absolute yes
+PASS: path_is_absolute no
+PASS: path_parts
+PASS: path_join_list
+PASS: path_to_posix
+
+--- csv ---
+PASS: csv_parse
+PASS: csv_parse keeps quoted commas
+PASS: csv_parse_dicts
+PASS: csv_stringify then csv_parse round-trips
+PASS: csv_stringify quotes fields that contain the separator
+PASS: csv_parse_delim
+
+--- datetime ---
+PASS: 2000 is a leap year
+PASS: 1900 is not a leap year
+PASS: 2024 is a leap year
+PASS: 29 days in February 2024
+PASS: 28 days in February 2023
+PASS: 30 days in April
+PASS: datetime_month_name
+PASS: timestamp of the epoch is 0
+PASS: timestamp of 2000-01-01 is 946684800
+PASS: datetime_to_iso
+PASS: adding days crosses a leap day
+PASS: adding days skips no leap day in 2023
+PASS: 2024-01-01 was a Monday
+PASS: March 1st 2024 is day 61
+PASS: 29 days between Feb 1 and Mar 1 2024
+PASS: 60 seconds in a minute
+PASS: datetime_parse_iso round-trips
+PASS: datetime_compare orders earlier first
+PASS: datetime_format_duration
+PASS: February 30th is rejected
+
+--- os ---
+PASS: os_write_text then os_read_text
+PASS: os_append_text
+PASS: os_size
+PASS: os_exists while the file is there
+PASS: os_read_lines
+PASS: os_exists after os_remove
+PASS: os_env falls back to the default
+PASS: os_has_env for an unset variable
+
+--- testing ---
+PASS: test_assert_equal reports expected and got
+PASS: test_assert_equal tells 1 and "1" apart
+PASS: test_assert_true
+PASS: test_assert_close outside the tolerance
+PASS: test_assert_contains
+PASS: test_assert_length
+PASS: test_assert_null
+PASS: test_fail always fails
+PASS: test_assert_throws fails when nothing is thrown
+PASS: test_assert_throws returns the error message
+PASS: test_assert_throws_with accepts a matching part
+PASS: test_run gives TRUE for a passing test
+FAIL   fails
+       expected 2 but got 1
+PASS: test_run gives FALSE for a failing test
+ERROR  errors
+       own error
+PASS: test_run gives FALSE for a test that throws
+PASS: test_stats counts one pass
+PASS: test_stats counts two failures
+PASS: test_stats lists each failure by name
+PASS: test_reset clears the counts
+
+Passed: 145
+Failed: 0

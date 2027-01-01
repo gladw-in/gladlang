@@ -1,3 +1,3 @@
 """GladLang version string – follows semantic versioning."""
 
-__version__ = "0.3.3"
+__version__ = "0.3.4"

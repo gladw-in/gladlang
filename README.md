@@ -59,6 +59,8 @@ This is the full overview of the GladLang language, its features, and how to run
         - [Exporting](#exporting)
         - [Importing](#importing)
         - [Re-Exporting with Aliases](#re-exporting-with-aliases)
+        - [Global Modules](#global-modules)
+        - [Folder Imports](#folder-imports-indexglad)
         - [Circular Imports & Caching](#circular-imports--caching)
         - [Path Rules & Security](#path-rules--security)
 - [Error Handling](#error-handling)
@@ -210,9 +212,11 @@ gladlang --version
 You can run the interpreter directly from the source code without installing it via pip:
 
 ```bash
-python run.py "tests/test.glad"
+PYTHONPATH=src python -m gladlang "tests/test.glad"
 
 ```
+
+On Windows PowerShell, use `$env:PYTHONPATH = "src"` first, then `python -m gladlang "tests/test.glad"`.
 
 -----
 
@@ -1132,6 +1136,97 @@ PRINTLN MAX                 # 100
 PRINTLN Status.ACTIVE.value # 0
 ```
 
+#### Global Modules
+
+GladLang ships with a global `modules` folder (the `modules/` directory at the root of the repository). It is installed as a normal, visible folder next to the interpreter — never baked into the executable or buried inside the Python package — so you can look at the modules and add your own. Anything in it can be imported from **any** script, in any directory, by its bare file name — no relative path needed:
+
+```glad
+IMPORT * AS math FROM "math"
+IMPORT json_parse, json_stringify FROM "json"
+
+PRINTLN math.MATH_PI                                # 3.141592653589793
+PRINTLN json_stringify(json_parse("[1, 2, 3]"))     # [1,2,3]
+```
+
+| Module                                   | What it provides                            |
+| :--------------------------------------- | :------------------------------------------ |
+| [`complex`](modules/complex/README.md)   | Complex numbers                             |
+| [`crypto`](modules/crypto/README.md)     | Hashing, HMAC and encryption                |
+| [`csv`](modules/csv/README.md)           | Read and write CSV                          |
+| [`datetime`](modules/datetime/README.md) | Dates and times                             |
+| [`decimal`](modules/decimal/README.md)   | Exact decimal arithmetic                    |
+| [`dict`](modules/dict/README.md)         | Dictionary helpers                          |
+| [`fraction`](modules/fraction/README.md) | Exact rational numbers                      |
+| [`glob`](modules/glob/README.md)         | Glob / wildcard matching                    |
+| [`json`](modules/json/README.md)         | JSON parser and writer                      |
+| [`linalg`](modules/linalg/README.md)     | Vectors and matrices                        |
+| [`list`](modules/list/README.md)         | List helpers                                |
+| [`math`](modules/math/README.md)         | Math constants and functions                |
+| [`os`](modules/os/README.md)             | Environment, arguments and files            |
+| [`path`](modules/path/README.md)         | File path helpers                           |
+| [`random`](modules/random/README.md)     | Seedable random numbers                     |
+| [`regex`](modules/regex/README.md)       | Backtracking regular expressions            |
+| [`string`](modules/string/README.md)     | Text helpers                                |
+| [`testing`](modules/testing/README.md)   | Checks (assertions) and a small test runner |
+
+Each module's header comment (at the top of its `index.glad`) lists its full API.
+
+**How a bare name is resolved:**
+
+1. The file is looked up next to the importing file first (as before). A local `json.glad` therefore takes priority over the global one.
+2. If there is no such local file, the global `modules` folder is searched.
+3. Paths that start with `./` or `../` are always local and never reach the global folder.
+
+**Where the `modules` folder lives**
+
+| How you run GladLang | Where `modules/` is |
+| :--- | :--- |
+| Windows installer | `modules\` inside the install folder, next to `gladlang.exe` |
+| Release zips (Windows / Linux / macOS) | `modules/` next to the `gladlang` / `gladlang.exe` file — keep them together |
+| `pip install gladlang` | `<python prefix>/share/gladlang/modules` (`pip install --user` uses the user base instead) |
+| Source checkout (`python -m gladlang` with `PYTHONPATH=src`) | `modules/` at the repository root |
+
+To use a different folder, set the `GLADLANG_MODULES` environment variable to its path; it takes priority over everything else. The current directory is never searched, so a stray `modules` folder in a project cannot replace the real one.
+
+**Adding more modules:** drop a `.glad` file that uses `EXPORT` into the `modules` folder, or a folder with an `index.glad` (see [Folder Imports](#folder-imports-indexglad)). That is all — there is no list to update, and files in sub-folders work too (`IMPORT x FROM "extras/tools.glad"`). Modules you add to an installed folder are left alone by upgrades and uninstalls; if you want them to ship with a release, add them to the repository's top-level `modules/` folder instead. Modules inside the folder can import each other with relative paths (e.g. `"./regex.glad"`), but cannot import anything outside of it.
+
+The test suite imports every module found in the folder, and CI repeats that check against the installed package and against each release package, so a module that fails to load blocks the release.
+
+#### Folder Imports (`index.glad`)
+
+A folder can act as a module. Put an `index.glad` inside it and import the **folder name** — no `.glad` needed:
+
+```glad
+# project layout
+#   shapes/
+#     index.glad      <- what "shapes" loads
+#     area.glad       <- a part used by index.glad
+
+IMPORT * AS shapes FROM "./shapes"
+IMPORT area FROM "./shapes"
+```
+
+Inside `shapes/index.glad`, pull the parts in with relative paths and re-export what the folder should offer:
+
+```glad
+IMPORT area, perimeter FROM "./area.glad"
+EXPORT area, perimeter
+```
+
+How an import path is resolved:
+
+| You write | It loads |
+|---|---|
+| `"./shapes.glad"` | the file `shapes.glad`; if there is none, `shapes/index.glad` |
+| `"./shapes"` | the file `shapes.glad`; if there is none, `shapes/index.glad` |
+| `"./shapes/index.glad"` | exactly that file |
+
+- A real file always wins over a folder of the same name.
+- All spellings load the same module once and share one cache entry.
+- A folder without an `index.glad` is not importable; it gives the usual `must point to a '.glad' file` error.
+- A folder (or its `index.glad`) that is a symbolic link pointing outside the module root is refused, exactly like a file.
+- Global modules work the same way: `IMPORT * AS math FROM "math"` loads `modules/math/index.glad`, and the older `"math.glad"` spelling keeps working.
+
 #### Circular Imports & Caching
 
 - Each module is loaded and executed once per run; subsequent imports of the same path are served from an in‑memory cache.
@@ -1139,7 +1234,7 @@ PRINTLN Status.ACTIVE.value # 0
 
 #### Path Rules & Security
 
-- Import paths must be **relative** (e.g. `"./..."` or `"../..."`), must end in `.glad`, and are resolved against the directory of the file doing the importing.
+- Import paths must be **relative** (e.g. `"./..."` or `"../..."`) or the bare name of a [global module](#global-modules), must end in `.glad` **or** name a folder that has an `index.glad` (see [Folder Imports](#folder-imports-indexglad)), and relative paths are resolved against the directory of the file doing the importing.
 - Paths may not escape the project's module root (the entry script's directory, by default). In the REPL or when running via piped stdin (`gladlang < script.glad`), there is no script file path to anchor against, so the module root falls back to the current working directory instead.
 - `READ_FILE`, `WRITE_FILE`, `DELETE_FILE`, `LIST_DIR`, `FILE_EXISTS`, `IS_DIR`, `FILE_SIZE`, `MKDIR`, `RENAME`, `READ_BYTES` and `WRITE_BYTES` refuse symbolic links anywhere in a path, accept files up to 10 MB, and only touch regular files. Set the environment variable `GLADLANG_FILE_ACCESS=1` to turn them On, and `GLADLANG_ENV_ACCESS=1` to turn On `ENV`.
 - Use **forward slashes** in import paths on every platform, including Windows — a backslash inside a string literal is parsed as an escape sequence, so `"modules\math.glad"` will not resolve as a path separator.

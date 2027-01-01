@@ -1,0 +1,159 @@
+
+--- regex (expected values from Python re) ---
+PASS: search: '[a-z]+(\d+)' on 'xx abc123 def45'
+PASS: span: '[a-z]+(\d+)' on 'xx abc123 def45'
+PASS: groups: '[a-z]+(\d+)' on 'xx abc123 def45'
+PASS: search: '(?P<w>[a-z]+)@(?P<d>[a-z.]+)' on 'mail bob@example.com now'
+PASS: span: '(?P<w>[a-z]+)@(?P<d>[a-z.]+)' on 'mail bob@example.com now'
+PASS: groups: '(?P<w>[a-z]+)@(?P<d>[a-z.]+)' on 'mail bob@example.com now'
+PASS: search: '^b' on 'a\nb' flags m
+PASS: span: '^b' on 'a\nb' flags m
+PASS: groups: '^b' on 'a\nb' flags m
+PASS: search: '^b' on 'a\nb'
+PASS: search: 'a.c' on 'a\nc' flags s
+PASS: span: 'a.c' on 'a\nc' flags s
+PASS: groups: 'a.c' on 'a\nc' flags s
+PASS: search: 'a.c' on 'a\nc'
+PASS: search: 'HELLO' on 'say hello'
+PASS: search: 'HELLO' on 'say hello' flags i
+PASS: span: 'HELLO' on 'say hello' flags i
+PASS: groups: 'HELLO' on 'say hello' flags i
+PASS: search: '(a)|(b)' on 'b'
+PASS: span: '(a)|(b)' on 'b'
+PASS: groups: '(a)|(b)' on 'b'
+PASS: search: '(\d+)-(\d+)?' on '12-'
+PASS: span: '(\d+)-(\d+)?' on '12-'
+PASS: groups: '(\d+)-(\d+)?' on '12-'
+PASS: search: 'a(?=b)' on 'ab'
+PASS: span: 'a(?=b)' on 'ab'
+PASS: groups: 'a(?=b)' on 'ab'
+PASS: search: 'a(?!b)' on 'ab ac'
+PASS: span: 'a(?!b)' on 'ab ac'
+PASS: groups: 'a(?!b)' on 'ab ac'
+PASS: search: '(?<=\$)\d+' on 'cost $45'
+PASS: span: '(?<=\$)\d+' on 'cost $45'
+PASS: groups: '(?<=\$)\d+' on 'cost $45'
+PASS: search: '(\w)\1' on 'hello'
+PASS: span: '(\w)\1' on 'hello'
+PASS: groups: '(\w)\1' on 'hello'
+PASS: search: '\bcat\b' on 'concat cat'
+PASS: span: '\bcat\b' on 'concat cat'
+PASS: groups: '\bcat\b' on 'concat cat'
+PASS: search: 'a{2,3}' on 'aaaa'
+PASS: span: 'a{2,3}' on 'aaaa'
+PASS: groups: 'a{2,3}' on 'aaaa'
+PASS: search: 'a{2,3}?' on 'aaaa'
+PASS: span: 'a{2,3}?' on 'aaaa'
+PASS: groups: 'a{2,3}?' on 'aaaa'
+PASS: search: 'x*' on 'abc'
+PASS: span: 'x*' on 'abc'
+PASS: groups: 'x*' on 'abc'
+PASS: search: '(?:ab)+' on 'ababab!'
+PASS: span: '(?:ab)+' on 'ababab!'
+PASS: groups: '(?:ab)+' on 'ababab!'
+PASS: search: '[^a-c]+' on 'abcdefabc'
+PASS: span: '[^a-c]+' on 'abcdefabc'
+PASS: groups: '[^a-c]+' on 'abcdefabc'
+PASS: search: '\s+' on 'a  \t b'
+PASS: span: '\s+' on 'a  \t b'
+PASS: groups: '\s+' on 'a  \t b'
+PASS: search: '(?i)abc' on 'xABC'
+PASS: span: '(?i)abc' on 'xABC'
+PASS: groups: '(?i)abc' on 'xABC'
+PASS: search: 'a b # note\n c' on 'abc' flags x
+PASS: span: 'a b # note\n c' on 'abc' flags x
+PASS: groups: 'a b # note\n c' on 'abc' flags x
+
+--- regex: match, fullmatch, group, find_all and split ---
+PASS: match only matches at the start
+PASS: match at the start
+PASS: fullmatch needs the whole text
+PASS: fullmatch of the whole text
+PASS: group 0 is the whole match
+PASS: group by number
+PASS: group by name
+PASS: a group that did not take part is NULL
+PASS: find_all texts
+PASS: find_all with no match
+PASS: find_all with an empty-matching pattern counts the gaps
+PASS: split at a pattern
+PASS: split at empty matches (Python 3.7+)
+PASS: split with no match
+
+--- regex: invalid input is rejected ---
+PASS: an unclosed group -> regex: missing )
+PASS: a dangling repeat sign -> regex: nothing to repeat
+PASS: an unknown flag -> regex: unknown flag 'q' (use i, m, s, x, a or u)
+PASS: a repeat after ^ -> regex: nothing to repeat
+PASS: a lookbehind of variable width -> regex: look-behind requires fixed-width pattern
+PASS: a backreference to a missing group -> regex: invalid group reference 2
+PASS: searching something that is not text -> regex: the text must be a string
+
+--- glob ---
+PASS: test: *.glad vs main.glad
+PASS: test: *.glad vs main.txt
+PASS: test: *.glad vs a/b.glad
+PASS: test: *.glad vs a/b.glad (path mode)
+PASS: test: ?at vs cat
+PASS: test: ?at vs at
+PASS: test: [abc]x vs bx
+PASS: test: [abc]x vs dx
+PASS: test: [!a]x vs bx
+PASS: test: [!a]x vs ax
+PASS: test: [a-c]x vs bx
+PASS: test: src/**/*.glad vs src/a/b/c.glad (path mode)
+PASS: test: src/**/*.glad vs src/c.glad (path mode)
+PASS: test: src/*/*.glad vs src/a/b/c.glad (path mode)
+PASS: test: *.GLAD vs x.glad (ignore case)
+PASS: test: *.GLAD vs x.glad
+PASS: test: *.{glad,txt} vs a.txt (braces)
+PASS: test: *.{glad,txt} vs a.md (braces)
+PASS: test: *.{glad,txt} vs a.{glad,txt}
+PASS: test: a\*b vs a*b
+PASS: test: a\*b vs axb
+PASS: expand_braces
+PASS: expand_braces nested
+PASS: expand_braces with two groups
+PASS: expand_braces without braces
+PASS: has_magic with *
+PASS: has_magic with ?
+PASS: has_magic with [
+PASS: has_magic of plain text
+PASS: escape then test matches itself literally
+PASS: escaped text does not match a wildcard reading
+PASS: filter
+PASS: filter in path mode
+PASS: filter ignoring case
+
+--- json (pure functions) ---
+PASS: is_valid of an object
+PASS: is_valid of broken JSON
+PASS: is_valid of trailing garbage
+PASS: is_valid of a bare number
+PASS: is_valid of the empty text
+PASS: pretty with indent 2
+PASS: stringify_ex with sorted keys
+PASS: stringify_ex keeps insertion order when not sorted
+PASS: stringify_ex with an indent and sorting
+PASS: json_bool of a truthy value
+PASS: json_bool of 0
+PASS: json_bool of an empty list
+
+--- csv (pure functions) ---
+PASS: csv_stringify ends every row with CRLF (RFC 4180)
+PASS: stringify_ex with a semicolon and a custom newline
+PASS: stringify_ex quotes fields with the separator
+PASS: stringify_ex doubles quotes inside quoted fields
+PASS: stringify_dicts with fieldnames
+PASS: stringify_dicts fills a missing key with an empty field
+PASS: dicts survive a stringify and parse round trip
+
+--- path (pure functions) ---
+PASS: split
+PASS: split of a bare name
+PASS: relative
+PASS: relative upwards
+PASS: common
+PASS: common of unrelated paths
+PASS: relative with one absolute and one relative path -> path: relative needs two absolute paths or two relative paths
+PASS: common of mixed paths -> path: common cannot mix absolute and relative paths

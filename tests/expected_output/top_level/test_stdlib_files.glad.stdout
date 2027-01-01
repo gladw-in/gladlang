@@ -1,0 +1,77 @@
+
+--- creating folders ---
+PASS: makedirs created the nested folders
+PASS: makedirs on an existing folder is fine
+PASS: mkdir made a folder
+PASS: mkdir on a folder that already exists -> MKDIR: 'gladlang_fs_probe/c' already exists
+PASS: mkdir when the parent is missing -> MKDIR: cannot create 'gladlang_fs_probe/nope/deeper'...
+
+--- text, lines and bytes ---
+PASS: write_lines ends every line with a newline
+PASS: read_lines gives the lines back
+PASS: write_bytes then read_bytes keeps every byte value
+PASS: size of a binary file
+PASS: touch makes an empty file
+PASS: touch leaves an existing file alone
+
+--- telling files and folders apart ---
+PASS: is_file of a file
+PASS: is_file of a folder
+PASS: is_dir of a folder
+PASS: is_dir of a file
+PASS: exists of a file
+PASS: exists of something missing
+PASS: path_exists of a folder
+PASS: path_exists of something missing
+PASS: path_is_dir
+PASS: path_is_dir of a file
+PASS: path_is_file
+PASS: path_is_file of a folder
+PASS: path_size
+PASS: path_size of a folder -> FILE_SIZE: 'gladlang_fs_probe/a' is not a regular file
+
+--- listing and walking ---
+PASS: listdir is sorted
+PASS: list_files gives every file below the root, sorted
+PASS: total_size adds up the files
+PASS: walk visits the root first
+PASS: walk lists the sub-folders of the root
+PASS: walk lists the files of the root
+PASS: walk goes down into nested folders
+
+--- renaming, copying and removing ---
+PASS: copy_file keeps every byte
+PASS: copy_file leaves the source in place
+PASS: rename moved the file away from its old name
+PASS: remove_if_exists says TRUE when it deleted something
+PASS: remove_if_exists says FALSE when there was nothing
+PASS: remove of a file that is not there -> DELETE_FILE: 'gladlang_fs_probe/never_existed.txt' is not an existing file
+PASS: read_text of a file that is not there -> READ_FILE: cannot open 'gladlang_fs_probe/never_existed.txt'...
+PASS: copy_file from a missing source -> READ_BYTES: cannot open 'gladlang_fs_probe/never_existed.txt'...
+
+--- csv files ---
+PASS: csv_load_file round-trips quotes, commas and newlines
+PASS: csv_load_dicts_file round-trips
+PASS: a saved csv file has the documented line endings
+
+--- json files ---
+PASS: json_load_file round-trips the value
+PASS: compact files load the same way
+PASS: a compact file has no spaces after separators
+PASS: an indented file spans several lines
+PASS: json_load_file of a file with broken JSON -> json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+
+--- glob_files ---
+PASS: a plain pattern only looks at the top level
+PASS: a ** pattern also matches in nested folders
+PASS: a pattern that names a folder
+PASS: nothing matches
+
+--- environment ---
+PASS: args is a list
+PASS: temp_dir is a non-empty text
+PASS: home is text or NULL
+PASS: is_windows agrees with the path separator style of temp_dir
+
+--- cleaning up ---
+PASS: every file was removed

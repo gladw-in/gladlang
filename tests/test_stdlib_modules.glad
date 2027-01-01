@@ -1,0 +1,246 @@
+# ============================================================
+#  Standard-library modules that had no tests: list, string, dict,
+#  path, csv, datetime, os and testing. Expected values are written
+#  by hand from each function's documented behavior, not copied from
+#  the interpreter's output.
+# ============================================================
+
+IMPORT * AS list FROM "list.glad"
+IMPORT * AS string FROM "string.glad"
+IMPORT * AS dict FROM "dict.glad"
+IMPORT * AS path FROM "path.glad"
+IMPORT * AS csv FROM "csv.glad"
+IMPORT * AS datetime FROM "datetime.glad"
+IMPORT * AS os FROM "os.glad"
+IMPORT * AS testing FROM "testing.glad"
+
+LET passed = 0
+LET failed = 0
+
+FUNC check(label, ok)
+    IF ok THEN
+        passed = passed + 1
+        PRINTLN "PASS: " + label
+    ELSE
+        failed = failed + 1
+        PRINTLN "FAIL: " + label
+    ENDIF
+ENDFUNC
+
+FUNC raises(label, fn, part)
+    TRY
+        fn()
+        failed = failed + 1
+        PRINTLN "FAIL: " + label + " did not raise"
+    CATCH e
+        IF string.string_contains(e, part) THEN
+            passed = passed + 1
+            PRINTLN "PASS: " + label
+        ELSE
+            failed = failed + 1
+            PRINTLN "FAIL: " + label + " wrong message: " + e
+        ENDIF
+    ENDTRY
+ENDFUNC
+
+FUNC double(x)
+    RETURN x * 2
+ENDFUNC
+FUNC is_even(x)
+    RETURN x % 2 == 0
+ENDFUNC
+FUNC add(a, b)
+    RETURN a + b
+ENDFUNC
+
+PRINTLN "\n--- list ---"
+check("list_map", list.list_map(double, [1, 2, 3]) == [2, 4, 6])
+check("list_filter", list.list_filter(is_even, [1, 2, 3, 4]) == [2, 4])
+check("list_reduce", list.list_reduce(add, [1, 2, 3, 4], 0) == 10)
+check("list_sort", list.list_sort([3, 1, 2]) == [1, 2, 3])
+check("list_sort_desc", list.list_sort_desc([3, 1, 2]) == [3, 2, 1])
+check("list_reverse", list.list_reverse([1, 2, 3]) == [3, 2, 1])
+check("list_unique keeps first occurrences", list.list_unique([1, 2, 1, 3, 2]) == [1, 2, 3])
+check("list_flatten", list.list_flatten([[1, 2], [3]]) == [1, 2, 3])
+check("list_chunk keeps the short tail", list.list_chunk([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]])
+check("list_zip", list.list_zip([1, 2], ["a", "b"]) == [[1, "a"], [2, "b"]])
+check("list_range stop is excluded", list.list_range(0, 5, 1) == [0, 1, 2, 3, 4])
+check("list_take", list.list_take([1, 2, 3], 2) == [1, 2])
+check("list_drop", list.list_drop([1, 2, 3], 2) == [3])
+check("list_sum", list.list_sum([1, 2, 3, 4]) == 10)
+check("list_min", list.list_min([4, 2, 9]) == 2)
+check("list_max", list.list_max([4, 2, 9]) == 9)
+check("list_index_of", list.list_index_of([5, 6, 7], 7) == 2)
+check("list_contains", list.list_contains([5, 6, 7], 6))
+check("list_count", list.list_count([1, 2, 1, 1], 1) == 3)
+check("list_rotate moves items from the front to the back", list.list_rotate([1, 2, 3, 4], 1) == [2, 3, 4, 1])
+check("list_binary_search hit", list.list_binary_search([1, 3, 5, 7], 5) == 2)
+check("list_binary_search miss", list.list_binary_search([1, 3, 5, 7], 4) == -1)
+check("list_is_sorted allows equal neighbours", list.list_is_sorted([1, 2, 2, 3]))
+check("list_transpose", list.list_transpose([[1, 2], [3, 4]]) == [[1, 3], [2, 4]])
+check("list_without removes every match", list.list_without([1, 2, 1, 3], 1) == [2, 3])
+check("list_remove_at", list.list_remove_at([10, 20, 30], 1) == [10, 30])
+check("list_repeat", list.list_repeat("x", 3) == ["x", "x", "x"])
+check("list_accumulate", list.list_accumulate([1, 2, 3, 4]) == [1, 3, 6, 10])
+check("list_sliding", list.list_sliding([1, 2, 3, 4], 2) == [[1, 2], [2, 3], [3, 4]])
+check("list_enumerate", list.list_enumerate(["a", "b"]) == [[0, "a"], [1, "b"]])
+check("list_compact drops NULL", list.list_compact([1, NULL, 2]) == [1, 2])
+check("list_find_index", list.list_find_index(is_even, [1, 3, 4]) == 2)
+check("list_partition", list.list_partition(is_even, [1, 2, 3, 4]) == [[2, 4], [1, 3]])
+LET original = [1, 2]
+list.list_map(double, original)
+check("list_map leaves its input alone", original == [1, 2])
+
+PRINTLN "\n--- string ---"
+check("string_upper", string.string_upper("abc") == "ABC")
+check("string_title", string.string_title("hello world") == "Hello World")
+check("string_capitalize lowers the rest", string.string_capitalize("hELLO") == "Hello")
+check("string_swapcase", string.string_swapcase("aBc") == "AbC")
+check("string_find hit", string.string_find("hello", "ll") == 2)
+check("string_find miss", string.string_find("hello", "z") == -1)
+check("string_rfind", string.string_rfind("abab", "ab") == 2)
+check("string_split", string.string_split("a,b,c", ",") == ["a", "b", "c"])
+check("string_split_max", string.string_split_max("a,b,c", ",", 1) == ["a", "b,c"])
+check("string_split_ws collapses runs", string.string_split_ws("  a   b c ") == ["a", "b", "c"])
+check("string_lines", string.string_lines("x\ny") == ["x", "y"])
+check("string_join", string.string_join("-", ["a", "b", "c"]) == "a-b-c")
+check("string_strip", string.string_strip("  x  ") == "x")
+check("string_lstrip only strips the left", string.string_lstrip("  x  ") == "x  ")
+check("string_strip_chars", string.string_strip_chars("xxhixx", "x") == "hi")
+check("string_replace", string.string_replace("aaa", "a", "b") == "bbb")
+check("string_replace_max", string.string_replace_max("aaa", "a", "b", 2) == "bba")
+check("string_starts_with", string.string_starts_with("hello", "he"))
+check("string_ends_with", string.string_ends_with("hello", "lo"))
+check("string_count", string.string_count("banana", "a") == 3)
+check("string_pad_left", string.string_pad_left("7", 3, "0") == "007")
+check("string_partition", string.string_partition("a=b=c", "=") == ["a", "=", "b=c"])
+check("string_rpartition", string.string_rpartition("a=b=c", "=") == ["a=b", "=", "c"])
+check("string_is_digit yes", string.string_is_digit("123"))
+check("string_is_digit no", NOT string.string_is_digit("12a"))
+check("string_is_alpha", string.string_is_alpha("abc"))
+check("string_remove_prefix", string.string_remove_prefix("foobar", "foo") == "bar")
+check("string_remove_suffix", string.string_remove_suffix("foobar", "bar") == "foo")
+check("string_contains", string.string_contains("hello", "ell"))
+
+PRINTLN "\n--- dict ---"
+check("dict_get falls back to the default", dict.dict_get({"a": 1}, "b", 9) == 9)
+check("dict_keys", dict.dict_keys({"a": 1, "b": 2}) == ["a", "b"])
+check("dict_values", dict.dict_values({"a": 1, "b": 2}) == [1, 2])
+check("dict_has", dict.dict_has({"a": 1}, "a"))
+check("dict_merge right side wins", dict.dict_merge({"a": 1}, {"a": 2, "b": 3}) == {"a": 2, "b": 3})
+check("dict_invert", dict.dict_invert({"a": 1, "b": 2}) == {1: "a", 2: "b"})
+check("dict_pick", dict.dict_pick({"a": 1, "b": 2}, ["a"]) == {"a": 1})
+check("dict_omit", dict.dict_omit({"a": 1, "b": 2}, ["a"]) == {"b": 2})
+check("dict_from_items", dict.dict_from_items([["a", 1], ["b", 2]]) == {"a": 1, "b": 2})
+check("dict_items", dict.dict_items({"a": 1}) == [["a", 1]])
+check("dict_zip", dict.dict_zip(["a", "b"], [1, 2]) == {"a": 1, "b": 2})
+check("dict_sort_keys", dict.dict_keys(dict.dict_sort_keys({"b": 1, "a": 2})) == ["a", "b"])
+check("dict_equal", dict.dict_equal({"a": 1}, {"a": 1}))
+check("dict_map_values", dict.dict_map_values(double, {"a": 1, "b": 2}) == {"a": 2, "b": 4})
+check("dict_get_path takes a list of keys", dict.dict_get_path({"a": {"b": 5}}, ["a", "b"], 0) == 5)
+check("dict_merge_deep keeps both nested keys", dict.dict_merge_deep({"a": {"x": 1}}, {"a": {"y": 2}}) == {"a": {"x": 1, "y": 2}})
+check("dict_remove returns the removed value", dict.dict_remove({"a": 1, "b": 2}, "a", NULL) == 1)
+
+PRINTLN "\n--- path ---"
+check("path_basename", path.path_basename("/a/b/c.txt") == "c.txt")
+check("path_dirname", path.path_dirname("/a/b/c.txt") == "/a/b")
+check("path_ext", path.path_ext("c.txt") == ".txt")
+check("path_stem", path.path_stem("c.txt") == "c")
+check("path_splitext splits at the last dot", path.path_splitext("c.tar.gz") == ["c.tar", ".gz"])
+check("path_with_ext", path.path_with_ext("c.txt", ".md") == "c.md")
+check("path_join", path.path_join("a", "b") == "a/b")
+check("path_normalize", path.path_normalize("a/./b/../c") == "a/c")
+check("path_is_absolute yes", path.path_is_absolute("/x"))
+check("path_is_absolute no", NOT path.path_is_absolute("x/y"))
+check("path_parts", path.path_parts("a/b/c") == ["a", "b", "c"])
+check("path_join_list", path.path_join_list(["a", "b", "c"]) == "a/b/c")
+check("path_to_posix", path.path_to_posix("a\\b") == "a/b")
+
+PRINTLN "\n--- csv ---"
+check("csv_parse", csv.csv_parse("a,b\n1,2") == [["a", "b"], ["1", "2"]])
+check("csv_parse keeps quoted commas", csv.csv_parse("\"a,b\",c") == [["a,b", "c"]])
+check("csv_parse_dicts", csv.csv_parse_dicts("n,v\nx,1") == [{"n": "x", "v": "1"}])
+check("csv_stringify then csv_parse round-trips", csv.csv_parse(csv.csv_stringify([["a", "b"], ["1", "2"]])) == [["a", "b"], ["1", "2"]])
+check("csv_stringify quotes fields that contain the separator", string.string_starts_with(csv.csv_stringify([["a,b", "c"]]), "\"a,b\",c"))
+check("csv_parse_delim", csv.csv_parse_delim("a;b", ";") == [["a", "b"]])
+
+PRINTLN "\n--- datetime ---"
+check("2000 is a leap year", datetime.datetime_is_leap(2000))
+check("1900 is not a leap year", NOT datetime.datetime_is_leap(1900))
+check("2024 is a leap year", datetime.datetime_is_leap(2024))
+check("29 days in February 2024", datetime.datetime_days_in_month(2024, 2) == 29)
+check("28 days in February 2023", datetime.datetime_days_in_month(2023, 2) == 28)
+check("30 days in April", datetime.datetime_days_in_month(2024, 4) == 30)
+check("datetime_month_name", datetime.datetime_month_name(1) == "January")
+check("timestamp of the epoch is 0", datetime.datetime_to_timestamp(datetime.datetime_make(1970, 1, 1, 0, 0, 0)) == 0)
+check("timestamp of 2000-01-01 is 946684800", datetime.datetime_to_timestamp(datetime.datetime_make(2000, 1, 1, 0, 0, 0)) == 946684800)
+check("datetime_to_iso", datetime.datetime_to_iso(datetime.datetime_make(2024, 3, 5, 7, 8, 9)) == "2024-03-05T07:08:09")
+check("adding days crosses a leap day", datetime.datetime_to_iso(datetime.datetime_add_days(datetime.datetime_date(2024, 2, 28), 2)) == "2024-03-01T00:00:00")
+check("adding days skips no leap day in 2023", datetime.datetime_to_iso(datetime.datetime_add_days(datetime.datetime_date(2023, 2, 28), 2)) == "2023-03-02T00:00:00")
+check("2024-01-01 was a Monday", datetime.datetime_day_name(datetime.datetime_weekday(datetime.datetime_date(2024, 1, 1))) == "Monday")
+check("March 1st 2024 is day 61", datetime.datetime_yearday(datetime.datetime_date(2024, 3, 1)) == 61)
+check("29 days between Feb 1 and Mar 1 2024", datetime.datetime_diff_days(datetime.datetime_date(2024, 3, 1), datetime.datetime_date(2024, 2, 1)) == 29)
+check("60 seconds in a minute", datetime.datetime_diff_seconds(datetime.datetime_make(2024, 1, 1, 0, 1, 0), datetime.datetime_make(2024, 1, 1, 0, 0, 0)) == 60)
+check("datetime_parse_iso round-trips", datetime.datetime_to_iso(datetime.datetime_parse_iso("2024-03-05T07:08:09")) == "2024-03-05T07:08:09")
+check("datetime_compare orders earlier first", datetime.datetime_compare(datetime.datetime_date(2024, 1, 1), datetime.datetime_date(2024, 1, 2)) == -1)
+check("datetime_format_duration", datetime.datetime_format_duration(3661) == "01:01:01")
+raises("February 30th is rejected", FUNC() datetime.datetime_date(2024, 2, 30) ENDFUNC, "day is out of range for that month")
+
+PRINTLN "\n--- os ---"
+LET probe_file = "gladlang_stdlib_probe.tmp"
+os.os_write_text(probe_file, "hello")
+check("os_write_text then os_read_text", os.os_read_text(probe_file) == "hello")
+os.os_append_text(probe_file, "!")
+check("os_append_text", os.os_read_text(probe_file) == "hello!")
+check("os_size", os.os_size(probe_file) == 6)
+check("os_exists while the file is there", os.os_exists(probe_file))
+check("os_read_lines", os.os_read_lines(probe_file) == ["hello!"])
+os.os_remove(probe_file)
+check("os_exists after os_remove", NOT os.os_exists(probe_file))
+check("os_env falls back to the default", os.os_env("GLADLANG_UNSET_VAR_XYZ", "dflt") == "dflt")
+check("os_has_env for an unset variable", NOT os.os_has_env("GLADLANG_UNSET_VAR_XYZ"))
+
+PRINTLN "\n--- testing ---"
+FUNC boom()
+    THROW "kaboom"
+ENDFUNC
+FUNC fine()
+    RETURN 1
+ENDFUNC
+FUNC passing_test()
+    testing.test_assert_equal(1 + 2, 3, "")
+ENDFUNC
+FUNC failing_test()
+    testing.test_assert_equal(1, 2, "")
+ENDFUNC
+FUNC erroring_test()
+    THROW "own error"
+ENDFUNC
+
+raises("test_assert_equal reports expected and got", FUNC() testing.test_assert_equal(1, 2, "eq bad") ENDFUNC, "eq bad: expected 2 but got 1")
+raises("test_assert_equal tells 1 and \"1\" apart", FUNC() testing.test_assert_equal(1, "1", "") ENDFUNC, "AssertionError")
+raises("test_assert_true", FUNC() testing.test_assert_true(0, "t") ENDFUNC, "AssertionError: t")
+raises("test_assert_close outside the tolerance", FUNC() testing.test_assert_close(1.0, 2.0, 0.1, "c") ENDFUNC, "AssertionError: c")
+raises("test_assert_contains", FUNC() testing.test_assert_contains("hello", "xyz", "has") ENDFUNC, "AssertionError: has")
+raises("test_assert_length", FUNC() testing.test_assert_length([1, 2], 3, "len") ENDFUNC, "AssertionError: len")
+raises("test_assert_null", FUNC() testing.test_assert_null(1, "nul") ENDFUNC, "AssertionError: nul")
+raises("test_fail always fails", FUNC() testing.test_fail("explicit") ENDFUNC, "AssertionError: explicit")
+raises("test_assert_throws fails when nothing is thrown", FUNC() testing.test_assert_throws(fine, []) ENDFUNC, "AssertionError")
+check("test_assert_throws returns the error message", testing.test_assert_throws(boom, []) == "kaboom")
+check("test_assert_throws_with accepts a matching part", testing.test_assert_throws_with(boom, [], "kab") == "kaboom")
+
+testing.test_set_quiet(1)
+testing.test_reset()
+check("test_run gives TRUE for a passing test", testing.test_run("passes", passing_test))
+check("test_run gives FALSE for a failing test", NOT testing.test_run("fails", failing_test))
+check("test_run gives FALSE for a test that throws", NOT testing.test_run("errors", erroring_test))
+LET stats = testing.test_stats()
+check("test_stats counts one pass", stats["passed"] == 1)
+check("test_stats counts two failures", stats["failed"] == 2)
+check("test_stats lists each failure by name", LEN(stats["failures"]) == 2 AND stats["failures"][0][0] == "fails")
+testing.test_reset()
+check("test_reset clears the counts", testing.test_stats()["passed"] == 0 AND testing.test_stats()["failed"] == 0)
+
+PRINTLN ""
+PRINTLN "Passed: " + passed
+PRINTLN "Failed: " + failed

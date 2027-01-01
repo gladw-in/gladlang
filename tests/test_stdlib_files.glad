@@ -1,0 +1,130 @@
+# Tests for modules/os.glad. Expected values are derived by hand from the
+# documented behavior of each function, not copied from the interpreter output.
+
+IMPORT check, must_raise, must_raise_prefix FROM "./modules/check_helpers.glad"
+IMPORT * AS os FROM "os.glad"
+IMPORT * AS pa FROM "path.glad"
+IMPORT * AS gl FROM "glob.glad"
+IMPORT * AS cs FROM "csv.glad"
+IMPORT * AS js FROM "json.glad"
+
+FUNC near(a, b)
+    RETURN a - b < 0.000000001 AND b - a < 0.000000001
+ENDFUNC
+
+FUNC allowed(fn)
+    TRY
+        fn()
+        RETURN TRUE
+    CATCH e
+        RETURN FALSE
+    ENDTRY
+ENDFUNC
+
+FUNC badJson(root)
+    os.os_write_text(root + "/broken.json", "{not json")
+    RETURN js.json_load_file(root + "/broken.json")
+ENDFUNC
+
+LET root = "gladlang_fs_probe"
+LET made = os.os_makedirs(root + "/a/b")
+
+PRINTLN "\n--- creating folders ---"
+check("makedirs created the nested folders", os.os_is_dir(root + "/a/b"))
+check("makedirs on an existing folder is fine", allowed(FUNC() os.os_makedirs(root + "/a/b") ENDFUNC))
+os.os_mkdir(root + "/c")
+check("mkdir made a folder", os.os_is_dir(root + "/c"))
+must_raise("mkdir on a folder that already exists", FUNC() RETURN os.os_mkdir(root + "/c") ENDFUNC)
+must_raise_prefix("mkdir when the parent is missing", FUNC() RETURN os.os_mkdir(root + "/nope/deeper") ENDFUNC, "MKDIR: cannot create 'gladlang_fs_probe/nope/deeper'")
+
+PRINTLN "\n--- text, lines and bytes ---"
+os.os_write_lines(root + "/lines.txt", ["x", "y"])
+os.os_write_bytes(root + "/data.bin", [0, 1, 255, 10, 13, 128])
+os.os_touch(root + "/empty.txt")
+os.os_write_text(root + "/keep.txt", "keep me")
+os.os_touch(root + "/keep.txt")
+check("write_lines ends every line with a newline", os.os_read_text(root + "/lines.txt") == "x\ny\n")
+check("read_lines gives the lines back", os.os_read_lines(root + "/lines.txt") == ["x", "y"])
+check("write_bytes then read_bytes keeps every byte value", os.os_read_bytes(root + "/data.bin") == [0, 1, 255, 10, 13, 128])
+check("size of a binary file", os.os_size(root + "/data.bin") == 6)
+check("touch makes an empty file", os.os_size(root + "/empty.txt") == 0)
+check("touch leaves an existing file alone", os.os_read_text(root + "/keep.txt") == "keep me")
+
+PRINTLN "\n--- telling files and folders apart ---"
+check("is_file of a file", os.os_is_file(root + "/lines.txt"))
+check("is_file of a folder", NOT (os.os_is_file(root + "/a")))
+check("is_dir of a folder", os.os_is_dir(root + "/a"))
+check("is_dir of a file", NOT (os.os_is_dir(root + "/lines.txt")))
+check("exists of a file", os.os_exists(root + "/lines.txt"))
+check("exists of something missing", NOT (os.os_exists(root + "/missing.txt")))
+check("path_exists of a folder", pa.path_exists(root + "/a"))
+check("path_exists of something missing", NOT (pa.path_exists(root + "/missing")))
+check("path_is_dir", pa.path_is_dir(root + "/a"))
+check("path_is_dir of a file", NOT (pa.path_is_dir(root + "/lines.txt")))
+check("path_is_file", pa.path_is_file(root + "/lines.txt"))
+check("path_is_file of a folder", NOT (pa.path_is_file(root + "/a")))
+check("path_size", pa.path_size(root + "/data.bin") == 6)
+must_raise("path_size of a folder", FUNC() RETURN pa.path_size(root + "/a") ENDFUNC)
+
+PRINTLN "\n--- listing and walking ---"
+check("listdir is sorted", os.os_listdir(root) == ["a", "c", "data.bin", "empty.txt", "keep.txt", "lines.txt"])
+check("list_files gives every file below the root, sorted", os.os_list_files(root) == ["gladlang_fs_probe/data.bin", "gladlang_fs_probe/empty.txt", "gladlang_fs_probe/keep.txt", "gladlang_fs_probe/lines.txt"])
+check("total_size adds up the files", os.os_total_size(root) == 17)
+check("walk visits the root first", os.os_walk(root)[0][0] == "gladlang_fs_probe")
+check("walk lists the sub-folders of the root", os.os_walk(root)[0][1] == ["a", "c"])
+check("walk lists the files of the root", os.os_walk(root)[0][2] == ["data.bin", "empty.txt", "keep.txt", "lines.txt"])
+check("walk goes down into nested folders", LEN(os.os_walk(root)) == 4)
+
+PRINTLN "\n--- renaming, copying and removing ---"
+os.os_copy_file(root + "/data.bin", root + "/copy.bin")
+os.os_rename(root + "/keep.txt", root + "/moved.txt")
+LET removed_first = os.os_remove_if_exists(root + "/moved.txt")
+LET removed_again = os.os_remove_if_exists(root + "/moved.txt")
+check("copy_file keeps every byte", os.os_read_bytes(root + "/copy.bin") == [0, 1, 255, 10, 13, 128])
+check("copy_file leaves the source in place", os.os_exists(root + "/data.bin"))
+check("rename moved the file away from its old name", NOT (os.os_exists(root + "/keep.txt")))
+check("remove_if_exists says TRUE when it deleted something", removed_first == TRUE)
+check("remove_if_exists says FALSE when there was nothing", removed_again == FALSE)
+must_raise("remove of a file that is not there", FUNC() RETURN os.os_remove(root + "/never_existed.txt") ENDFUNC)
+must_raise_prefix("read_text of a file that is not there", FUNC() RETURN os.os_read_text(root + "/never_existed.txt") ENDFUNC, "READ_FILE: cannot open 'gladlang_fs_probe/never_existed.txt'")
+must_raise_prefix("copy_file from a missing source", FUNC() RETURN os.os_copy_file(root + "/never_existed.txt", root + "/x.txt") ENDFUNC, "READ_BYTES: cannot open 'gladlang_fs_probe/never_existed.txt'")
+
+PRINTLN "\n--- csv files ---"
+LET table = [["name", "note"], ["Ann", "likes, commas"], ["Bob", "says \"hi\""], ["Cy", "two\nlines"]]
+cs.csv_save_file(root + "/table.csv", table)
+LET records = [{"n": "x", "v": "1"}, {"n": "y", "v": "2"}]
+cs.csv_save_dicts_file(root + "/records.csv", records, ["n", "v"])
+check("csv_load_file round-trips quotes, commas and newlines", cs.csv_load_file(root + "/table.csv") == table)
+check("csv_load_dicts_file round-trips", cs.csv_load_dicts_file(root + "/records.csv") == records)
+check("a saved csv file has the documented line endings", os.os_read_text(root + "/records.csv") == "n,v\r\nx,1\r\ny,2\r\n")
+
+PRINTLN "\n--- json files ---"
+LET document = {"name": "é日😀", "list": [1, 2.5, TRUE, NULL], "nested": {"k": "v"}}
+js.json_save_file(root + "/doc.json", document, 2)
+js.json_save_file(root + "/compact.json", document, -1)
+check("json_load_file round-trips the value", js.json_load_file(root + "/doc.json") == document)
+check("compact files load the same way", js.json_load_file(root + "/compact.json") == document)
+check("a compact file has no spaces after separators", os.os_read_text(root + "/compact.json") == "{\"name\":\"é日😀\",\"list\":[1,2.5,true,null],\"nested\":{\"k\":\"v\"}}")
+check("an indented file spans several lines", LEN(os.os_read_lines(root + "/doc.json")) > 5)
+must_raise("json_load_file of a file with broken JSON", FUNC() RETURN badJson(root) ENDFUNC)
+
+PRINTLN "\n--- glob_files ---"
+os.os_write_text(root + "/a/one.glad", "1")
+os.os_write_text(root + "/a/b/two.glad", "22")
+os.os_write_text(root + "/top.glad", "3")
+check("a plain pattern only looks at the top level", gl.glob_files("*.glad", root) == ["top.glad"])
+check("a ** pattern also matches in nested folders", gl.glob_files("**/*.glad", root) == ["a/b/two.glad", "a/one.glad", "top.glad"])
+check("a pattern that names a folder", gl.glob_files("a/*.glad", root) == ["a/one.glad"])
+check("nothing matches", gl.glob_files("*.nothing", root) == [])
+
+PRINTLN "\n--- environment ---"
+check("args is a list", os.os_args() INSTANCEOF List)
+check("temp_dir is a non-empty text", LEN(os.os_temp_dir()) > 0)
+check("home is text or NULL", os.os_home() == NULL OR os.os_home() INSTANCEOF String)
+check("is_windows agrees with the path separator style of temp_dir", BOOL(os.os_is_windows()) == BOOL(os.os_temp_dir()[1:2] == ":"))
+
+PRINTLN "\n--- cleaning up ---"
+FOR leftover IN os.os_list_files(root)
+    os.os_remove(leftover)
+ENDFOR
+check("every file was removed", os.os_list_files(root) == [])
